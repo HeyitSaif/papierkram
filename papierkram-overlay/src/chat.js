@@ -11,12 +11,13 @@ const cardsFrom = (o) => {
 let seq = 0;
 const id = () => `m${Date.now().toString(36)}${(seq++).toString(36)}`;
 
-async function stream(webUrl, history, send, screen) {
+async function stream(webUrl, history, send, screen, spoken) {
   const messages = history.map((m) => ({ id: id(), role: m.role, parts: [{ type: "text", text: m.text }] }));
   const r = await fetch(`${webUrl}/api/chat`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ messages, open: null, client: "bubble", ...(screen ? { screen: { screen_id: screen } } : {}) }),
+    // voice: true asks the agent for 1-2 plain spoken sentences (API_GUIDE §5); the bird reads them aloud
+    body: JSON.stringify({ messages, open: null, client: "bubble", ...(spoken ? { voice: true } : {}), ...(screen ? { screen: { screen_id: screen } } : {}) }),
   });
   if (!r.ok || !r.body) throw new Error(`chat ${r.status}`);
   const reader = r.body.getReader();

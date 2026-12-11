@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen, globalShortcut, shell, Menu, protocol } = require("electron");
+const { app, BrowserWindow, ipcMain, screen, globalShortcut, shell, Menu, protocol, session, systemPreferences } = require("electron");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -6,6 +6,7 @@ const mock = require("./mock");
 const forms = require("./forms");
 const chat = require("./chat");
 const fill = require("./fill");
+const voice = require("./voice");
 
 const MOCK = process.argv.includes("--mock") || process.env.PAPIERKRAM_MOCK === "1";
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || "").split("=").slice(1).join("=");
@@ -14,6 +15,11 @@ const SHARED = !/^http:\/\/127\.0\.0\.1[:/]/.test(API + "/");
 const rawFetch = globalThis.fetch;
 globalThis.fetch = (url, opts = {}) =>
   String(url).startsWith(API) ? rawFetch(url, { ...opts, headers: { "ngrok-skip-browser-warning": "1", ...(opts.headers || {}) } }) : rawFetch(url, opts);
+// Recording without a person at the mic: PAPIERKRAM_FAKE_MIC=<file.wav> plays that file as the microphone.
+if (process.env.PAPIERKRAM_FAKE_MIC) {
+  app.commandLine.appendSwitch("use-fake-device-for-media-stream");
+  app.commandLine.appendSwitch("use-file-for-fake-audio-capture", process.env.PAPIERKRAM_FAKE_MIC);
+}
 protocol.registerSchemesAsPrivileged([{ scheme: "brain", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 const WEB = process.env.PAPIERKRAM_WEB || "http://127.0.0.1:3000";
 const CHAT = process.env.PAPIERKRAM_CHAT_URL || API;
@@ -293,13 +299,24 @@ ipcMain.on("drag:end", () => {
 });
 
 ipcMain.handle("api", (_e, p) => apiGet(p));
+ipcMain.handle("voice:start", async (_e, { lang }) => {
+  if (IS_MAC && !MOCK && !process.env.PAPIERKRAM_FAKE_MIC && systemPreferences.getMediaAccessStatus("microphone") !== "granted") {
+    const ok = await systemPreferences.askForMediaAccess("microphone").catch(() => false);
+    if (!ok) return { ok: false, reason: "mic" };
+  }
+  voice.start(API, lang, send, MOCK);
+  return { ok: true };
+});
+ipcMain.on("voice:pcm", (_e, buf) => voice.pcm(buf));
+ipcMain.handle("voice:end", () => voice.end());
+ipcMain.handle("voice:stop", () => voice.stop());
 ipcMain.handle("files", (_e, paths) => handleFiles(paths));
 ipcMain.handle("form:fill", (_e, form) => forms.fill(form, { mock: MOCK, apiGet, chatUrl: CHAT }));
 ipcMain.handle("form:save", (_e, { file, values }) => forms.save(file, values));
 ipcMain.handle("reveal", (_e, p) => shell.showItemInFolder(p));
 ipcMain.handle("open:web", (_e, q) => openWeb(q));
 const fillCtx = () => ({ mock: MOCK, apiGet, chatUrl: CHAT });
-ipcMain.handle("chat", (_e, { history, screen }) => (MOCK ? chat.mockStream(history[history.length - 1].text, send, screen) : chat.stream(WEB, history, send, screen)));
+ipcMain.handle("chat", (_e, { history, screen, voice: spoken }) => (MOCK ? chat.mockStream(history[history.length - 1].text, send, screen) : chat.stream(WEB, history, send, screen, spoken)));
 ipcMain.handle("screen:look", () => fill.lookScreen(win, { mock: MOCK, api: API }));
 ipcMain.handle("fill:perm", (_e, prompt) => fill.permissions(prompt));
 ipcMain.handle("fill:target", () => fill.getTarget());
@@ -337,6 +354,9 @@ app.whenReady().then(() => {
       return new Response("", { status: 502 });
     }
   });
+  // the mic is the only device the bird asks for
+  session.defaultSession.setPermissionRequestHandler((_wc, perm, cb, details) => cb(perm === "media" && !(details.mediaTypes || []).includes("video")));
+  session.defaultSession.setPermissionCheckHandler((_wc, perm) => perm === "media");
   loadState();
   createWindow();
   watchInbox();

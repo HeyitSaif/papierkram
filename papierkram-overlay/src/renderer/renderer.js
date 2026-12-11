@@ -213,8 +213,9 @@ function playAudio(c, start, btn) {
 }
 
 let chatEls = null;
-async function ask(text) {
+async function ask(text, opts = {}) {
   S.lastQ = text;
+  S.speak = opts.voice ? opts.lang || "en" : null;
   if (card.dataset.kind !== "chat") { card.dataset.kind = "chat"; body.innerHTML = ""; }
   S.history.push({ role: "user", text });
   q.value = "";
@@ -230,7 +231,7 @@ async function ask(text) {
   body.append(h(`<div class="section-label">${S.screen ? "about your screen · " : ""}${esc(text)}</div>`), chatEls.tool, chatEls.answer, chatEls.rows);
   footer(`${trust()}<span class="grow"></span><a href="#" data-go="${esc(text)}">Open in dashboard ↗</a>`);
   try {
-    const answer = await pk.chat(S.history, S.screen);
+    const answer = await pk.chat(S.history, S.screen, !!opts.voice);
     S.history.push({ role: "assistant", text: answer || chatEls.answer.textContent });
   } catch (e) {
     chatEls.answer.className = "answer";
@@ -260,11 +261,97 @@ pk.on("chat:delta", ({ text }) => {
 });
 pk.on("chat:done", ({ text }) => {
   if (!chatEls) return;
+  if (S.speak && text) speak(text, S.speak);
   if (text) chatEls.answer.innerHTML = md(text);
   else if (chatEls.rows.children.length) chatEls.answer.remove();
   mood("happy", 800);
 });
 pk.on("chat:error", (msg) => { if (chatEls) chatEls.answer.innerHTML = `<div class="note warn">${esc(msg)}</div>`; });
+
+/* ---------------- voice: click the mic, talk, it stops when you pause ---------------- */
+const mic = $("#mic");
+let rec = null;
+const SILENCE_MS = 1400, MAX_MS = 15000, LOUD = 0.015;
+
+async function startVoice(lang) {
+  if (rec) return stopVoice(false);
+  if (card.dataset.kind !== "ask" && card.dataset.kind !== "chat") await openAsk(true);
+  const go = await pk.voiceStart(lang);
+  if (!go || !go.ok) {
+    body.prepend(h(`<div class="note warn">${go && go.reason === "mic" ? "Papierkram may not use the microphone. Allow it in System Settings → Privacy &amp; Security → Microphone." : "Voice couldn't start."}</div>`));
+    return;
+  }
+  const lines = {};
+  rec = { lang, lines, heard: false, loudAt: Date.now(), t0: Date.now() };
+  mic.classList.add("on");
+  q.value = "";
+  q.classList.add("heard");
+  q.placeholder = lang === "de" ? "Ich höre zu…" : "Listening…";
+  mood("thinking");
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    const ctx = new AudioContext();
+    await ctx.audioWorklet.addModule("pcm-worklet.js");
+    const node = new AudioWorkletNode(ctx, "down16k");
+    ctx.createMediaStreamSource(stream).connect(node);
+    Object.assign(rec, { stream, ctx });
+    node.port.onmessage = ({ data }) => {
+      if (!rec) return;
+      pk.voicePcm(data.pcm);
+      const now = Date.now();
+      if (data.rms > LOUD) { rec.heard = true; rec.loudAt = now; }
+      if ((rec.heard && now - rec.loudAt > SILENCE_MS) || now - rec.t0 > MAX_MS) stopVoice(false);
+    };
+  } catch (e) {
+    stopVoice(true);
+    body.prepend(h(`<div class="note warn">No microphone: ${esc(e.message || e)}</div>`));
+  }
+}
+
+function stopVoice(cancel) {
+  if (!rec) return;
+  const r = rec;
+  rec = null;
+  mic.classList.remove("on");
+  if (r.stream) r.stream.getTracks().forEach((tr) => tr.stop());
+  if (r.ctx) r.ctx.close();
+  if (cancel) { pk.voiceStop(); q.classList.remove("heard"); mood("idle"); }
+  else { pk.voiceEnd(); q.placeholder = "Understanding…"; }
+  S.voiceLang = r.lang;
+  S.voiceLines = r.lines;
+}
+
+pk.on("voice:msg", (m) => {
+  const lines = (rec && rec.lines) || S.voiceLines || {};
+  if (m.type === "partial" || m.type === "final") {
+    lines[m.line] = m.text;
+    q.value = Object.keys(lines).sort((a, b) => a - b).map((k) => lines[k]).join(" ");
+  } else if (m.type === "done") {
+    if (rec) stopVoice(true);
+    pk.voiceStop();
+    q.classList.remove("heard");
+    const text = (m.text || q.value).trim();
+    if (text) ask(text, { voice: true, lang: S.voiceLang || "en" });
+    else { q.placeholder = "I didn't catch that. Try again"; mood("idle"); }
+  } else if (m.type === "error") {
+    stopVoice(true);
+    body.prepend(h(`<div class="note warn">${esc(m.message || "voice error")}</div>`));
+  }
+});
+
+mic.addEventListener("click", (e) => startVoice(e.shiftKey ? "de" : (navigator.language || "en").startsWith("de") ? "de" : "en"));
+pk.on("shortcut:voice", () => startVoice("en"));
+
+// Answers to a spoken question are read aloud with the Mac's own offline voices.
+function speak(text, lang) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/\*\*/g, "").replace(/^[•*-]\s*/gm, ""));
+  const want = lang === "de" ? /Anna/ : /Samantha/;
+  u.voice = speechSynthesis.getVoices().find((v) => want.test(v.name)) || null;
+  u.lang = lang === "de" ? "de-DE" : "en-US";
+  speechSynthesis.speak(u);
+}
 
 /* ---------------- due ---------------- */
 async function openDue() {
