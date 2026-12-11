@@ -99,6 +99,9 @@ The card plus `verticals` (the facts drawer), `full_text`, `segments` (audio: `[
  "orgs": ["Stromwerk Berlin GmbH"], "reference_ids": ["RE-2026-11-0042"], "actions": ["Due 20.12.2026 via Direct Debit"],
  "urgency": "low", "sensitivity": "personal", "language": ["German"], "questions": ["What is the total amount due …?"]}
 ```
+Since v2 the `verticals` are checked by code (rules pass, [HOW_THE_BRAIN_WORKS.md](HOW_THE_BRAIN_WORKS.md) step 5b): `deadlines[]` rows carry `source: "text" | "rule"` (and `basis` for a
+computed date), `money[0]` with `source: "rule"` is the amount due, and `paid` holds the words that say a bill is paid.
+`related` is up to 10 ItemCards of the linked files (§4e).
 `GET /items/{id}/file` serves the original and supports Range requests, so `<audio src>` can seek.
 `GET /items/{id}/thumb` returns a JPEG (image, PDF page 1, or audio waveform).
 
@@ -159,9 +162,9 @@ All tested on a copy of the demo brain. Every one is in `$API/docs` with "Try it
 | `GET /items/{id}/text` | | plain text | Copy text, the text tab of a viewer |
 | `GET /categories` | | `{categories: [{name, count, from, to, kinds, path}]}` | Sidebar, home tiles (all 15, empty ones with count 0) |
 | `GET /facets?facet=` | `sender\|people\|orgs\|places\|ref\|money`, `limit` | `{values: [{value, count, ids}]}` | Filter chips: "Finanzamt (2)", people, reference numbers |
-| `GET /due-soon` | `days=14, overdue_days=60, today=YYYY-MM-DD, advice=0\|1` | `{today, counts, groups: {overdue, today, next_7_days, later}, advice?}`. Each event: `date, label, who, id, urgency, money, refs, days_left, item` | "What needs doing" panel. `advice=1` adds ≤ 6 tips from the chat model (~5 s) |
+| `GET /due-soon` | `days=14, overdue_days=60, today=YYYY-MM-DD, advice=0\|1` | `{today, counts, groups: {overdue, today, next_7_days, later}, advice?}`. Each event: `date, label, who, id, urgency, money, refs, days_left, item, also` | "What needs doing" panel. Paid bills, superseded dates and ticked-off rows are left out; one row per matter, the other files in `also` (§4f). `money` is the amount due (`"63,08 EUR"`). `advice=1` adds ≤ 6 tips from the chat model (~5 s) |
 | `GET /deadlines.ics` | | iCalendar | "Add to calendar": subscribe to `$API/deadlines.ics` in Apple/Google/Outlook Calendar |
-| `POST /ask` | `{question, ids?, stream?, max_tokens?}` | `{answer, sources: ItemCard[], search, tokens_per_s}`; with `stream: true` an SSE stream: first `event: sources`, then OpenAI chunks | One-shot answer without the Next chat route: search widgets, quick-ask box, tests. Answers in the question's language and names the files |
+| `POST /ask` | `{question, ids?, stream?, max_tokens?}` | `{answer, sources: ItemCard[], search, tokens_per_s}`; with `stream: true` an SSE stream: first `event: sources`, then OpenAI chunks | One-shot answer without the Next chat route: search widgets, quick-ask box, tests. Answers in the question's language and names the files. "What do I have to pay / what is due" reads the due list, not search: `search.mode: "due"` (§4f) |
 | `POST /describe` | multipart `file` (image) | `{text, width, height, info}` | "What is this?" on a photo before filing (~10 s). Nothing is filed |
 | `GET /export?ids=a,b` | ≤ 200 ids | ZIP: originals + digests under their brain paths + `index.json` | "Download selected", hand-off to an advisor |
 
@@ -217,6 +220,153 @@ es.addEventListener("draft", (e) => upsertCard(JSON.parse((e as MessageEvent).da
   shows `checklist` (have ✓ / partial / bring / missing); `reply-letter` shows `body` (German) with `gloss` (English) under it.
 - `sources[]` are the "why" links (open the file); `quote` is the line that proves it.
 - 360 px wide, so the floating assistant can reuse the same component.
+
+### Real cards (v2 8c, `proactive.py`, since `25803c8`)
+
+`GET /drafts` now returns cards the backend builds from the brain. Code builds them, not the model: every number on a card
+is written in one of the files. `?mock=1` still returns the three fixed cards. How the pieces fit:
+[HOW_THE_BRAIN_WORKS.md](HOW_THE_BRAIN_WORKS.md).
+
+| `skill` | Built when the file has | `slots` | `checks[].name` | `outputs` |
+|---|---|---|---|---|
+| `pay-invoice` | an amount due (rules), payment words ("überweisen", "Zahlungserinnerung", "amount due"…), an open deadline, no paid marker, no newer letter with the same reference number; and it is not a bank statement | `payee`, `iban` (in groups of 4, or `null`), `amount` (number), `currency: "EUR"`, `reference`, `due` | `iban_mod97` (or `iban_present: false` when the letter has none), `sum_matches` (only when two amounts in the letter add up to the amount due), `not_paid` (only when a linked bank statement dated on or after the bill exists), `due_in_future` | `copy`, `ics`, `qr` (only with a valid IBAN) |
+| `appointment-checklist` | "Termin: <date>, <time> Uhr" in the future, and a list under "Bitte bringen Sie… / folgende Unterlagen / please bring" | `date`, `time`, `place`, `organisation`, `fee` | `due_in_future`, `weekday_matches` (when the letter names the weekday) | `ics`, `pdf` |
+| `reply-letter` | **mock only**: the backend does not build it yet | | | |
+
+More fields:
+- `draft_id` is `d_<item_id>_pay` or `d_<item_id>_checklist`. It stays the same when the card is refreshed, so upsert by it.
+- `urgency`: `overdue` (payment date passed), `high` (≤ 7 days), `low`.
+- `sources[0]` is the file the card is about, with `quote`: the amount line of a bill or the "Termin:" line. A payment card adds
+  up to two linked files with their `why` ("same reference 492 718 305") and the line that shows it.
+- `checklist[]` (checklist card): `{label, state, item_id?, note}`. `state` is `have` (the file is in the brain), `partial`
+  (`note: "1 of 3 in your brain"`), `bring` (originals such as a passport) or `missing`.
+
+| `status` | Meaning | Set by |
+|---|---|---|
+| `ready` | all checks that block pass | the backend |
+| `blocked` | `iban_mod97` failed, or `not_paid` found a possible payment in the statement: show the failed check in amber | the backend |
+| `approved` | the user approved it; the file's deadline on the card's `due` date is ticked off | `POST /drafts/{id}/approve` |
+| `dismissed` | the user dismissed it | `POST /drafts/{id}/dismiss` |
+| `stale` | counted as open by `?status=open`, but nothing sets it yet | — |
+
+A passed date does not block a card: it shows `urgency: "overdue"` and `due_in_future: false`.
+
+**When cards refresh:**
+- After each file is read in, before its `ready` event: the cards of the new file, of the files linked to it, and every open
+  card. A bank statement arriving can turn a payment card `blocked`; a payslip arriving can tick a checklist item.
+- At API start, for brains read in before this code existed.
+- On `POST /drafts/rebuild?today=YYYY-MM-DD` (links and every card now; `today` is optional, for a demo date). Returns
+  `{ok, changed, drafts, mock}`.
+- A card goes out as an `event: draft` only when its content changed. A card the user edited (PATCH) keeps the user's body and
+  slots; an approved or dismissed card is never reopened.
+- The backend never deletes a card. If its conditions go away (for example a newer letter now carries the amount), the card
+  keeps its last state. Dismiss it in the UI. Known case: when the expat files arrive in date order, the Rundfunk
+  registration keeps an overdue "Pay 55,08 €" card next to the reminder's "Pay 63,08 €" card (reported to Saif's session).
+
+**Tried on a scratch brain** (all of `demo-data-expat/` read in through `POST /ingest/path`, 11 Dec, on `127.0.0.1:8772`):
+```bash
+curl -s "$API/drafts"                  # open cards, soonest first
+curl -s -X POST "$API/drafts/rebuild?today=2026-12-11"
+```
+The payment card for the Beitragsservice reminder, shortened:
+```json
+{"draft_id": "d_f_9wwcu_pay", "item_id": "f_9wwcu", "case_id": null, "skill": "pay-invoice", "status": "ready",
+ "title": "Pay 63,08 € to Beitragsservice",
+ "why": "\"Beitragsservice payment reminder\" of 10.11.2026. Linked to \"Rundfunkbeitrag: Anmeldung Ihrer Wohnung\" (same reference 492718305).",
+ "due": "2026-12-15", "urgency": "high",
+ "slots": {"payee": "Beitragsservice", "iban": "DE72 0909 0027 0049 2718 30", "amount": 63.08, "currency": "EUR",
+           "reference": "492718305", "due": "2026-12-15"},
+ "checks": [{"name": "iban_mod97", "ok": true}, {"name": "sum_matches", "ok": true, "note": "8,00 + 55,08 = 63,08"},
+            {"name": "not_paid", "ok": true,
+             "note": "No payment to Beitragsservice in your statement \"Spreebank Account Statement November 2026\"."},
+            {"name": "due_in_future", "ok": true}],
+ "sources": [{"item_id": "f_9wwcu", "title": "Beitragsservice payment reminder", "why": "the payment request",
+              "quote": "Bitte überweisen Sie 63,08 Euro bis spätestens 15.12.2026."},
+             {"item_id": "f_6wac6", "title": "Rundfunkbeitrag: Anmeldung Ihrer Wohnung",
+              "why": "same reference 492718305; same org Beitragsservice; same term Beitragsservice",
+              "quote": "Beitragsnummer: 492 718 305"}],
+ "outputs": ["copy", "ics", "qr"]}
+```
+The checklist card for the Blue Card invitation, shortened:
+```json
+{"draft_id": "d_f_b8u9t_checklist", "skill": "appointment-checklist", "status": "ready",
+ "title": "Appointment 12.01.2027: 4 of 7 documents ready", "due": "2027-01-12", "urgency": "low",
+ "slots": {"date": "2027-01-12", "time": "09:30", "place": "Raum 214, Friedrich-Krause-Ufer 24, 13353 Berlin",
+           "organisation": "Landesamt für Einwanderung Berlin", "fee": "100,00 Euro"},
+ "checklist": [{"label": "gültiger Reisepass", "state": "bring", "note": "bring the original"},
+               {"label": "ein aktuelles biometrisches Passfoto", "state": "missing",
+                "note": "not in your brain; \"Krankenkasse Spree: Request for Income Proof\" asks for one too by 18.12."},
+               {"label": "Arbeitsvertrag", "state": "have", "item_id": "f_d5rq6", "note": "Employment Agreement (Excerpt)"},
+               {"label": "die letzten drei Gehaltsabrechnungen", "state": "partial", "item_id": "f_mqii6",
+                "note": "1 of 3 in your brain"},
+               "… 3 more with state have"],
+ "checks": [{"name": "due_in_future", "ok": true}, {"name": "weekday_matches", "ok": true}],
+ "sources": [{"item_id": "f_b8u9t", "why": "the invitation", "quote": "Termin: Dienstag, 12.01.2027, 09:30 Uhr, Raum 214"}],
+ "outputs": ["ics", "pdf"]}
+```
+
+## 4e. Linked files (`memory.py`)
+
+The brain links two files when they share something rare: the same reference number (also IBANs), the same fact under
+different labels ("Religion: rk" = "KiSt-Merkmal: rk"), the same organisation, the same person, or a rare topic word
+("Kirchensteuer"). The owner's own name links nothing. Links are recomputed after every file and at start; no model is involved.
+
+| Where | What you get |
+|---|---|
+| `GET /items/{id}` → `related` | up to 10 ItemCards of the linked files. **No reason here**, and not sorted by strength: use `/context` for the reason. A file with no links falls back to the old "any shared sender, person, org or reference" list |
+| `GET /context?ids=…&q=…` → `files[].related` | up to 5 `{id, title, category, doc_date, why, weight, passage}`, strongest first. `why`: every reason, e.g. `"same reference 492 718 305; same term Rundfunkbeitrag"`. `passage`: the line in the linked file that shows the strongest reason |
+| `POST /ask`, the chat's `read_files` | the same links with reason and line, given to the model so it can say why files belong together |
+
+**Tried on the scratch brain** (the Beitragsservice reminder):
+```bash
+curl -s "$API/context?ids=f_9wwcu" | jq '.files[0].related'
+```
+```json
+[{"id": "f_6wac6", "title": "Rundfunkbeitrag: Anmeldung Ihrer Wohnung", "category": "tax", "doc_date": "2026-10-05",
+  "why": "same reference 492718305; same org Beitragsservice; same term Beitragsservice", "weight": 9.38,
+  "passage": "Beitragsnummer: 492 718 305"}]
+```
+`curl -s "$API/items/f_9wwcu" | jq '.related'` lists the same file as an ItemCard, with `why: []` (that `why` is the
+search field of every ItemCard, not the link's reason).
+
+## 4f. "What do I have to pay?": due questions in `/ask`
+
+`POST /ask` without `ids` sends a question about what is due **to the open-deadline list instead of search**. The answer
+then has `search: {"mode": "due", "reason": "<n> open deadlines"}`, and `sources` are the ItemCards of up to 8 rows.
+- **Goes to the due list:** pay, zahlen, überweisen, due, fällig, overdue, überfällig, deadline, Frist, "what do I have to
+  do", "was muss ich", to-do, "before Christmas", this week, next week, this month, "next 3 weeks".
+- **Goes to search:** the same words in the past tense or as a check: "did I", "have I", "habe ich", "already", "schon"
+  ("Did I pay the Rundfunkbeitrag?" needs the bank statement, not the list).
+- **How far ahead:** "before Christmas" → 24.12, "this week", "next week", "this month", "next N days/weeks"; otherwise 30 days.
+  Overdue rows up to 60 days back are always in.
+- **What the list leaves out:** bills with a paid marker, the old date of a bill a newer reminder replaces, rows already
+  ticked off. The same date from several files of one matter is one row (the others in `also`). Amounts are the amount due
+  from the rules, so the model does not pin one file's amount on every row.
+- `/ask` uses the real date. To show a demo date, read `GET /due-soon?today=…` instead.
+- `sources` has one ItemCard per row, so a file with two dates appears twice.
+
+**Tried on the scratch brain** (11 Dec):
+```bash
+curl -s -X POST "$API/ask" -H 'content-type: application/json' -d '{"question": "What do I have to pay before Christmas?"}'
+```
+```json
+{"search": {"mode": "due", "reason": "5 open deadlines"},
+ "sources": ["Beitragsservice payment reminder", "Heating repair and water pipe inspection notice", "…"],
+ "answer": "You have one payment due before Christmas: 2026-12-15 (4 days from now), 63,08 EUR, Beitragsservice payment reminder."}
+```
+(`sources` shortened to titles; the real `answer` is a short bullet list with the same facts.) The same list through `/due-soon`:
+```bash
+curl -s "$API/due-soon?days=30&today=2026-12-11" | jq '.groups.next_7_days[] | {date, label, money, also: [.also[].title]}'
+```
+Five rows: the Beitragsservice payment (15.12, `"63,08 EUR"`), the key hand-over (15.12), the heating repair (16.12), the
+plumber (16.12, from the voice memo), and the insurer's request (18.12, `also`: the voice memo that mentions it). The
+registration's overdue 15.10 date is not there: the reminder supersedes it. The moving invoice is not there either: it says
+"per Karte erhalten", so it is paid.
+
+`"Did I pay the Rundfunkbeitrag?"` goes to search (`search.mode: "many"`) and answers "No" from the reminder and the
+registration. The bank statement is not in its top 3 files yet, so the answer rests on the reminder, not on the bookings.
+
+The chat route's `get_deadlines` tool reads `/due-soon` the same way.
 
 ## 5. Voice: live transcript, live chat, voice-only mode
 
