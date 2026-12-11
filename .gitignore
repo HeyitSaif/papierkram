@@ -3,7 +3,6 @@
 !/data/brain/README.md
 !/data/brain/INDEX.md
 !/data/brain/.brainignore
-/demo-data/
 /models
 
 # Secrets
@@ -30,5 +29,4 @@ __pycache__/
 notes/lang-bench-2026-12-11/*.sqlite*
 notes/lang-bench-2026-12-11/*.f32
 notes/lang-bench-2026-12-11/go_server
-/demo-data-plus/
 /data/reports/

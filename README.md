@@ -12,7 +12,8 @@ A private, offline brain for your files: drop in letters, PDFs, menus, voice mem
 | `papierkram-models/` | Tested model setup: `MODELS_READY.md`, start scripts (chat, extract, embeddings, Qwen4 option, speech), test scripts and test clips. Copied from the model session on 11 Dec | yes |
 | `scripts/` | **`up.sh`**, **`ask.sh`** (chat test from the terminal), (load all models once, warm, start API + web, status table), `down.sh`. Models: `start_models.sh`, `check_models.sh`, `stop_models.sh`. App: `start_all.sh` (API :8765 + web :3000, logs in /tmp), `seed_demo.sh` (upload demo-data/), `reset_brain.sh` (empty data/brain, asks for yes), `make_demo_data.py` (writes the synthetic demo files) | yes |
 | `data/brain/` | The filed user data the app writes (category/YYYY-MM, digests, index) | skeleton only |
-| `demo-data/` | The 25 demo files | no |
+| `demo-data/` | The 10 invented demo files (household: letters, bills, menus, voice memos) | yes |
+| `demo-data-plus/` | 21 invented files (invoices due soon, a patient file, a court case, scans, voice) + 8 public ZUGFeRD e-invoices; see `Papierkram/plan/DEMO_PLUS.md` | yes |
 | `models/` | Symlink to `~/Models/hackathon`: the model weights (~30 GB), used by the start scripts | no |
 | `security/` | Organisation self-check | yes |
 

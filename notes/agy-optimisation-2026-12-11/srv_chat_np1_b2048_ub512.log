@@ -131,3 +131,12 @@
 0.41.889.394 I slot      release: id  0 | task 441 | stop processing: n_tokens = 7299, truncated = 0
 0.41.909.089 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.787 (> 0.100 thold), f_keep = 1.000
 0.41.909.343 I slot launch_slot_: id  0 | task 459 | processing task, is_child = 0
+0.48.286.574 I slot print_timing: id  0 | task 459 | n_gen =    190, tg =  62.98 t/s, tg_3s =  63.31 t/s
+0.50.855.322 I slot print_timing: id  0 | task 459 | prompt eval time =    3376.33 ms /  1974 tokens (    1.71 ms per token,   584.66 tokens per second)
+0.50.855.324 I slot print_timing: id  0 | task 459 |        eval time =    5569.62 ms /   371 tokens (   15.05 ms per token,    66.43 tokens per second)
+0.50.855.325 I slot print_timing: id  0 | task 459 |       total time =    8945.95 ms /  2345 tokens
+0.50.855.325 I slot print_timing: id  0 | task 459 |    graphs reused =        535
+0.50.855.325 I slot print_timing: id  0 | task 459 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.50.855.327 I slot print_timing: id  0 | task 459 | draft acceptance = 0.75850 (  223 accepted /   294 generated), mean len =  2.52
+0.50.855.920 I slot      release: id  0 | task 459 | stop processing: n_tokens = 9643, truncated = 0
+0.51.147.200 I srv    operator(): operator(): cleaning up before exit...

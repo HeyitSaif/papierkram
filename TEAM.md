@@ -6,10 +6,13 @@
 
 ## Who owns what
 
+**Rule for people and AI agents: test files only.** Never use anyone's personal files; use `demo-data/`, `demo-data-plus/` or files the scripts generate.
+
 | Area | Owner | Folders |
 |---|---|---|
-| **Backend**: brain API, models, model speed | Saif | `papierkram-api/`, `papierkram-models/`, `scripts/`, `papierkram-web/app/api/` (chat agent + API proxy) |
-| **Frontend**: chat UI, canvas, look, slides | the team | `papierkram-web/components/`, `papierkram-web/app/{page,layout}.tsx`, `papierkram-web/app/globals.css`, `papierkram-web/styles/` |
+| **Backend**: brain API, models, model speed | Saif ([HeyitSaif](https://github.com/HeyitSaif)) | `papierkram-api/`, `papierkram-models/`, `scripts/`, `papierkram-web/app/api/` (chat agent + API proxy) |
+| **Frontend**: chat UI, canvas, look | Lily ([creatiai](https://github.com/creatiai)) and Matteo ([Matteomio16](https://github.com/Matteomio16)) | `papierkram-web/components/`, `papierkram-web/app/{page,layout}.tsx`, `papierkram-web/app/globals.css`, `papierkram-web/styles/` |
+| **Test data, use cases, pitch deck** | Gökhan ([gokhanpasli](https://github.com/gokhanpasli)) | `demo-data/`, `demo-data-plus/`, `scripts/make_demo_plus.py`, `Papierkram/plan/DEMO_PLUS.md`, `Papierkram/plan/POSITIONING.md`, `Papierkram/plan/PITCH.md` |
 | **Shared contract**: change together | both | `papierkram-web/lib/brain.ts` (API types), `lib/blocks.ts` (canvas blocks), [`ARCHITECTURE.md`](Papierkram/plan/ARCHITECTURE.md) §5–6 |
 
 Need a new field or route from the API? Say so in the chat and write it into ARCHITECTURE.md. Saif adds it on `backend`.
@@ -19,7 +22,7 @@ Need a new field or route from the API? Say so in the chat and write it into ARC
 ```
 main            demo-ready. Merges only with Saif's OK.
 ├─ backend      Saif: API, models, chat agent
-└─ frontend     the team's shared branch
+└─ frontend     Lily and Matteo's shared branch
    ├─ frontend-<name>   your own branch; merge it into frontend when it works
 ```
 

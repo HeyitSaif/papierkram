@@ -1,0 +1,47 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 1077 >>
+stream
+BT
+/F1 18 Tf 1 0 0 1 60 790 Tm (Stromwerk Berlin GmbH) Tj
+/F1 10 Tf 1 0 0 1 60 763 Tm (Energiestraﬂe 1 - 10115 Berlin - kundenservice@stromwerk.example) Tj
+/F1 12 Tf 1 0 0 1 60 738 Tm (Max Mustermann, Beispielweg 12, 10115 Berlin) Tj
+/F1 16 Tf 1 0 0 1 60 710 Tm (Rechnung) Tj
+/F1 12 Tf 1 0 0 1 60 686 Tm (Rechnungsnummer: RE-2026-11-0042) Tj
+/F1 12 Tf 1 0 0 1 60 668 Tm (Kundennummer: 900 4417 3) Tj
+/F1 12 Tf 1 0 0 1 60 650 Tm (Rechnungsdatum: 01.12.2026) Tj
+/F1 12 Tf 1 0 0 1 60 632 Tm (Abrechnungszeitraum: 01.11.2026 - 30.11.2026) Tj
+/F1 12 Tf 1 0 0 1 60 604 Tm (Arbeitspreis 212 kWh x 0,32 EUR ........................ 67,84 EUR) Tj
+/F1 12 Tf 1 0 0 1 60 586 Tm (Grundpreis November ...................................... 9,90 EUR) Tj
+/F1 12 Tf 1 0 0 1 60 568 Tm (Netzentgelt und Umlagen .................................. 12,16 EUR) Tj
+/F1 14 Tf 1 0 0 1 60 540 Tm (Rechnungsbetrag: 89,90 EUR) Tj
+/F1 12 Tf 1 0 0 1 60 519 Tm (F‰llig am 20.12.2026 per Lastschrift.) Tj
+/F1 10 Tf 1 0 0 1 60 491 Tm (Bei Fragen zu dieser Rechnung geben Sie bitte die Rechnungsnummer an.) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000000338 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1467
+%%EOF
