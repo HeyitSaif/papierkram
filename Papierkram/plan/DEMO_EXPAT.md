@@ -1,7 +1,7 @@
 # Demo story: an expat in Berlin (proactive v2)
 
 Owner: Gökhan (story, pitch). Data: `demo-data-expat/` (16 invented files), made by `scripts/make_demo_expat.py`.
-**Test files only.** Every person, firm and number is invented (IBANs start with `DE00`, which is never valid).
+**Test files only.** Every person, firm and number is invented (IBANs pass the mod-97 checksum, so payment cards and QR codes work, but their bank codes start with 0, which no German bank has: Priya `DE07 0909 0014 2620 4471 08`, Beitragsservice `DE72 0909 0027 0049 2718 30`).
 
 ## The problem we show
 

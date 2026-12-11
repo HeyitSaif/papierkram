@@ -3,7 +3,7 @@
 The demo for v2's proactive brain (Papierkram/plan/DEMO_EXPAT.md): 16 files that arrive over Sept-Dec 2026, in German
 she can't read well. Files refer to each other (Beitragsnummer, Versichertennummer, appointment checklist, bank
 statement), so the brain can connect them, notice what's missing and have drafts ready. Everything is invented:
-people, firms, numbers (IBAN DE00…, IDs with a fake check digit). Every file says "Demo – fiktiv".
+people, firms, numbers (IBANs pass the checksum but use bank codes starting with 0, which no German bank has; IDs with a fake check digit). Every file says "Demo – fiktiv".
 Dates are fixed around the hackathon day, Fri 11 Dec 2026.
 
 Run: cd papierkram-api && uv run python ../scripts/make_demo_expat.py
@@ -32,7 +32,7 @@ NAME, ADDR, PLZ = "Priya Nair", "Gärtnerstraße 18, 2. OG links", "10245 Berlin
 STEUER_ID = "81 234 567 890"      # invented
 KV_NR = "N184402917"              # invented
 BEITRAG_NR = "492 718 305"        # invented
-IBAN = "DE00 1001 1001 2620 4471 08"  # DE00: not a valid IBAN on purpose
+IBAN = "DE07 0909 0014 2620 4471 08"  # checksum-valid, but bank code 09090014 cannot exist (no German BLZ starts with 0)
 EMPLOYER = "Nordlicht Software GmbH"
 KASSE = "Krankenkasse Spree (fiktiv)"
 HV = "Hausverwaltung Spreeblick GmbH"
@@ -160,7 +160,7 @@ pdf("2026-11-10_rundfunkbeitrag_zahlungserinnerung.pdf", [[
     (11, "Leider haben wir Ihre Zahlung für den Zeitraum 09.2026 bis 11.2026 noch nicht erhalten."),
     (11, "Offener Betrag: 55,08 Euro"), (11, "Säumniszuschlag: 8,00 Euro"),
     (12, "Bitte überweisen Sie 63,08 Euro bis spätestens 15.12.2026."), (10, ""),
-    (11, "Empfänger: Beitragsservice (Demo)   IBAN: DE00 3704 0044 0000 0000 00"),
+    (11, "Empfänger: Beitragsservice (Demo)   IBAN: DE72 0909 0027 0049 2718 30"),
     (11, f"Verwendungszweck: {BEITRAG_NR.replace(' ', '')}"), (10, ""),
     (11, "Geht die Zahlung nicht fristgerecht ein, müssen wir einen Festsetzungsbescheid erlassen;"),
     (11, "danach kann der Betrag im Wege der Zwangsvollstreckung eingezogen werden."),
