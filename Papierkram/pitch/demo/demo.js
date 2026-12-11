@@ -3,8 +3,8 @@
  * camera that pushes in on each card, a cursor, toasts and numbered captions.
  * Every screen is a real screenshot of the app on Tom's (invented) files.
  * Window 864x540 at stage (168, 112); 1920x1200 shots at x0.45, tiles at x0.3.
- * Narration (macOS Daniel) is placed by render.mjs at: 0.3, 4.8, 9.5, 13.1,
- * 17.7, 21.1, 25.5, 29.5 and 35.0 s.
+ * Narration (ElevenLabs, tts.py) is placed by render.mjs at: 0.3, 4.75, 9.4, 13.3,
+ * 17.75, 21.15, 25.55, 29.4 and 35.1 s.
  */
 UserDemos.define({
   duration: 39.5,

@@ -19,12 +19,12 @@ for (let i = 0; i < n; i++) {
   if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r));
 }
 ff.stdin.end(); await new Promise((r) => ff.on("close", r)); await b.close();
-const place = { v0: 0.3, v1: 4.8, v2: 9.5, v3: 13.1, v4: 17.7, v5: 21.1, v6: 25.5, v7: 29.5, v8: 35.0 };
+const place = { v0: 0.3, v1: 4.75, v2: 9.4, v3: 13.3, v4: 17.75, v5: 21.15, v6: 25.55, v7: 29.4, v8: 35.1 };
 const ins = [], fl = []; let k = 0;
 for (const [v, at] of Object.entries(place)) { ins.push("-i", `${dir}/assets/vo/${v}.wav`); const ms = Math.round(at * 1000);
   fl.push(`[${k + 1}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${ms}|${ms}[a${k}]`); k++; }
 const music = `${dir}/assets/music.mp3`; let mixIn = Object.keys(place).map((_, i) => `[a${i}]`).join("");
-if (existsSync(music)) { ins.push("-i", music); fl.push(`[${k + 1}:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.13,afade=t=in:d=1,afade=t=out:st=${dur - 2.5}:d=2.5[m]`); mixIn += "[m]"; k++; }
+if (existsSync(music)) { ins.push("-i", music); fl.push(`[${k + 1}:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.11,afade=t=in:d=1,afade=t=out:st=${dur - 2.5}:d=2.5[m]`); mixIn += "[m]"; k++; }
 const fc = fl.join(";") + `;${mixIn}amix=inputs=${k}:normalize=0,atrim=0:${dur},loudnorm=I=-16:TP=-1.5[a]`;
 execFileSync(FF, ["-y", "-loglevel", "error", "-i", `${dir}/build_silent.mp4`, ...ins, "-filter_complex", fc, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "-shortest", `${dir}/papierkram_demo.mp4`]);
 console.log("done", n, "frames", dur, "s");
