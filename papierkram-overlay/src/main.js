@@ -10,7 +10,7 @@ const fill = require("./fill");
 const MOCK = process.argv.includes("--mock") || process.env.PAPIERKRAM_MOCK === "1";
 const API = process.env.PAPIERKRAM_API || "http://127.0.0.1:8765";
 const WEB = process.env.PAPIERKRAM_WEB || "http://127.0.0.1:3000";
-const CHAT = process.env.PAPIERKRAM_CHAT_URL || "http://127.0.0.1:8080";
+const CHAT = process.env.PAPIERKRAM_CHAT_URL || API;
 const INBOX = process.env.PAPIERKRAM_INBOX || path.join(os.homedir(), "Papierkram Inbox");
 const IS_MAC = process.platform === "darwin";
 
@@ -293,7 +293,8 @@ ipcMain.handle("form:save", (_e, { file, values }) => forms.save(file, values));
 ipcMain.handle("reveal", (_e, p) => shell.showItemInFolder(p));
 ipcMain.handle("open:web", (_e, q) => openWeb(q));
 const fillCtx = () => ({ mock: MOCK, apiGet, chatUrl: CHAT });
-ipcMain.handle("chat", (_e, history) => (MOCK ? chat.mockStream(history[history.length - 1].text, send) : chat.stream(WEB, history, send)));
+ipcMain.handle("chat", (_e, { history, screen }) => (MOCK ? chat.mockStream(history[history.length - 1].text, send, screen) : chat.stream(WEB, history, send, screen)));
+ipcMain.handle("screen:look", () => fill.lookScreen(win, { mock: MOCK, api: API }));
 ipcMain.handle("fill:perm", (_e, prompt) => fill.permissions(prompt));
 ipcMain.handle("fill:target", () => fill.getTarget());
 ipcMain.handle("fill:field", (_e, request) => fill.fillField(request, fillCtx()));

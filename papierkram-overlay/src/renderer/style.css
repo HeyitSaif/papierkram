@@ -120,6 +120,9 @@ input, textarea { font: inherit; color: inherit; user-select: text; }
 .icon:active { transform: scale(.9); }
 .icon.send { background: var(--ink); color: var(--on-ink); }
 .icon.send:hover { background: #2E2924; }
+#card:not([data-kind="ask"]):not([data-kind="chat"]) #look { display: none; }
+#look.on { background: var(--ink); color: var(--on-ink); }
+.screenctx { display: flex; align-items: center; gap: 8px; margin: 0 4px 10px; padding: 8px 10px; border-radius: 10px; background: rgba(26, 23, 20, .05); font: 400 12.5px/18px var(--sans); color: var(--ink-2); }
 #card[data-kind="ingest"] #send, #card[data-kind="form"] #send, #card[data-kind="due"] #send, #card[data-kind="ingest"] #expand, #card[data-kind="form"] #expand { display: none; }
 #card[data-kind="ingest"] #cardhead input, #card[data-kind="form"] #cardhead input, #card[data-kind="due"] #cardhead input { pointer-events: none; }
 

@@ -132,4 +132,21 @@ async function scanForm(win, ctx) {
   return { app: target && target.name, fields, values: res.values };
 }
 
-module.exports = { trackFrontmost, permissions, typeValues, fillField, scanForm, getTarget: () => target };
+async function lookScreen(win, { mock, api }) {
+  if (mock) {
+    await wait(700);
+    return { screen_id: "mock", app: (target && target.name) || "Safari", matches: [{ id: "fa", title: "Finanzamt Berlin-Mitte: Erinnerung Einkommensteuer 2025", kind: "image", category: "tax", doc_date: "2026-11-28" }], hints: ["Steuernummer 27/123/45678"] };
+  }
+  if (IS_MAC && systemPreferences.getMediaAccessStatus("screen") !== "granted") {
+    throw new Error("Allow Papierkram in System Settings → Privacy & Security → Screen Recording, then try again.");
+  }
+  const jpg = Buffer.from(await capture(win), "base64");
+  const fd = new FormData();
+  fd.append("image", new Blob([jpg], { type: "image/jpeg" }), "screen.jpg");
+  if (target) fd.append("app", target.name);
+  const r = await fetch(`${api}/screen/context`, { method: "POST", body: fd });
+  if (!r.ok) throw new Error(`screen context ${r.status}`);
+  return { ...(await r.json()), app: target && target.name };
+}
+
+module.exports = { lookScreen, trackFrontmost, permissions, typeValues, fillField, scanForm, getTarget: () => target };

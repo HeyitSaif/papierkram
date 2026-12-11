@@ -11,7 +11,7 @@ $("#lib").prepend(birdTpl.content.cloneNode(true));
 $("#libmini").append(birdTpl.content.cloneNode(true));
 
 let L = { dock: null, view: "idle", down: true, right: true };
-const S = { mock: false, api: "http://127.0.0.1:8765", mac: false, online: true, history: [], ingest: [], busy: false, lastQ: "" };
+const S = { screen: null, mock: false, api: "http://127.0.0.1:8765", mac: false, online: true, history: [], ingest: [], busy: false, lastQ: "" };
 let hoverT = 0;
 let leaveT = 0;
 let closeT = 0;
@@ -65,6 +65,8 @@ new MutationObserver(updatePill).observe(foot, { childList: true });
 
 function close() {
   clearTimeout(closeT);
+  S.screen = null;
+  $("#look").classList.remove("on");
   q.blur();
   setView("idle");
 }
@@ -125,6 +127,28 @@ document.querySelectorAll(".actions button").forEach((b) =>
     if (a === "library") { pk.openWeb(); setView("idle"); }
   }));
 
+$("#look").addEventListener("click", async () => {
+  const btn = $("#look");
+  if (S.screen) { S.screen = null; btn.classList.remove("on"); body.querySelector(".screenctx")?.remove(); return; }
+  btn.classList.add("on");
+  mood("reading");
+  const line = h(`<div class="screenctx"><span class="spin"></span><span>looking at your screen, on this Mac…</span></div>`);
+  body.prepend(line);
+  try {
+    const r = await pk.lookScreen();
+    S.screen = r.screen_id;
+    const n = (r.matches || []).length;
+    line.innerHTML = `<span class="dot ok"></span><span>Looking at <b>${esc(r.app || "your screen")}</b>${n ? ` · ${n} related file${n === 1 ? "" : "s"}` : ""}. Ask "what is this?"</span>`;
+    (r.matches || []).slice(0, 3).forEach((c) => line.after(rowFor(c)));
+    q.placeholder = "What is this? What do I have to do?";
+    q.focus();
+  } catch (e) {
+    btn.classList.remove("on");
+    line.className = "note warn";
+    line.textContent = String(e.message || e);
+  }
+  mood("idle");
+});
 $("#expand").addEventListener("click", () => { pk.openWeb(q.value.trim() || S.lastQ); close(); });
 $("#send").addEventListener("click", () => submit());
 q.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
@@ -201,10 +225,10 @@ async function ask(text) {
     answer: h(`<div class="answer thinking"><span class="caret"></span></div>`),
     rows: h(`<div class="rows"></div>`),
   };
-  body.append(h(`<div class="section-label">${esc(text)}</div>`), chatEls.tool, chatEls.answer, chatEls.rows);
+  body.append(h(`<div class="section-label">${S.screen ? "about your screen · " : ""}${esc(text)}</div>`), chatEls.tool, chatEls.answer, chatEls.rows);
   footer(`${trust()}<span class="grow"></span><a href="#" data-go="${esc(text)}">Open in dashboard ↗</a>`);
   try {
-    const answer = await pk.chat(S.history);
+    const answer = await pk.chat(S.history, S.screen);
     S.history.push({ role: "assistant", text: answer || chatEls.answer.textContent });
   } catch (e) {
     chatEls.answer.className = "answer";

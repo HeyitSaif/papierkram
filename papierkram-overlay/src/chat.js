@@ -11,12 +11,12 @@ const cardsFrom = (o) => {
 let seq = 0;
 const id = () => `m${Date.now().toString(36)}${(seq++).toString(36)}`;
 
-async function stream(webUrl, history, send) {
+async function stream(webUrl, history, send, screen) {
   const messages = history.map((m) => ({ id: id(), role: m.role, parts: [{ type: "text", text: m.text }] }));
   const r = await fetch(`${webUrl}/api/chat`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ messages, open: null }),
+    body: JSON.stringify({ messages, open: null, client: "bubble", ...(screen ? { screen: { screen_id: screen } } : {}) }),
   });
   if (!r.ok || !r.body) throw new Error(`chat ${r.status}`);
   const reader = r.body.getReader();
@@ -52,13 +52,15 @@ async function stream(webUrl, history, send) {
   return text;
 }
 
-async function mockStream(q, send) {
+async function mockStream(q, send, screen) {
   const mock = require("./mock");
-  send("chat:tool", { name: "search_files", state: "running" });
-  const s = await mock.get(`/search?q=${encodeURIComponent(q)}`);
+  send("chat:tool", { name: screen ? "read_files" : "search_files", state: "running" });
+  const s = await mock.get(`/search?q=${encodeURIComponent(screen && /what is this|was ist das|what do i have to do/i.test(q) ? "finanzamt" : q)}`);
   const cards = s.results.length ? s.results : [];
-  send("chat:tool", { name: "search_files", state: "done", cards });
-  const answer = cards.length
+  send("chat:tool", { name: screen ? "read_files" : "search_files", state: "done", cards });
+  const answer = screen && cards.length
+    ? "This is the Finanzamt reminder for your 2025 income tax return. File it via ELSTER by 15 January 2027, or ask for an extension until end of February (Frau Schneider, voice memo of 8 Dec)."
+    : cards.length
     ? cards.length === 1 && cards[0].hit
       ? `Frau Schneider said you can ask for an extension until the end of February, in writing via ELSTER. Otherwise the deadline stays 15 January 2027.`
       : `Found ${cards.length} files: ${cards.map((c) => c.title.split(":")[0]).join(", ")}.`
