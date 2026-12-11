@@ -41,6 +41,10 @@ CREATE INDEX IF NOT EXISTS chunks_id ON chunks(id);
 CREATE TABLE IF NOT EXISTS vectors (id TEXT, modality TEXT, chunk INTEGER, start_s REAL, end_s REAL, vec BLOB);
 CREATE INDEX IF NOT EXISTS vectors_id ON vectors(id);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+-- v2 proactive cards (V2_PLAN.md; DraftCard in API_GUIDE.md §4d); the card itself is card_json
+CREATE TABLE IF NOT EXISTS drafts (draft_id TEXT PRIMARY KEY, item_id TEXT, case_id TEXT, skill TEXT, status TEXT,
+  due TEXT, inputs_hash TEXT, user_edited INTEGER DEFAULT 0, card_json TEXT, created_at TEXT, updated_at TEXT);
+CREATE INDEX IF NOT EXISTS drafts_item ON drafts(item_id);
 """
 
 _lock = threading.RLock()

@@ -31,8 +31,12 @@ def _put(msg: str) -> None:
             pass
 
 
-def publish(event: dict) -> None:
+def publish(event: dict, name: str | None = None) -> None:
+    """name=None: an unnamed `data:` line (ingest progress, read with es.onmessage).
+    name="draft": `event: draft` (read with es.addEventListener("draft", ...)), so old listeners ignore it."""
     msg = json.dumps(event, ensure_ascii=False)
+    if name:
+        msg = f"event: {name}\ndata: {msg}"
     if _loop is None:
         return
     try:

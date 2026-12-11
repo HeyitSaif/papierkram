@@ -81,7 +81,7 @@ async def sse() -> StreamingResponse:
             while True:
                 try:
                     msg = await asyncio.wait_for(qu.get(), timeout=15)
-                    yield f"data: {msg}\n\n"
+                    yield (msg if msg.startswith("event: ") else f"data: {msg}") + "\n\n"
                 except asyncio.TimeoutError:
                     yield ": ping\n\n"
         finally:
@@ -231,3 +231,8 @@ from . import local, screen  # noqa: E402
 
 app.include_router(local.router)
 app.include_router(screen.router)
+
+# v2 proactive cards (V2_PLAN.md, API_GUIDE.md §4d)
+from . import drafts  # noqa: E402
+
+app.include_router(drafts.router)

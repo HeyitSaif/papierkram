@@ -115,3 +115,21 @@ export const api = {
     return (await r.json()) as { id: string; status: string; title: string; path: string; kind?: string; duplicate?: boolean }[];
   },
 };
+
+// v2 proactive cards (API_GUIDE.md §4d). Live updates arrive on /events as a NAMED event:
+// es.addEventListener("draft", (e) => JSON.parse(e.data) as DraftCard)  (es.onmessage keeps getting ingest progress only)
+export type DraftStatus = "ready" | "blocked" | "stale" | "approved" | "dismissed";
+export type DraftCard = {
+  draft_id: string; item_id: string; case_id: string | null;
+  skill: string;                                   // "pay-invoice" | "appointment-checklist" | "reply-letter" | ...
+  status: DraftStatus;
+  title: string; why: string;                      // "Pay 63,08 € to the Beitragsservice" / why it matters, with the link
+  due: string | null; urgency: "none" | "low" | "high" | "overdue";
+  slots: Record<string, string | number | null>;   // payee, iban, amount, currency, reference, date, time, place, ...
+  body: string | null; gloss: string | null;       // the letter (German), and the reading aid (English)
+  checklist: { label: string; state: "have" | "missing" | "bring" | "partial"; item_id?: string; note?: string }[] | null;
+  checks: { name: string; ok: boolean; note?: string }[];   // a failed check sets status "blocked"; the card still shows
+  sources: { item_id: string; title: string; why: string; quote?: string }[];
+  outputs: ("copy" | "ics" | "mailto" | "pdf" | "qr" | "zip")[];
+  updated_at: string;
+};

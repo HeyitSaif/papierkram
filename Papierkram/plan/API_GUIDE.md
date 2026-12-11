@@ -187,6 +187,37 @@ the link can read the disk. Only folders under `PAPIERKRAM_ALLOWED_ROOTS` are re
 - `screen: {screen_id}` → the screen's text, hints and matching files go into the user's turn, so "what is this?" works.
   Example: a browser showing "Beitragsnummer 492 718 305" → `read_files` on the reminder and the registration → "Pay 63,08 € by 15.12…".
 
+## 4d. Proactive cards (drafts, `drafts.py`): **the contract for the card UI**
+
+A card is a due thing with the work already done: "Pay 63,08 € to the Beitragsservice by 15.12", a checklist, a reply letter.
+Plan: [V2_PLAN.md](V2_PLAN.md). Type: `DraftCard` in `papierkram-web/lib/brain.ts`. **Build the UI now against `?mock=1`**;
+real cards appear in the same shape as the backend makes them.
+
+| Method + route | Body | Returns |
+|---|---|---|
+| `GET /drafts?status=open` | `open` (ready, blocked, stale) · `all` · one status | `{drafts: DraftCard[]}`, soonest first |
+| `GET /drafts?mock=1` | | three fixed expat cards: payment (ready), Blue Card checklist (ready), insurer letter (blocked: photo missing) |
+| `GET /drafts/{id}` | | one card |
+| `PATCH /drafts/{id}` | `{body?, slots?}` | the card; the user's edit is kept, a later rewrite never overwrites it |
+| `POST /drafts/{id}/approve` · `/dismiss` | | the card; approve also ticks the file's deadline on that date |
+| `GET /drafts/{id}/ics` | | one calendar event (reminder 3 days before) |
+| `POST /drafts/mock/emit` | | sends the three mock cards as live events, to test your listener |
+
+**Live updates:** `/events` sends cards as a **named** event. Existing upload progress stays on `es.onmessage`:
+```ts
+const es = new EventSource(`${API}/events`);
+es.addEventListener("draft", (e) => upsertCard(JSON.parse((e as MessageEvent).data) as DraftCard));
+```
+
+**Card rules for the UI:**
+- `status: "blocked"` → still show it, with the failed `checks[]` in amber (e.g. "passport photo missing"). Never hide it.
+- Buttons call REST: Approve, Edit (PATCH `body`), Dismiss, "Ask about this" (open the chat with `open: {id: item_id}`).
+  Nothing is sent or paid by itself.
+- By `skill`: `pay-invoice` shows `slots` (payee, IBAN, amount, reference) with copy buttons; `appointment-checklist`
+  shows `checklist` (have ✓ / partial / bring / missing); `reply-letter` shows `body` (German) with `gloss` (English) under it.
+- `sources[]` are the "why" links (open the file); `quote` is the line that proves it.
+- 360 px wide, so the floating assistant can reuse the same component.
+
 ## 5. Voice: live transcript, live chat, voice-only mode
 
 Product spec and the exact message contract: [VOICE.md](VOICE.md). Backend: done and tested (11 Dec, 13:55). UI: Lily and Matteo.
