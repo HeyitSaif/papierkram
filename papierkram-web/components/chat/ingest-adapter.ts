@@ -12,7 +12,7 @@ export const ingestAttachmentAdapter: AttachmentAdapter = {
     const id = `att_${Math.random().toString(36).slice(2, 10)}`;
     const p = api.ingest([file]).then((r) => {
       const res = r[0];
-      useIngest.getState().upsert({ id: res.id, status: res.duplicate ? "ready" : res.status, title: res.title, kind: res.kind });
+      useIngest.getState().upsert({ id: res.id, status: res.duplicate ? "ready" : res.status, title: res.title, kind: res.kind, duplicate: res.duplicate });
       return res;
     });
     uploads.set(id, p);

@@ -6,6 +6,7 @@ import { Group, Panel, Separator } from "react-resizable-panels";
 import { Canvas } from "@/components/canvas/canvas";
 import { Thread } from "@/components/chat/thread";
 import { ingestAttachmentAdapter } from "@/components/chat/ingest-adapter";
+import { DropZone } from "@/components/drop-zone";
 import { TopBar } from "@/components/top-bar";
 import { setRuntime } from "@/lib/chat-bridge";
 import { useCanvas } from "@/lib/canvas-store";
@@ -29,6 +30,7 @@ export function AppShell() {
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <div className="flex h-dvh flex-col">
+        <DropZone />
         <TopBar />
         <Group orientation="horizontal" className="min-h-0 flex-1">
           <Panel defaultSize="40%" minSize={380} className="min-w-0">
