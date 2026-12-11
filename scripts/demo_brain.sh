@@ -9,7 +9,7 @@
 #   ./scripts/demo_brain.sh today <YYYY-MM-DD>   rebuild the cards as if today were that date (recording on another day)
 #
 # Stories (test files only: demo-data/, demo-data-plus/, demo-data-expat/):
-#   expat      Priya Nair, new in Berlin: Blue Card appointment, Rundfunkbeitrag reminder, health insurer letter
+#   expat      Tom Mathew, new in Berlin: Blue Card appointment, Rundfunkbeitrag reminder, health insurer letter
 #   household  bills and reminders: NetzPlus twice, Stadtwerke Mahnung, Meyer heating invoice + sticky note, to-do
 #   patient    Max Mustermann at the GP: discharge letter, lab report, cardiology referral, insurer letter, dictation
 #   lawyer     Kanzlei: Schneider ./. Baufix (court order, opposing counsel, 3-page scan, client call, team notes)

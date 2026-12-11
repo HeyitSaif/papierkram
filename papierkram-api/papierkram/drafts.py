@@ -93,7 +93,7 @@ def _get(draft_id: str):
     return r
 
 
-# ---------------------------------------------------------------- mock cards (Priya, demo-data-expat; invented)
+# ---------------------------------------------------------------- mock cards (Tom Mathew, demo-data-expat; invented)
 def _mock() -> list[dict]:
     t = "2026-12-11T15:00:00+0100"
     return [
@@ -131,9 +131,9 @@ def _mock() -> list[dict]:
          "(Versichertennummer N184402917). The photo is not in your brain yet.", "due": "2026-12-18", "urgency": "high",
          "slots": {"recipient": "Krankenkasse Spree", "reference": "N184402917", "attachments": "Payslip November 2026"},
          "body": "Sehr geehrte Damen und Herren,\n\nanbei sende ich Ihnen die angeforderte Gehaltsabrechnung für November 2026 "
-                 "(Versichertennummer N184402917). Das Passfoto reiche ich bis zum 18.12.2026 nach.\n\nMit freundlichen Grüßen\nPriya Nair",
+                 "(Versichertennummer N184402917). Das Passfoto reiche ich bis zum 18.12.2026 nach.\n\nMit freundlichen Grüßen\nTom Mathew",
          "gloss": "Dear Sir or Madam, attached is the payslip for November 2026 you asked for (insurance number N184402917). "
-                  "I will send the passport photo by 18.12.2026. Kind regards, Priya Nair",
+                  "I will send the passport photo by 18.12.2026. Kind regards, Tom Mathew",
          "checklist": [{"label": "Payslip November 2026", "state": "have", "item_id": "mock_f9"},
                        {"label": "Passport photo", "state": "missing"}],
          "checks": [{"name": "numbers_in_sources", "ok": True}, {"name": "attachments_complete", "ok": False,
