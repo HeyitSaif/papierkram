@@ -1,29 +1,26 @@
-# Quick script for the presenter (about 3 minutes)
+# Quick script for the presenter: after the video (about 2 minutes)
 
-**Files:** the video is `papierkram_demo_40s.mp4` (or the 2-minute story video). The deck is `Papierkram_pitch.pdf`.
+**Order:** play the video first and say nothing while it runs. Then open `Papierkram_pitch.pdf` and talk.
 
-## 1. Before the video (15 s, title slide on screen)
+## 1. Short intro, right after the video (15 s, slide 1)
 
-> "Hi, we're Papierkram. Quick question: who has had a German letter they couldn't understand? *(pause)* Our user Tom moved from India to Berlin and got sixteen of them in three months. Pasting them into ChatGPT means uploading his tax ID, salary and bank details. Watch what our app does instead."
+> "That was Papierkram. We're a team of four, and we built it today. In one sentence: it's a private agent that reads your paperwork, files it and prepares what to do next, and it runs completely on your own laptop. Nothing is uploaded. Let me show you how it works."
 
-**Play the video. Say nothing while it plays.**
-
-## 2. After the video: three slides, about 20 s each
+## 2. The slides (jump to slide 7; about 20 s each)
 
 **Slide 7, "How it works":**
-> "Under the hood, every document goes through five steps: read, understand, file, connect, act. A small model reads the letter and answers about twenty questions: who sent it, what they want, how much, by when. Then it connects it to his other files and prepares the next step."
+> "Every document goes through five steps: read, understand, file, connect, act. A small model reads the letter and answers about twenty questions: who sent it, what they want, how much, by when. Then it links it to the other files, like the bank statement, and prepares the next step: the payment, the appointment, the reply."
 
 **Slide 8, "Technologies":**
-> "It's four small open models, all running on this laptop through llama.cpp: Qwen 4B for chat and reading scans, Qwen 2B for pulling out the facts, EmbeddingGemma for search, and Moonshine for voice. Together they use about four gigabytes of memory. No cloud, no API keys, and it's built to move to AMD's Lemonade server."
+> "It's four small open models, all on this laptop through llama.cpp: Qwen 4B for chat and reading scans, Qwen 2B for pulling out the facts, EmbeddingGemma for search across text, photos and audio, and Moonshine for voice. Together about four gigabytes of memory. No cloud, no API keys, and it's built to move to AMD's Lemonade server."
 
 **Slide 9, "Models read. Plain code decides.":**
-> "We don't trust a small model with numbers. The model reads; normal code checks every date, amount and IBAN against the letter. That took amounts from one in seven right to seven in seven. And we tuned it to be fast: memory went from fourteen gigabytes to four, and a scanned letter is read in under four seconds."
+> "We don't trust a small model with numbers. The model reads; normal code checks every date, amount and IBAN against the letter. That took amounts from one in seven right to seven in seven. And we made it fast: memory went from fourteen gigabytes to four, and a scanned letter is read in under four seconds."
 
-## 3. Close (15 s, slide 10)
-
+**Slide 10, close:**
 > "Tom is just one example. The same engine works for a family's bills, a doctor's patients or a lawyer's deadlines: anyone whose papers can't leave the room. Papierkram: private, proactive, never uploaded. Thank you, happy to show it live."
 
-## 4. If the judges ask (one sentence, then stop)
+## 3. If the judges ask (one sentence, then stop)
 
 | Question | Answer |
 |---|---|
@@ -35,5 +32,5 @@
 | What's next? | "E-mail and scanner inboxes, and a version for doctors' practices and law firms." |
 
 **Tips:**
-- Speak slowly on the numbers: "sixty-three euros", "four of seven", "zero bytes".
+- Speak slowly on the numbers.
 - If you're unsure, say: "It's all on GitHub, with the technical docs."
