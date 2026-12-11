@@ -411,8 +411,9 @@ Expat brain: three cards.
 - link reasons in the UI (gap 2);
 - stale payment cards (gap 3);
 - category accuracy (gap 5);
-- the O/0 OCR slip in case numbers (gap 7);
-- German dictations heard as English (gap 1b).
+- the O/0 OCR slip in case numbers (gap 7).
+
+Fixed since: German dictations heard as English (gap 1b, fixed in fc74108).
 
 ---
 
@@ -425,13 +426,12 @@ Reported to the backend session with repros. Ranked by demo risk.
    - **Result:** "I can't find any files or information about Baufix". The sources were the due list: discharge letter, internet invoice, train ticket…
    - **Without "with dates and deadlines":** correct (§1d).
 
-   **1b. A German voice dictation comes out as English nonsense, with a borrowed title.**
-   - **File:** `2026-12-10_diktat_hausarzt_mustermann.m4a` got `stt_lang: en`.
-   - **Transcript:** "Let me introduce you to the best food trucks…".
-   - **Title:** "Voice memo: call with the Finanzamt", the example text of the title prompt in `extract.py`; category `other`.
-   - **Two fixes:**
-     - language detection on short German audio;
-     - the title prompt must not offer a literal example the model can copy when the text is garbage.
+   **1b. ✅ Fixed in fc74108. A German voice dictation came out as English nonsense, with a borrowed title.**
+   - **Was:** `2026-12-10_diktat_hausarzt_mustermann.m4a` got `stt_lang: en`, the transcript "Let me introduce you to the best food trucks…", the title "Voice memo: call with the Finanzamt" (the title prompt's own example) and category `other`.
+   - **Fix 1, `stt_server.py`:** the German model hears the first 5 s; the clip is German unless that text clearly reads English. The old rule wanted 8 % German stopwords, and a telegraphic dictation has almost none.
+   - **Fix 2, `extract.py`:** the title rule describes the form instead of giving examples. A title carrying a prompt name the file doesn't contain, or a file with no text, gets its title from the file name.
+   - **Now (re-ingested on a scratch brain):** `stt_lang: de`, "Diktat Praxis Dr. Krüger, 10. Dezember Patient Max Mustermann, Kontrolle nach Pleumonie, CRP rückläufig…", title **"Diktat: Patient Max Mustermann"**, filed under `health`. "CRP Kontrolle" and "blood pressure follow-up" find it first.
+   - **Speed:** speech step 0.96 s for the dictation (was 4.5 s). The English clips got faster, 1.9–2.6 s (were 2.5–4.1 s), because the probe hears 5 s, not the whole clip.
 2. **`GET /items/{id}` drops the link reason.**
    - `related[]` comes back with `why: []` and no `passage`.
    - The links table has both: `why = "same reference 492718305; same org Beitragsservice"`, `passage = "Beitragsnummer: 492 718 305"`.
