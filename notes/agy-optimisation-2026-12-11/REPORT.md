@@ -33,6 +33,11 @@ Measured via `footprint -p <pid>` on the running demo stack (untouched):
 | **`chat_cram1024_cp8`** | **`--cache-ram 1024 -ctxcp 8`** | **1** | **1,796 MB** | **2,887 MB** | **2,962 MB** | **7.99** | **11.66** | **4.16** | **40/40** | **Sweet spot so far: Q5/Q6 ft 3.40s / 1.36s; heap capped at 912 MB (vs 7.5 GB live!)** |
 | `chat_cram512_cp4` | `--cache-ram 512 -ctxcp 4` | 1 | 1,793 MB | 2,509 MB | 2,652 MB | 11.29 | 16.52 | 7.02 | 39/40 | Cliff! Evicts checkpoints → Q5/Q6 ft spike to 9.07s / 9.45s (5,377 tok re-prefill) |
 | `chat_cram0_nocacheidle` | `--cache-ram 0 -ctxcp 4` | 1 | 1,780 MB | 2,123 MB | 2,126 MB | 9.50 | 16.16 | 6.12 | 40/40 | Smallest FP (2.12 GB), but Q5/Q6 ft 8.00s / 8.49s (5,080 tok re-prefill) |
+| `chat_b2048_ub512` | `-b 2048 -ub 512 --cache-ram 1024 -ctxcp 8` | 1 | 1,825 MB | 2,648 MB | 2,871 MB | 7.59 | 10.81 | 3.66 | 40/40 | Saves 239 MB vs `-b 4096 -ub 2048` and faster (total 45.5s vs 50.0s) |
+| `chat_np1_b2048_ub512` | `-np 1 -c 16384 -b 2048 -ub 512 --cache-ram 1024 -ctxcp 8` | 1 | 1,361 MB | 2,203 MB | 2,424 MB | 8.21 | 11.09 | 3.71 | 39/40 | Saves 445 MB vs `-np 2` q8, but loses concurrent chat+vision |
+| `chat_kv_q4` | `-ctk q4_0 -ctv q4_0 -b 2048 -ub 512 --cache-ram 1024 -ctxcp 8` | 1 | 1,498 MB | 2,299 MB | 2,538 MB | 7.61 | 10.20 | 3.67 | 40/40 | Saves 349 MB vs q8_0, fastest total (44.6s), 40/40 checks |
+| `chat_kv_f16` | `-ctk f16 -ctv f16 -b 2048 -ub 512 --cache-ram 1024 -ctxcp 8` | 1 | 2,231 MB | 3,259 MB | 3,347 MB | 7.59 | 13.89 | 4.21 | 40/40 | +960 MB vs q4_0 and slower Q4 (larger checkpoints evict cache) |
+| `chat_kvu_12k_ub1024` | `-kvu --kv-unified-per-slot 12288 -b 2048 -ub 1024 --cache-ram 1024 -ctxcp 8` | 1 | 1,551 MB | 2,259 MB | 2,573 MB | 7.72 | 10.67 | 3.47 | 40/40 | Unified KV pool (24k shared across 2 slots), heap 575 MB, 40/40 |
 
 ### 1B. Extraction Server & Ingest (8081 → tested on spare port 8084)
 
