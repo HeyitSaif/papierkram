@@ -50,11 +50,11 @@ for name, kind, src, secs, ex in segs:
     cap = cap_png(name, ex.get("cap"), ex.get("label")) if (ex.get("cap") or ex.get("label")) else None
     if kind == "img":
         vf = ["scale=1920:1080", "zoompan=z='min(1+0.0004*on,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1920x1080:fps=30"] + [fade]
-        ff("-loop", "1", "-t", f"{secs:.2f}", "-i", src, "-vf", ",".join(vf), "-r", "30", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "19", out)
+        ff("-loop", "1", "-framerate", "30", "-t", f"{secs:.2f}", "-i", src, "-vf", ",".join(vf), "-r", "30", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "19", out)
     elif kind == "crop":
         w, h, x, y = ex["crop"]
         fc = f"[0]crop={w}:{h}:{x}:{y},scale=1920:1080:flags=lanczos[v];[v][1]overlay=0:0,{fade}"
-        ff("-loop", "1", "-t", f"{secs:.2f}", "-i", src, "-i", cap, "-filter_complex", fc, "-r", "30", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "19", out)
+        ff("-loop", "1", "-framerate", "30", "-t", f"{secs:.2f}", "-i", src, "-i", cap, "-filter_complex", fc, "-r", "30", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "19", out)
     elif kind == "clip":
         real = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src]))
         sp = max(1.0, real / secs)
@@ -62,10 +62,10 @@ for name, kind, src, secs, ex in segs:
         ff("-i", src, "-loop", "1", "-i", cap, "-t", f"{secs:.2f}", "-filter_complex", fc, "-r", "30", "-pix_fmt", "yuv420p", "-an", "-c:v", "libx264", "-crf", "19", out)
     elif kind == "fit":
         fc = f"[0]scale=1920:-2,crop=1920:1080:0:0[v];[v][1]overlay=0:0,{fade}"
-        ff("-loop", "1", "-t", f"{secs:.2f}", "-i", src, "-i", cap, "-filter_complex", fc, "-r", "30", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "19", out)
+        ff("-loop", "1", "-framerate", "30", "-t", f"{secs:.2f}", "-i", src, "-i", cap, "-filter_complex", fc, "-r", "30", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "19", out)
     elif kind == "bird":
         fc = f"color=c={PAPER}:s=1920x1080:d={secs:.2f}:r=30[bg];[0]scale=-1:'min(900,ih*1.6)'[b];[bg][b]overlay=(W-w)/2:(H-h)/2-60:shortest=1[v];[v][1]overlay=0:0,{fade}"
-        ff("-loop", "1", "-t", f"{secs:.2f}", "-i", src, "-i", cap, "-filter_complex", fc, "-r", "30", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "19", out)
+        ff("-loop", "1", "-framerate", "30", "-t", f"{secs:.2f}", "-i", src, "-i", cap, "-filter_complex", fc, "-r", "30", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "19", out)
     parts.append(out)
 open(f"{B}/list.txt", "w").write("\n".join(f"file '{p}'" for p in parts))
 ff("-f", "concat", "-safe", "0", "-i", f"{B}/list.txt", "-c", "copy", f"{B}/silent.mp4")
