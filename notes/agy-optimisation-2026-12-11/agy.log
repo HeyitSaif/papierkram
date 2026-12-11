@@ -1,1 +1,29 @@
 root agent idle; waiting for 1 background task(s) to finish
+Waiting for the 2-run chat server baseline (`chat_base`) to finish on port 8083 before analyzing its memory/latency profile and running the parameter sweep.
+Running the first chat server sweep (`chat_base_1r`, `--cache-ram 2048/1024/512/0`, `-ctxcp 8/4`) on spare port 8083; waiting for it to finish before launching the next sweep (batch/ubatch, `-np`, KV quants, MTP, `-kvu`, `--cache-reuse`, `--swa-full`).
+Sweep 1 completed and is logged in `REPORT.md` (`--cache-ram 1024 -ctxcp 8` hit the sweet spot: 2.89 GB footprint, 7.99 s median, 40/40 checks, vs a sharp checkpoint-eviction cliff at `--cache-ram 512`). Now waiting for Sweep 2 (`-b/-ub`, `-np 1`, KV `q4_0`/`f16`, `-kvu 12k`) to finish on port 8083.
+Waiting for Sweep 3 (`chat_combo_mtp1/2/3/4`, `--cache-reuse 256`, `--swa-full`) to finish on port 8083; Sweep 2 results are already recorded in `REPORT.md` and the extraction benchmark suite is prepared for Task 2.
+Running the 2-run (80-check) head-to-head chat server finalist validation (`final_base_2r` vs `final_q8_mtp3_2r` vs `final_q4_mtp4_2r`) on port 8083; Sweep 3 results are saved in `REPORT.md`. Waiting for completion.
+Extraction Sweep 1 (7 configs on spare port 8084 comparing baseline, `--mmproj` removal, 1-call vs 2-call, short prompt, `json_object` vs `json_schema`, and parallel card+details) is running; Task 3 benchmark scripts for embeddings and STT are ready. Waiting for `task-138` to finish.
+Extraction Sweep 1 completed and is recorded in `REPORT.md` (dropping the unused 637 MB `mmproj-F16` + slim flags cut footprint from 2,733 MB live to 685–953 MB; running card + details in parallel cut single-file time to 4.12 s median / 5.69 s max with identical output; `one_call` achieved 105/110 accuracy). Now running Extraction Sweep 2 (MTP 0/3/4, `q4_0` KV, `--cache-reuse`, and `-np 4` concurrency 4) on spare port 8084.
+Running EmbeddingGemma 2 (port 8085) and Moonshine STT quick-win benchmarks; waiting for completion.
+Verifying EmbeddingGemma 2 batch/ubatch latency and memory across 4 configs on spare port 8085; waiting for completion.
+Running vision transcription safety & speed verification on spare port 8083 (`vis_base` vs `vis_opt_ub512` vs `vis_opt_ub1024`); waiting for completion.
+All tasks in [BRIEF.md](file:///Users/mac/Documents/Work/hackathons/papierkram-local-hack/notes/agy-optimisation-2026-12-11/BRIEF.md) are complete, all test processes on spare ports (`8083`–`8085`, `3001`) are stopped, all live demo ports (`8080`, `8081`, `8090`, `8091`, `8765`, `3000`) remained untouched, and `node security/selfcheck.mjs` passed clean.
+
+Full measured tables, drop-in server scripts, ranked further wins, and pitch sentences are written to [REPORT.md](file:///Users/mac/Documents/Work/hackathons/papierkram-local-hack/notes/agy-optimisation-2026-12-11/REPORT.md).
+
+### Key Measured Wins
+
+1. **Total AI Stack Memory (`phys_footprint`):** **13,904 MB → 4,137 MB (-9.77 GB / -70.2%)** (~8 GB total including mapped GGUF weights — fits comfortably on a 16 GB Ryzen AI laptop).
+2. **Chat Server (`8080`):** Switching to `-np 2 -kvu --kv-unified-per-slot 12288 -ctk q4_0 -ctv q4_0 -b 2048 -ub 512 --spec-type draft-mtp --spec-draft-n-max 4 --cache-ram 1024 -ctxcp 8 --swa-full`:
+   - **Memory:** `9,640 MB` live (`3,855 MB` after 2 bench runs) → **`1,860 MB`** steady (`2,438 MB` peak), hard-capped above the `--cache-ram 512` eviction cliff.
+   - **Speed & Quality (2 runs / 80 checks):** **`80/80` (100%)** vs `79/80` baseline; median **`6.75 s`** (vs `7.18 s`), slowest **`10.49 s`** (vs `12.16 s`), decode **`74–109 tok/s`**, vision scan **`3.61 s`** (verified identical 847-char OCR on a 1240×1754 letter).
+   - **Bonus code discovery in [route.ts](file:///Users/mac/Documents/Work/hackathons/papierkram-local-hack/papierkram-web/app/api/chat/route.ts#L279-L280):** Line 2 of `SYSTEM(ctx)` mutates `English` ↔ `German` across turns, forcing a full **4,410-token (6.55 s) / 2,844-token (4.45 s)** re-prefill on language switches; moving that line out of the system prompt saves **5–7 s** per language-switch turn.
+3. **Extraction Server & Ingest (`8081`):**
+   - Dropping the unused 637 MB `mmproj-F16.gguf` + `-kvu --kv-unified-per-slot 8192 -ctk q4_0 -ctv q4_0 -b 2048 -ub 512 --spec-draft-n-max 3 --cache-ram 512 -ctxcp 4 --swa-full` cuts footprint from **`2,733 MB` live → `808 MB`** (`-70%`).
+   - Running `card` + `details` in parallel cuts single-file extraction from **`8.91 s` mean / `21.39 s` max → `4.19 s` mean / `5.32 s` max** (`2.86–5.32 s`, `103/110` quality, preserving `on_card`).
+   - For bulk ingest (`-np 4 -kvu 6144` + `one_call` + `WORKERS=4`), all 11 demo docs finish in **`34.04 s` (`3.09 s/file`, 2.06× faster than `c=2` baseline)** at `1,174 MB`.
+4. **Embeddings (`8090`) & STT (`8091`):**
+   - EmbeddingGemma 2 with `-c 4096 -b 4096 -ub 1024 -ngl 99` cuts image embedding **2.66× (`1,574 ms → 592 ms`)** and trims memory (`932 → 855 MB`) with identical `5.5 ms/text` batch-64 speed.
+   - A 5-second DE probe in `stt_server.py` `auto` mode cuts English/auto audio transcription **-26% to -29%** (`2.03 s → 1.44 s`, `3.81 s → 2.74 s`) with bit-for-bit identical transcripts.

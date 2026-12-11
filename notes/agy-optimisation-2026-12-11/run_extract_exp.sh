@@ -66,10 +66,9 @@ curl -s -m 60 http://127.0.0.1:$PORT/v1/chat/completions -H 'content-type: appli
 FP_IDLE=$(footprint -p $SRV_PID 2>&1 | awk '/phys_footprint:/{print $2" "$3; exit}')
 echo "=== [EXT $NAME] ready | idle_fp=$FP_IDLE | mode=$MODE conc=$CONC mmproj=$USE_MMPROJ flags: $* ==="
 
-python3 "$DIR/extract_bench.py" "$NAME" "http://127.0.0.1:$PORT" "$MODE" "$CONC"
+"$ROOT/papierkram-api/.venv/bin/python" "$DIR/extract_bench.py" "$NAME" "http://127.0.0.1:$PORT" "$MODE" "$CONC"
 
 FP_AFTER=$(footprint -p $SRV_PID 2>&1 | awk '/phys_footprint:/{print $2" "$3; exit}')
 FP_PEAK=$(footprint -p $SRV_PID 2>&1 | awk '/phys_footprint_peak:/{print $2" "$3; exit}')
-MALLOC_HEAP=$(footprint -p $SRV_PID 2>&1 | awk '/MALLOC_LARGE/{s+=$1} END{printf "%.0f MB", s}')
 VM_ALLOC=$(footprint -p $SRV_PID 2>&1 | awk '/untagged \(VM_ALLOCATE\)/{print $1" "$2; exit}')
-echo "MEMORY [EXT $NAME]: idle=$FP_IDLE | after=$FP_AFTER | peak=$FP_PEAK | malloc_large=$MALLOC_HEAP | gpu_vm=$VM_ALLOC"
+echo "MEMORY [EXT $NAME]: idle=$FP_IDLE | after=$FP_AFTER | peak=$FP_PEAK | gpu_vm=$VM_ALLOC"

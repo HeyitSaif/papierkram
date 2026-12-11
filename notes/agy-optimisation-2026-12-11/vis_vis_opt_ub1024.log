@@ -1,0 +1,8 @@
+0.00.000.391 W Setting 'enable_thinking' via --chat-template-kwargs is deprecated. Use --reasoning on / --reasoning off instead.
+0.02.802.391 I srv  llama_server: initializing ...
+0.02.802.398 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.02.802.399 I srv  server_prepa: --kv-unified-per-slot: sizing KV pool to n_parallel * kv_unified_per_slot = 2 * 12288 = 24576
+0.02.802.996 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.02.803.109 E srv         start: couldn't bind HTTP server socket, hostname: 127.0.0.1, port: 8083
+0.02.803.110 I srv    operator(): operator(): cleaning up before exit...
+0.02.803.145 E srv  server_run_i: exiting due to HTTP server error
