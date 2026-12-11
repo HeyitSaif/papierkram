@@ -19,6 +19,7 @@ A private, offline brain for your files: drop in letters, PDFs, menus, voice mem
 
 ## Start here
 0. [`TEAM.md`](TEAM.md): who owns which folder, the branches, `./scripts/setup.sh`.
+0a. [`Papierkram/plan/API_GUIDE.md`](Papierkram/plan/API_GUIDE.md): **frontend team, start here.** How to build against the models and brain on Saif's laptop through one shared URL (`scripts/share.sh`), every route with real responses, voice modes.
 0b. [`Papierkram/plan/POSITIONING.md`](Papierkram/plan/POSITIONING.md): who it is for (healthcare, law firms), competitors, pitch-deck outline. Owner: Gökhan.
 0c. [`Papierkram/plan/DEMO_PLUS.md`](Papierkram/plan/DEMO_PLUS.md): the wider test set (invoices, patient file, court case) and the due-soon check. Test files only, never personal data.
 1. [`Papierkram/plan/FULL_PLAN.md`](Papierkram/plan/FULL_PLAN.md): the day: what, who, when, the demo.

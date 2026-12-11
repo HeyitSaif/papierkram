@@ -8,9 +8,10 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse, Response, StreamingResponse
 
-from . import config, embed, events, ingest, search, store, understand
+from . import config, embed, events, gateway, ingest, search, store, understand
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("papierkram.api")
@@ -32,6 +33,10 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Papierkram brain API", version="0.1.0", lifespan=lifespan)
+# Teammates build against Saif's laptop through one ngrok tunnel (scripts/share.sh): any origin, no auth, demo data only.
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
+                   expose_headers=["content-range", "accept-ranges", "content-length", "content-disposition"])
+app.include_router(gateway.router)
 
 
 def _row(item_id: str) -> dict:
