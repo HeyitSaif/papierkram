@@ -204,6 +204,17 @@ def payment(text: str) -> dict:
     return out
 
 
+def money_label(line: str | None, model_money: list, amt: float) -> str:
+    """The label of the amount due: its line without markdown and without the amount ("Gesamtbetrag"). A scan's text can
+    be one long image description ("IMAGE: This is a German debt collection notice…"): then the model's own label, or
+    "amount due"."""
+    s = re.sub(r"\s+", " ", re.sub(r"[*_#|`>]+", " ", line or "")).strip()
+    s = re.sub(r"[:\s]*(?:EUR|€)?\s*-?\d[\d.]*,\d{2}\s*(?:EUR|€)?\s*$", "", s).strip(" :")
+    if not s or s.upper().startswith("IMAGE") or len(s) > 60:
+        s = next((str(m.get("what")) for m in model_money if _same(m.get("amount"), amt) and m.get("what")), "") or "amount due"
+    return s[:80]
+
+
 def paid_marker(text: str) -> str | None:
     m = _PAID.search(text)
     return m.group(1) if m else None
@@ -219,7 +230,7 @@ def apply(v: dict, text: str, name: str = "") -> dict:
     amt, line = main_amount(text)
     if amt is not None:
         money = [m for m in (v.get("money") or []) if not _same(m.get("amount"), amt)]
-        v["money"] = [{"amount": amt, "currency": "EUR", "what": (line or "")[:80], "source": "rule"}] + money
+        v["money"] = [{"amount": amt, "currency": "EUR", "what": money_label(line, v.get("money") or [], amt), "source": "rule"}] + money
     if marker := paid_marker(text):
         v["paid"] = marker
     head = "\n".join([ln for ln in (text or "").splitlines() if ln.strip()][:6])

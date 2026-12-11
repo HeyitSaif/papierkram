@@ -139,7 +139,7 @@ function checkedItems(files: FileContext[], question: string): string {
 // anything turn-specific here (language, voice, the question) would rewrite history and void llama-server's prompt cache
 // (agy review 11 Dec). Language and length come from the note on the user's message instead.
 const ANSWER_RULE = "Answer in the language the note on the user's message names, from these files only: what it means for the user and what to do by when. " +
-  "Copy dates, amounts, names and reference numbers exactly. Never work out a date or a sum yourself: use the \"Dates to act on\" lines, and leave a vague date (\"Ende Februar\") as written. " +
+  "Copy dates, amounts, names and reference numbers exactly. Never work out a date or a sum yourself, and never add a number, dose or earlier value the files do not state: use the \"Dates to act on\" lines, and leave a vague date (\"Ende Februar\") as written. " +
   "Say who writes, says or wants each thing (the \"from\" of its file) and keep the two sides of a dispute apart; in a letter \"wir/unsere\" is the sender, \"Sie/Ihre\" the recipient. " +
   "Name files by title, never by id. Recordings have speech-recognition errors: skip words that make no sense. If the files do not say it, say so. Keep to the length the note asks for.";
 
@@ -202,7 +202,8 @@ const DE_WORDS = new Set(["was", "wer", "wie", "wann", "warum", "ich", "mir", "m
   "habe", "ist", "sind", "und", "oder", "nicht", "zeig", "zeige", "bitte", "muss", "soll", "gesagt", "welche", "welcher", "für", "über", "dieser", "diese"]);
 function detectLang(text: string): "German" | "English" {
   const w = text.toLowerCase().match(/[a-zäöüß]+/g) ?? [];
-  const de = w.filter((x) => DE_WORDS.has(x)).length;
+  // "was" is German only as the first word ("Was hat…"); in "Which medication was changed?" it is English
+  const de = w.filter((x, i) => DE_WORDS.has(x) && (x !== "was" || i === 0)).length;
   return /[äöüß]/.test(text) || de / Math.max(w.length, 1) >= 0.2 ? "German" : "English";
 }
 

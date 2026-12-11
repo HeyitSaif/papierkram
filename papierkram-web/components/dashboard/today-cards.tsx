@@ -87,7 +87,10 @@ function Card({ c, onChange }: { c: DraftCard; onChange: () => void }) {
       {failed.length ? (
         <ul className="tc-fails">{failed.map((k) => <li key={k.name}><AlertTriangle size={12} /> {k.note ?? k.name}</li>)}</ul>
       ) : (
-        <div className="tc-ok"><Check size={12} /> {c.checks.map((k) => k.note).filter(Boolean).join(" · ") || "All checks passed"}</div>
+        <div className="tc-ok"><Check size={12} /> {c.checks.map((k) => k.note).filter(Boolean).join(" · ") ||
+          (c.checklist?.some((x) => x.state !== "have")
+            ? `Dates and sources checked · ${c.checklist.filter((x) => x.state !== "have").length} still to get`
+            : "All checks passed")}</div>
       )}
 
       <div className="tc-src">

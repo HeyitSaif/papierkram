@@ -123,7 +123,7 @@ function DeadlineRow({ e, today }: { e: DueEntry; today: Date }) {
           <span className="dk-dl-label">{e.label}</span>
           <span className="dk-dim">{[e.who, e.item?.title].filter(Boolean).join(" · ")}</span>
         </span>
-        {e.money ? <span className="dk-mono dk-dl-money">{e.money.replace(/ EUR$/, " €")}</span> : null}
+        {e.money ? <span className="dk-mono dk-dl-money">{e.money.replace(/^\d+/, (n) => n.replace(/\B(?=(\d{3})+(?!\d))/g, ".")).replace(/ EUR$/, " €")}</span> : null}
         <span className={`dk-chip ${hot ? "dk-chip-hot" : ""}`}>{days <= 0 ? (days === 0 ? "today" : `${-days}d overdue`) : `${days}d`}</span>
       </button>
     </li>

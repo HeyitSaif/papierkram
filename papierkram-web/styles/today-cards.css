@@ -14,7 +14,8 @@
 .tc-slots { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.03); }
 .tc-slot { display: contents; }
 .tc-k { color: var(--ink-3); font-size: 12px; }
-.tc-v { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc-v { font-size: 13px; font-weight: 600; overflow-wrap: break-word; min-width: 0; }
+.tc-v.dk-mono { font-size: 12px; letter-spacing: -.01em; }
 .tc-check { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
 .tc-check li { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; column-gap: 7px; font-size: 13px; line-height: 18px; }
 .tc-check li svg { margin-top: 2px; }

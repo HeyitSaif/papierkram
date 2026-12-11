@@ -241,7 +241,7 @@ REQ_DOCS = [  # (words in the request, German name for the letter, English name,
     (r"kontoauszug", "Kontoauszug", "your bank statement", "kontoauszug"),
 ]
 REF = re.compile(r"(?i)\b(Versichertennummer|Mitgliedsnummer|Beitragsnummer|Kundennummer|Aktenzeichen|Vorgangsnummer|"
-                 r"Steuernummer|Vertragsnummer|Az\.)\s*:?\s*([A-Z0-9][A-Za-z0-9./ -]{3,30}?)\s*$", re.M)
+                 r"Steuernummer|Vertragsnummer|Az\.|Ihr Zeichen|Unser Zeichen)\s*:?\s*([A-Z0-9][A-Za-z0-9./ -]{3,30}?)(?=\s+Datum\b|\s*$)", re.M)
 ADDRESSEE = re.compile(r"^(?:Frau|Herrn?|Mr\.?|Ms\.?)\s+([^,\n]+),\s*([^\n]+\d{5}\s+\S+)", re.M)
 LETTER_DEFAULT = ("{from}\n{from_address}\n\n{to}\n{to_address}\n\n{city}, {today}\n\n{reference_label}: {reference}\n"
                   "{subject} – Ihr Schreiben vom {their_date}\n\nSehr geehrte Damen und Herren,\n\nwie in Ihrem Schreiben "
@@ -279,7 +279,7 @@ def _letter_card(f: dict, v: dict, today: dt.date) -> dict | None:
     who = ADDRESSEE.search(text)
     name, addr = (who.group(1).strip(), who.group(2).strip()) if who else ("", "")
     city = (re.search(r"\d{5}\s+(\S+)", addr) or re.search(r"\d{5}\s+(\S+)", org_addr) or [None, ""])[1]
-    ref = REF.search(text)
+    ref = next((m for m in REF.finditer(text) if re.search(r"\d", m.group(2))), None)  # not "Aktenzeichen sind erfunden"
     ref_label, ref_val = (ref.group(1), ref.group(2).strip()) if ref else ("Ihr Zeichen", "")
     after_ref = text[ref.end():] if ref else text
     subject = next((ln.strip() for ln in after_ref.splitlines()
@@ -310,7 +310,7 @@ def _letter_card(f: dict, v: dict, today: dt.date) -> dict | None:
                      (today.isoformat(), f["id"], f"%{x['label'][:8]}%"))
         if o:
             other = f"\"{o['title']}\" needs {x['en']} too."
-    gloss = (f"A cover letter to {org} quoting your {ref_label} {ref_val}: you send " + ", ".join(x["en"] for x in items) +
+    gloss = (f"A cover letter to {org}" + (f" quoting your {ref_label} {ref_val}" if ref_val else "") + ": you send " + ", ".join(x["en"] for x in items) +
              f", as they asked on {their}. Send it by {due:%d.%m.%Y}" + (" by post or in their app." if re.search(r"(?i)\bapp\b", text) else "."))
     why = (f"{org} asked on {their} for " + ", ".join(x["en"] for x in items) + f" by {due:%d.%m.%Y}. " +
            (f"Still missing: {', '.join(x['en'] for x in missing)}. " if missing else "Everything is in your brain. ") +

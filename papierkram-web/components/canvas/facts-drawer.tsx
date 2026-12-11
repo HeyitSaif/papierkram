@@ -14,10 +14,16 @@ const LABEL: Partial<Record<keyof Verticals, string>> = {
   keywords: "Keywords", language: "Language", urgency: "Urgency", sensitivity: "Sensitivity", category: "Folder",
 };
 
+/** A money label as people read it: no markdown, no image description, no paragraph (labels made before 11 Dec). */
+const label = (s?: string) => {
+  const t = (s ?? "").replace(/[*_#|`]+/g, " ").replace(/\s+/g, " ").trim().replace(/[:\s]*(?:EUR|€)?\s*\d[\d.]*,\d{2}\s*(?:EUR|€)?$/, "");
+  return !t || /^IMAGE\b/i.test(t) || t.length > 60 ? "amount due" : t;
+};
+
 function Value({ k, v }: { k: keyof Verticals; v: unknown }) {
   if (v == null || (Array.isArray(v) && v.length === 0) || v === "") return <span className="text-fg-subtle">–</span>;
   if (k === "deadlines") return <ul>{(v as Verticals["deadlines"]).map((d, i) => <li key={i}><span className="font-medium tabular-nums">{d.date}</span> {d.what}</li>)}</ul>;
-  if (k === "money") return <ul>{(v as Verticals["money"]).map((m, i) => <li key={i}><span className="font-medium tabular-nums">{m.amount.toLocaleString("de-DE", { minimumFractionDigits: 2 })} {m.currency}</span> {m.what}</li>)}</ul>;
+  if (k === "money") return <ul>{(v as Verticals["money"]).map((m, i) => <li key={i}><span className="font-medium tabular-nums">{m.amount.toLocaleString("de-DE", { minimumFractionDigits: 2 })} {m.currency}</span> {label(m.what)}</li>)}</ul>;
   if (k === "items") return <ul>{(v as Verticals["items"]).map((m, i) => <li key={i} className="flex justify-between gap-2"><span>{m.name}</span><span className="tabular-nums text-fg-muted">{m.price != null ? m.price.toFixed(2) : ""}</span></li>)}</ul>;
   if (k === "keywords") return <div className="flex flex-wrap gap-1">{(v as string[]).map((x) => <Badge key={x}>{x}</Badge>)}</div>;
   if (k === "urgency") return <Badge tone={v === "high" || v === "overdue" ? "accent" : "muted"}>{String(v)}</Badge>;
