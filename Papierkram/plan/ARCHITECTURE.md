@@ -3,6 +3,11 @@
 **Update when:** a process, port, model, table, API route, tool or code file's job changes.
 **Last verified:** 2026-12-11 11:30, against the running build (all six processes up, 13/13 API tests pass).
 
+**Decided 11 Dec 13:30:** models stay in llama.cpp `llama-server` (C++), the brain API stays Python (FastAPI + numpy + SQLite), and the web and chat agent stay Node.
+- Measured against Go, Node and Bun on the API's search path: Python was fastest (2 ms against about 30 ms), because numpy uses Accelerate BLAS.
+- The API is 56 MB of a 13.9 GB stack, so the memory work goes into the model servers' flags.
+- Numbers: [`../../notes/lang-bench-2026-12-11/RESULT.md`](../../notes/lang-bench-2026-12-11/RESULT.md).
+
 Papierkram is six local processes on one Mac. Four hold a model each, loaded once at start-up. One is the brain API that does all the file work. One is the web app with chat on the left and the canvas on the right. Nothing listens on anything but `127.0.0.1`, and nothing calls the internet.
 
 ## 1. Processes (detail and memory: [INFRA.md](INFRA.md))

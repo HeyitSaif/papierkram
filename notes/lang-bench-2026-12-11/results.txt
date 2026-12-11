@@ -3,3 +3,14 @@ go | 50k vectors | mem loaded 303MB/fp:299MB | search c1: rps=32.40 p50=31ms p95
 node | no vectors | idle mem 51MB/fp:20MB | /health c8: rps=36320.91 p50=0ms p95=0ms
 node | 50k vectors | mem loaded 206MB/fp:170MB | search c1: rps=37.00 p50=27ms p95=27ms | search c8: rps=37.59 p50=186ms p95=373ms | mem after 208MB/fp:176MB
 bun | no vectors | idle mem 30MB/fp:11MB | /health c8: rps=6574.74 p50=1ms p95=1ms
+bun | 50k vectors | mem loaded 187MB/fp:159MB | search c1: rps=3.19 p50=316ms p95=320ms | search c8: rps= p50=ms p95=ms | mem after 180MB/fp:166MB
+python | no vectors | idle mem 85MB/fp:74MB | /health c8: rps=3025.77 p50=2ms p95=5ms
+python | 50k vectors | mem loaded 239MB/fp:227MB | search c1: rps=291.90 p50=3ms p95=4ms | search c8: rps=769.66 p50=10ms p95=14ms | mem after 253MB/fp:227MB
+bun js_server.mjs 9103 no-keepalive | search c1: rps= p50=ms p95=ms | c8: rps= p50=ms p95=ms | fp 
+node --no-warnings js_server.mjs 9102 no-keepalive | search c1: rps= p50=ms p95=ms | c8: rps= p50=ms p95=ms | fp 
+./go_server 9101 no-keepalive | search c1: rps= p50=ms p95=ms | c8: rps= p50=ms p95=ms | fp 
+../../papierkram-api/.venv/bin/python py_server.py 9104 no-keepalive | search c1: rps= p50=ms p95=ms | c8: rps= p50=ms p95=ms | fp 
+go no-keepalive | rss 303MB fp 299MB | search c1: rps=27.70 p50=32ms p95=59ms | c8: rps=158.57 p50=48ms p95=81ms
+node no-keepalive | rss 206MB fp 170MB | search c1: rps=30.24 p50=31ms p95=45ms | c8: rps=31.00 p50=228ms p95=404ms
+bun no-keepalive | rss 180MB fp 161MB | search c1: rps=2.57 p50=355ms p95=588ms | c8: rps=2.75 p50=2760ms p95=3904ms
+python no-keepalive | rss 240MB fp 228MB | search c1: rps=420.05 p50=2ms p95=3ms | c8: rps=1058.77 p50=7ms p95=11ms

@@ -39,6 +39,9 @@
 | 2026-12-11 | **Chat stays on Qwen3.5-4B** (Saif). 9B and Qwen4 stay on disk, not started | `plan/INFRA.md` |
 | 2026-12-11 | **Every model loads once and stays in memory.** Speech-to-text moved from a new process per file to its own server on :8091; embeddings sent 64 per request; `./scripts/up.sh` starts, warms and checks all six processes (~8 GB) | `plan/INFRA.md` |
 | 2026-12-11 | **Tesseract OCR layer added** next to the 4B's vision: instant words for photos and scans, every page of a scanned PDF (only page 1 before), fallback when the 4B fails. English data only until `deu` is installed; search folds umlauts | `plan/ARCHITECTURE.md` |
+| 2026-12-11 | **Own build, not on top of paperless-ai** (Saif): our stack stays; add live chat with a live transcript and a voice-only mode. Search stays SQLite FTS5 + numpy: LanceDB, bm25s and sqlite-vec were all worse or slower on our German set | `plan/VOICE.md`, `../notes/search-bench-2026-12-11/RESULTS.md` |
+| 2026-12-11 | **No rewrite: Python API, Node web, C++ llama-server** (Saif). Python + numpy answers a 50k-vector search in 2 ms against 32 ms (Go) and 31 ms (Node), with SQLite FTS5 built in; Go has the smallest idle process (7 MB) but no SQLite in its stdlib. The API is 0.4% of the stack's memory; the chat server's 8 GB prompt cache is the target | `../notes/lang-bench-2026-12-11/RESULT.md` |
+| 2026-12-11 | **Models run only on Saif's laptop (the demo machine); git holds code only.** Team: Gökhan, Matteo, creatiai on `frontend` | `../TEAM.md` |
 
 ## Open questions
 

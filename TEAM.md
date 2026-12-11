@@ -31,26 +31,27 @@ main            demo-ready. Merges only with Saif's OK.
 
 ## Setup on your Mac
 
+**The models run only on Saif's laptop, which is also the demo machine.** Git holds code only: no model files, no brain data, no snapshots (all git-ignored).
+
 ```bash
 git clone https://github.com/HeyitSaif/papierkram.git && cd papierkram
-./scripts/setup.sh frontend     # UI people: installs the web app (npm, no install scripts)
-./scripts/setup.sh backend      # API + models: uv venv, checks the 6.5 GB of model files
+./scripts/setup.sh frontend     # everyone on the UI: installs the web app (npm, no install scripts)
 ```
 
-The script prints a `brew install …` line for any missing tool, and a list of any missing model files.
+`./scripts/setup.sh backend` exists for the demo laptop only. It checks the 6.5 GB of model files there.
 
-## Frontend without the models
+## Seeing your UI with real answers
 
-The UI needs the brain API (:8765) and the chat model (:8080). These run on the demo Mac (Saif's). Pick one:
+The UI needs the brain API (:8765) and the chat model (:8080). Both run only on Saif's laptop. Two options:
 
-1. **Copy the models** (Apple Silicon, ≥ 16 GB RAM):
-   - get the 6.5 GB folder from the demo Mac by AirDrop or a USB-C SSD;
-   - run `ln -s ~/Models/hackathon models`, then `./scripts/setup.sh backend && ./scripts/up.sh`.
-   - Everything then runs on your Mac.
-2. **Use the demo Mac over the network**:
-   - Saif starts the API and chat model so they listen on the network (they listen only on 127.0.0.1 by default; this needs his OK).
-   - You set `BRAIN_URL` and `CHAT_BASE_URL` in `papierkram-web/.env.local` to the demo Mac's address, then `npm run dev`.
-3. **Work at the demo Mac**: `cd papierkram-web && npm run dev` on another port (`-p 3002`), next to the running app.
+1. **Run the UI on Saif's laptop** (always works):
+   - `git pull` your branch there;
+   - run `cd papierkram-web && npm run dev -- -p 3002`, next to the demo app on :3000.
+2. **From your own laptop:**
+   - this needs Saif to open the API and chat model to the room network (by default they answer only on his laptop);
+   - you then set `BRAIN_URL` / `CHAT_BASE_URL` in `papierkram-web/.env.local` to his address, and `npm run dev`.
+
+Without either option, pure layout work still runs with `npm run dev`. The chat and canvas then show their error and empty states.
 
 ## Before you push
 
