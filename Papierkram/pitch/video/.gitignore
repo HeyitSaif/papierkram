@@ -1,0 +1,4 @@
+build/
+.media/
+build_sheet.png
+node_modules/

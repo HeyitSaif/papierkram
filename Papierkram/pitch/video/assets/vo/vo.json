@@ -1,0 +1,58 @@
+{
+ "s01": {
+  "text": "This is Tom. In September, he moved from Bengaluru to Berlin, for a job.",
+  "dur": 5.17
+ },
+ "s02": {
+  "text": "Then the letters came. Registration. Tax I.D. Health insurance. The broadcasting fee. All in German, which he can't read well. And each one wants something, by a date.",
+  "dur": 11.56
+ },
+ "s03": {
+  "text": "Today, people like Tom paste each letter into a cloud chatbot. That hands his tax I.D., salary and I.B.A.N. to a server abroad.",
+  "dur": 8.63
+ },
+ "s04": {
+  "text": "We built Papierkram, so his papers never leave his laptop.",
+  "dur": 3.68
+ },
+ "s05": {
+  "text": "A payment reminder arrives. Tom drops it on the paper bird. Papierkram reads it, right here on the laptop, and files it.",
+  "dur": 7.64
+ },
+ "s06": {
+  "text": "Before he asks, the card is ready. Pay sixty-three euros and eight cents to the Beitragsservice: checked against his bank statement.",
+  "dur": 8.05
+ },
+ "s07": {
+  "text": "His Blue Card appointment in January: four of seven documents ready.",
+  "dur": 4.14
+ },
+ "s08": {
+  "text": "A reply to his health insurer, in German, with an English summary for him.",
+  "dur": 4.42
+ },
+ "s09": {
+  "text": "Search finds the right file in milliseconds.",
+  "dur": 2.69
+ },
+ "s10": {
+  "text": "Then he clicks the mic, and asks.",
+  "dur": 2.15
+ },
+ "s11": {
+  "text": "It answers out loud, from his own files. Offline.",
+  "dur": 3.6
+ },
+ "s12": {
+  "text": "Every file takes five steps. Read: text, scans, photos, voice memos. Understand: a small model answers about twenty questions per document. File. Connect: the reminder to the bank statement. Act: drafts to pay, book, or reply. Nothing leaves the machine.",
+  "dur": 19.67
+ },
+ "s13": {
+  "text": "It runs on llama C P P. Four open models share about four gigabytes of memory. Two Qwen models read and answer. EmbeddingGemma searches. Moonshine listens.",
+  "dur": 10.17
+ },
+ "s14": {
+  "text": "Papierkram. Private. Proactive. Paperwork that stays on your laptop.",
+  "dur": 4.97
+ }
+}

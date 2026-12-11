@@ -96,26 +96,28 @@
   .s4 .rule { position: absolute; left: 280px; right: 160px; top: 565px; border-top: 2px solid var(--rule); }
 
   /* 5 proactive */
-  .s5 .wrap { position: absolute; left: 90px; top: 90px; width: 500px; }
+  .s5 .wrap { position: absolute; left: 90px; top: 90px; width: 480px; }
   .s5 h2 { font-size: 62px; margin: 22px 0 34px; }
   .s5 ol { list-style: none; }
   .s5 li { font-size: 27px; line-height: 1.38; color: var(--ink2); padding: 16px 0; border-top: 2px solid var(--rule); }
   .s5 li b { color: var(--ink); font-weight: 650; display: block; }
   .s5 .exports { margin-top: 20px; font-size: 27px; line-height: 1.4; color: var(--ink); }
-  .s5 .shot { position: absolute; left: 630px; top: 80px; width: 1210px; }
+  .s5 .pair { position: absolute; left: 620px; top: 150px; width: 1200px; display: grid; grid-template-columns: 560px 1fr 560px; align-items: start; }
+  .s5 .pair .label { font-family: var(--mono); font-size: 24px; color: var(--ink2); margin-bottom: 16px; }
+  .s5 .pair .shot { width: 560px; }
+  .s5 .pair .arrow { align-self: center; justify-self: center; font-size: 56px; color: var(--ink); line-height: 1; margin-top: 40px; }
 
   /* 6 ask */
-  .s6 .head { position: absolute; left: 100px; top: 80px; right: 100px; }
-  .s6 h2 { font-size: 72px; margin-top: 18px; }
-  .s6 .main { position: absolute; left: 100px; top: 280px; width: 1100px; }
-  .s6 .side { position: absolute; left: 1260px; top: 262px; width: 560px; }
-  .s6 .side .shot { width: 560px; border-radius: 24px; }
-  .s6 .side .heard { margin-top: 18px; }
-  .s6 .label { font-family: var(--mono); font-size: 24px; color: var(--ink2); margin-bottom: 12px; }
-  .s6 .say { position: absolute; top: 840px; font-size: 28px; line-height: 1.4; color: var(--ink2); }
-  .s6 .say b { color: var(--ink); font-weight: 650; }
-  .s6 .say.l { left: 100px; width: 1060px; }
-  .s6 .say.r { left: 1260px; width: 560px; }
+  .s6 .head { position: absolute; left: 100px; top: 70px; right: 100px; }
+  .s6 h2 { font-size: 64px; margin-top: 16px; }
+  .s6 .left { position: absolute; left: 100px; top: 260px; width: 1020px; }
+  .s6 .label { font-family: var(--mono); font-size: 24px; color: var(--ink2); margin-bottom: 14px; }
+  .s6 .left .shot { width: 600px; border-radius: 24px; }
+  .s6 .left .big { margin-top: 44px; font-family: var(--serif); font-size: 48px; font-weight: 700; line-height: 1.15; }
+  .s6 .left .small { margin-top: 26px; font-size: 28px; line-height: 1.4; color: var(--ink2); }
+  .s6 .left .small b { color: var(--ink); font-weight: 650; }
+  .s6 .answer { position: absolute; left: 1200px; top: 220px; height: 810px; width: auto; border-radius: 26px; }
+
   /* 7 pipeline */
   .s7 .wrap { position: absolute; left: 110px; right: 110px; top: 100px; }
   .s7 h2 { font-size: 76px; margin-top: 22px; }
@@ -248,25 +250,28 @@
       <li><b>Appointment 12.01.2027: 4 of 7 documents ready</b>his Blue Card checklist against the papers he has</li>
       <li><b>Letter to Krankenkasse Spree</b>send latest payslip and passport photo: a German draft with an English translation</li>
     </ol>
-    <p class="exports">Cards export a calendar file (.ics), a transfer QR code (EPC QR) or a printable letter.</p>
+    <p class="exports">Cards export a calendar file or a printable letter, and the transfer details to copy.</p>
   </div>
-  <img class="shot" src="assets/cards-tom.jpg" alt="Three prepared cards on Tom's dashboard">
+  <div class="pair">
+    <div><p class="label">before the drop</p><img class="shot" src="assets/pay-before.jpg" alt="Payment card before: 55,08 euros, 57 days overdue, no IBAN"></div>
+    <div class="arrow">→</div>
+    <div><p class="label">after the reminder is dropped</p><img class="shot" src="assets/pay-after.jpg" alt="Payment card after: 63,08 euros with IBAN and the sum checked"></div>
+  </div>
 </section>
 
 <!-- 6 · Ask -->
 <section class="slide s6" id="s6">
   <div class="head">
     <p class="eyebrow">Ask in plain language, or by voice</p>
-    <h2>“Did I pay the Rundfunkbeitrag?”</h2>
+    <h2>“What do I have to do before Christmas?”</h2>
   </div>
-  <img class="shot main" src="assets/ask-answer.jpg" alt="Chat answer with the three source files">
-  <div class="side">
-    <p class="label">the paper bird on the Mac</p>
-    <img class="shot" src="assets/bird-ask.png" alt="Papierkram bird panel with mic">
-    <img class="shot heard" src="assets/bird-heard.png" alt="Question heard by voice">
+  <div class="left">
+    <p class="label">he clicks the mic on the paper bird</p>
+    <img class="shot" src="assets/bird-listening.png" alt="The paper bird listening, mic on">
+    <p class="big">It answers out loud, from his own files. Offline.</p>
+    <p class="small">Or he types “Did I pay the Rundfunkbeitrag?” and it answers with the files it used. <b>Search finds the right file in 9–115 ms.</b></p>
   </div>
-  <p class="say l"><b>Typed:</b> it answers from his own files and opens the three it used. <b>Search finds the right file in 9–115 ms.</b></p>
-  <p class="say r"><b>By voice:</b> click the mic, ask “What do I have to do before Christmas?” and hear one or two sentences back. Offline.</p>
+  <img class="shot answer" src="assets/bird-answer.png" alt="The bird's answer: six tasks before Christmas, with the due rows">
 </section>
 
 <!-- 7 · How it works -->

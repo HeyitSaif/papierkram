@@ -1,0 +1,77 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Papierkram submission</title><style>
+@page{size:A4;margin:14mm}body{font:10pt/1.4 -apple-system,Helvetica,Arial,sans-serif;color:#1d2433}
+h1{font-size:24pt;margin:0 0 2px;color:#0b3d6b}h2{font-size:12.5pt;margin:12px 0 3px;color:#0b3d6b;border-bottom:1px solid #d5dde8}
+p{margin:3px 0}ul,ol{margin:3px 0;padding-left:20px}li{margin:1px 0}code,pre{font-family:Menlo,monospace;font-size:8.3pt;background:#eef2f7;border-radius:3px}
+code{padding:0 3px}pre{padding:5px 8px;white-space:pre-wrap;margin:4px 0}a{color:#0b5cad}</style></head><body><h1>Papierkram</h1>
+<p><b>A private, proactive agent for your paperwork. On your own laptop.</b></p>
+<p>LOCAL HACK, Copernicus Berlin x AMD, 11 Dec 2026. Team: Saif, Lily, Matteo, Gökhan.</p>
+<h2>The problem</h2>
+<p>Meet Tom Mathew (an invented persona). In September he moved from Bengaluru to Berlin for a job. Within weeks he had 16 German letters: Bürgeramt, tax ID, Krankenkasse, broadcasting fee, Blue Card appointment, landlord. All in German, all with a date.</p>
+<p>So Tom pastes them into a cloud chatbot. That sends his tax ID, health insurance number, salary and IBAN to a server abroad. For doctors and lawyers it is worse: they may not upload client papers at all. And a chatbot only answers when you ask. It never tells you that something is due.</p>
+<h2>What it does</h2>
+<p>Drop your files into Papierkram and it reads them. Then it acts without being asked. These are cards it prepares by itself:</p>
+<ul>
+<li><b>Pay:</b> "Pay 63,08 €", checked against the bank statement, so you see the invoice and the matching payment side by side.</li>
+<li><b>Blue Card appointment:</b> 4 of 7 required documents are on file, and the card lists the 3 missing ones.</li>
+<li><b>Reply letter:</b> a German reply to the Krankenkasse, with an English summary so Tom knows what he is sending.</li>
+<li><b>Due list:</b> every deadline from every letter in one place.</li>
+<li><b>Search:</b> finds a file in 9 to 115 ms, by words, by photo or by audio.</li>
+<li><b>Voice:</b> click the mic on the desktop bird, ask a question, and it answers out loud. Offline.</li>
+</ul>
+<h2>How it works</h2>
+<p><b>Read, Understand, File, Connect, Act.</b></p>
+<ol>
+<li>Read: text, scans, photos and audio come in. Scans are read by a vision model.</li>
+<li>Understand: about 20 questions per document (sender, date, amount, IBAN, deadline, and so on).</li>
+<li>File: each document gets a type and a place.</li>
+<li>Connect: an invoice is linked to its bank line, a letter to its earlier letter.</li>
+<li>Act: a plain pipeline turns each connection into a card or a draft.</li>
+</ol>
+<p>Plain code, not the model, checks every date, amount and IBAN. <b>0 bytes are uploaded.</b> Every service listens on 127.0.0.1 only.</p>
+<h2>How we built it</h2>
+<ul>
+<li><b>llama.cpp</b> runs all models as OpenAI-compatible servers on 127.0.0.1.</li>
+<li><b>Qwen3.5-4B</b>: chat, tools and vision. 74 to 109 tokens/s; reads a letter scan in 3.6 s.</li>
+<li><b>Qwen3.5-2B</b>: extraction. About 20 fields in 3 to 7 s.</li>
+<li><b>EmbeddingGemma</b>: one search space for text, images and audio.</li>
+<li><b>Moonshine</b>: speech to text, German and English.</li>
+<li>Memory: about 4 GB for all four models together.</li>
+<li><b>FastAPI</b> brain with SQLite FTS5 and vectors (search 13 to 125 ms), a <b>Next.js</b> dashboard, and an <b>Electron</b> desktop bird with push-to-talk.</li>
+</ul>
+<p>All numbers were measured on the team's laptop (Apple M4 Pro, 48 GB). The servers speak the standard OpenAI API, so the stack is built to move to AMD's Lemonade server on Ryzen AI. We have not run it on AMD hardware yet.</p>
+<h2>Challenges we ran into</h2>
+<ol>
+<li><b>Memory.</b> With everything up, the stack used 13.9 GB, because the chat server's prompt cache grew without limit. We capped it and now run all four models in 3.5 to 4.5 GB.</li>
+<li><b>Models misread photos.</b> The small model sometimes got numbers in a photographed letter wrong. So the 4B model reads the page into text, the 2B extracts from that text, and code validates every date, amount and IBAN.</li>
+<li><b>Proactive, not free-roaming.</b> A free agent is slow and unpredictable on a small model. We made it a fixed pipeline that runs after each file lands, so cards appear every time, and the same way.</li>
+</ol>
+<h2>What we're proud of</h2>
+<ul>
+<li>A full proactive loop (file in, card out) running with no internet.</li>
+<li>It fits in about 4 GB, on a laptop that is also running a browser.</li>
+<li>The checks are code, so a wrong amount does not slip through.</li>
+</ul>
+<h2>What's next</h2>
+<ul>
+<li>Run on AMD Lemonade server with Ryzen AI.</li>
+<li>More inboxes: e-mail and scanner folders.</li>
+<li>An office brain for GP practices and law firms, where uploading to the cloud is not allowed.</li>
+</ul>
+<h2>Try it</h2>
+<pre>
+./scripts/up.sh
+</pre>
+<p>Then open <a href="http://127.0.0.1:3000/dashboard">http://127.0.0.1:3000/dashboard</a>. For the desktop bird:</p>
+<pre>
+cd papierkram-overlay &amp;&amp; npm ci --ignore-scripts &amp;&amp; node node_modules/electron/install.js &amp;&amp; npm start
+</pre>
+<p>Demo data is in <code>demo-data-expat/</code>. It is all invented.</p>
+<h2>Links and files</h2>
+<ul>
+<li>GitHub: <a href="https://github.com/HeyitSaif/papierkram">https://github.com/HeyitSaif/papierkram</a> (branch main)</li>
+<li>Video (2 min): <code>Papierkram/pitch/video/papierkram_2min.mp4</code></li>
+<li>Slides: <code>Papierkram/pitch/deck/Papierkram_pitch.pdf</code></li>
+<li>Screenshots: <code>Papierkram/pitch/shots/</code></li>
+</ul>
+<h2>Team</h2>
+<p>Saif (backend and models), Lily and Matteo (frontend), Gökhan (test data, use cases, pitch deck).</p></body></html>
