@@ -1,0 +1,43 @@
+# Papierkram pitch deck (LOCAL HACK, 11 Dec 2026)
+
+`index.html` is the deck: nine 1920x1080 slides, one `<section class="slide">` each. Open it in a browser and use the arrow keys, or open `Papierkram_pitch.pdf`. `slide-01.png` to `slide-09.png` are previews.
+
+Slides 2 to 5 follow the wording of `Papierkram/plan/VIDEO_2MIN_STORY.md`. All people, firms, letters and numbers are invented test data (Tom's brain in `demo-data-expat/`, the household, patient and lawyer test brains). Every screenshot is the real app; nothing is a drawn mock.
+
+## Slides and speaker lines
+
+| # | Slide | Speaker line |
+|---|---|---|
+| 1 | **Papierkram**: a private, proactive agent for your paperwork. On your own laptop. (bird logo, real dashboard with Tom's cards) | "This is Papierkram: a private, proactive agent for your paperwork, running on your own laptop." |
+| 2 | **The problem**: German paperwork in a language and bureaucracy many can't follow; each letter wants something by a date, deadlines get missed, fines follow; people paste each letter into a cloud chatbot (tax ID, health insurance number, salary, IBAN to a server abroad). | "German paperwork comes in a language and a bureaucracy many people can't follow. Each letter wants something by a date; deadlines get missed and fines follow. Today, people paste each letter into a cloud chatbot. That hands their tax ID, salary and IBAN to a server abroad." |
+| 3 | **Meet Tom**: 16 German letters in 3 months (thumbnail wall of his real test files, dated; six senders with English glosses). | "This is Tom, an invented persona. In September he moved from Bengaluru to Berlin for a job. Then the letters came. Registration. Tax ID. Health insurance. The broadcasting fee. His Blue Card appointment. His landlord. All in German, which he can't read well." |
+| 4 | **Why we built it**: the files that matter most are the ones you should not upload; small open models got fast enough for a normal laptop this year. So we built Papierkram: his papers never leave his laptop. | "The files that matter most are exactly the ones you should never upload. And this year, small open models became fast enough to read them on a normal laptop. We built Papierkram so his papers never leave his laptop." |
+| 5 | **How it solves it**: a reminder arrives; before he asks, three cards are ready (pay 63,08 €, appointment 4 of 7, letter to Krankenkasse Spree); cards export .ics, EPC QR, printable letter. | "A payment reminder arrives. Tom drops it on the paper bird, and Papierkram reads it on the laptop and files it. Before he asks, cards are ready. Pay sixty-three euros and eight cents to Beitragsservice, checked against his bank statement. Blue Card appointment in January: four of seven documents ready. A reply to his health insurer, in German, with an English translation. Cards export a calendar file, a transfer QR code or a printable letter." |
+| 6 | **Ask in plain language, or by voice**: "Did I pay the Rundfunkbeitrag?" answered from his own files with sources; the paper bird on the Mac takes voice questions. | "He can also just ask. Did I pay the Rundfunkbeitrag? It answers from his own files and shows them. Or he clicks the mic on the little paper bird and asks what he has to do before Christmas, and hears one or two sentences back, offline. Search finds the right file in 9 to 115 milliseconds." |
+| 7 | **How it works**: Read → Understand → File → Connect → Act; plain code checks every date and amount; 0 bytes uploaded. | "Under the hood it's a pipeline. Read text, scans, photos and voice memos. A small model answers about twenty questions per document. File it by category and date. Connect it to related files, like the reminder and the bank statement. Then act: prepare the payment, the booking, the reply. Plain code checks every date and amount, and zero bytes leave the laptop." |
+| 8 | **Technologies**: four local open models on llama.cpp (Qwen3.5-4B, Qwen3.5-2B, EmbeddingGemma, Moonshine) with measured numbers; FastAPI brain, Next.js dashboard, Electron bird; OpenAI-compatible endpoints on 127.0.0.1; built to move to AMD's Lemonade server. | "Four open models run on llama.cpp behind OpenAI-compatible endpoints on 127.0.0.1: Qwen 3.5 4B chats and reads scans, Qwen 3.5 2B extracts, EmbeddingGemma searches text, images and audio, Moonshine listens. All four take about 4 gigabytes. No cloud, no API keys, and it's built to move to AMD's Lemonade server. These numbers are from our laptop." |
+| 9 | **Same engine, other lives**: a household's bills, a patient's next appointments, a lawyer's court deadline. Close: "Private. Proactive. Never uploaded." | "The same engine works for a household's bills, a patient's next appointments and a lawyer's court deadline: anyone whose papers must not leave the room. Papierkram. Private. Proactive. Never uploaded." |
+
+## Re-export
+
+```bash
+node Papierkram/pitch/deck/export.mjs
+```
+
+It opens `index.html` in headless Chrome for Testing (Playwright from `simple-ai/node_modules/playwright-core`, Chrome from `~/Library/Caches/ms-playwright/chromium-1223/`), prints a layout check (elements outside their slide, text under 24 px), writes `slide-01.png` ... `slide-09.png` and `Papierkram_pitch.pdf` (1920x1080 pages, backgrounds on). No server needed.
+
+## Assets (`assets/`)
+
+| File | Source |
+|---|---|
+| `bird.svg`, `bird-white.svg`, `lockup.svg`, `lockup-white.svg` | `Papierkram/design/brand/logo/` |
+| `dashboard-tom.png` | dashboard screenshot with Tom's cards (scratchpad `bird/dash2-top.png`) |
+| `cards-tom.jpg` | crop of `notes/video-2026-12-11/stills/12_checklist.jpg` (three prepared cards, caption bar removed) |
+| `ask-answer.jpg` | crop of `stills/14_ask.jpg` (chat answer with sources) |
+| `bird-ask.png`, `bird-heard.png` | the bird panel (mock data); `bird-heard.png` is the top of `02-listening.png` only |
+| `life-household.jpg`, `life-patient.jpg`, `life-lawyer.jpg` | crops of `stills/03_o_household.jpg`, `04_o_patient.jpg`, `05_o_lawyer.jpg` |
+| `letters/*` | first pages of Tom's files in `demo-data-expat/` (`pdftoppm -r 50`, photos resized) |
+
+## Numbers on the slides and where they come from
+
+74–109 tokens/s, letter scan 3.6 s, 20 fields in 3–7 s, Moonshine 0.6 s for a 6 s clip, search 13–125 ms, ≈ 4 GB for the four models: `Papierkram/plan/INFRA.md` (stack table, 11 Dec). Search 9–115 ms with no model: `Papierkram/plan/USE_CASES.md`. All measured on the team's MacBook (M4 Pro), not on AMD hardware; Lemonade is "built to move to", not tried.

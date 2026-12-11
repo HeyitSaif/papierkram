@@ -171,7 +171,7 @@ function submit() {
 }
 
 /* ---------------- ask / chat ---------------- */
-const SUGGEST = ["Bring me my food menus", "What's due this month?", "Was hat Frau Schneider gesagt?", "What does the Finanzamt want from me?"];
+const SUGGEST = ["What do I have to do before Christmas?", "What's due this month?", "What does the Krankenkasse want from me?", "Am I ready for my Blue Card appointment?"];
 
 async function openAsk(focus) {
   if (card.dataset.kind === "chat" && app.dataset.view === "card") return q.focus();

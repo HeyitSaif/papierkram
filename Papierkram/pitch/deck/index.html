@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Papierkram · pitch deck · LOCAL HACK, 11 Dec 2026</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --paper: #F3EFE6;
+    --card: #FBF9F4;
+    --white: #FFFFFF;
+    --ink: #1A1714;
+    --ink2: #4A433C;
+    --rule: #D9D1C3;
+    --red: #ED1C24;
+    --serif: "New York", ui-serif, Georgia, "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --shadow: 0 2px 6px rgba(26,23,20,.06), 0 18px 48px rgba(26,23,20,.14);
+  }
+  @page { size: 1920px 1080px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #2a2622; }
+  body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+  .slide {
+    position: relative;
+    width: 1920px; height: 1080px;
+    overflow: hidden;
+    background: var(--paper);
+    margin: 0 auto 40px;
+    page-break-after: always; break-after: page;
+    font-size: 30px; line-height: 1.4;
+  }
+  .slide:last-of-type { page-break-after: auto; break-after: auto; }
+  @media print {
+    html, body { background: var(--paper); }
+    .slide { margin: 0; }
+  }
+
+  /* type */
+  .eyebrow { font-family: var(--mono); font-size: 26px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); }
+  h1, h2 { font-family: var(--serif); font-weight: 700; letter-spacing: -0.015em; color: var(--ink); }
+  h2 { font-size: 76px; line-height: 1.06; }
+  .lead { font-size: 36px; line-height: 1.38; color: var(--ink2); }
+  .red { color: var(--red); }
+  .num { position: absolute; right: 72px; bottom: 44px; font-family: var(--mono); font-size: 24px; color: var(--ink2); }
+  .notes { display: none; }
+
+  .shot { border-radius: 22px; box-shadow: var(--shadow); display: block; background: var(--white); }
+
+  /* 1 title */
+  .s1 .wrap { position: absolute; left: 120px; top: 0; bottom: 0; width: 760px; display: flex; flex-direction: column; justify-content: center; }
+  .s1 .bird { width: 190px; margin-bottom: 26px; margin-left: -10px; }
+  .s1 h1 { font-size: 124px; line-height: 1; letter-spacing: -0.03em; }
+  .s1 .tag { margin-top: 40px; font-size: 44px; line-height: 1.3; color: var(--ink); max-width: 720px; }
+  .s1 .tag span { color: var(--ink2); }
+  .s1 .event { margin-top: 70px; }
+  .s1 .shot { position: absolute; left: 930px; top: 255px; width: 910px; }
+
+  /* 2 problem */
+  .s2 .wrap { position: absolute; left: 120px; right: 120px; top: 120px; }
+  .s2 h2 { font-size: 92px; max-width: 1500px; margin-top: 28px; }
+  .s2 .cols { position: absolute; left: 120px; right: 120px; top: 560px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 120px; }
+  .s2 .cols h3 { font-family: var(--serif); font-size: 50px; line-height: 1.15; margin-bottom: 22px; font-weight: 700; }
+  .s2 .cols p { font-size: 32px; color: var(--ink2); }
+  .s2 .flow { white-space: nowrap; margin: 26px 0 14px; font-family: var(--mono); font-size: 27px; color: var(--ink); line-height: 1.6; }
+  .s2 .flow b { font-weight: 600; }
+  .s2 .rule { position: absolute; left: 120px; right: 120px; top: 520px; border-top: 2px solid var(--rule); }
+
+  /* 3 Tom */
+  .s3 .wrap { position: absolute; left: 110px; top: 100px; width: 700px; }
+  .s3 h2 { font-size: 96px; margin: 26px 0 34px; }
+  .s3 .who { font-size: 32px; line-height: 1.45; color: var(--ink); }
+  .s3 .from { margin-top: 34px; font-size: 28px; line-height: 1.5; color: var(--ink2); }
+  .s3 .from b { color: var(--ink); font-weight: 600; }
+  .s3 .fine { position: absolute; left: 110px; bottom: 60px; font-size: 24px; color: var(--ink2); }
+  .s3 .pile { position: absolute; left: 860px; top: 80px; width: 980px; height: 920px; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 16px; }
+  .s3 .doc { position: relative; border-radius: 10px; overflow: hidden; background: var(--white); box-shadow: 0 1px 3px rgba(26,23,20,.08), 0 8px 22px rgba(26,23,20,.10); }
+  .s3 .doc img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .s3 .doc.dark { background: var(--ink); color: #F3EFE6; display: flex; flex-direction: column; justify-content: flex-start; padding: 26px 22px; font-family: var(--mono); font-size: 24px; line-height: 1.3; }
+  .s3 .doc.dark .wave { height: 34px; margin-bottom: 14px; background: repeating-linear-gradient(90deg, #F3EFE6 0 4px, transparent 4px 9px); -webkit-mask: linear-gradient(180deg, transparent 0 20%, #000 20% 80%, transparent 80%); opacity: .8; }
+  .s3 .doc.chat { background: var(--card); color: var(--ink); justify-content: flex-start; padding: 26px 22px; display: flex; flex-direction: column; font-size: 24px; line-height: 1.3; font-family: var(--mono); }
+  .s3 .date { position: absolute; left: 10px; bottom: 10px; background: var(--ink); color: #FBF9F4; font-family: var(--mono); font-size: 24px; line-height: 1; padding: 6px 10px; border-radius: 7px; }
+  .s3 .doc.dark .date { background: #F3EFE6; color: var(--ink); }
+
+  /* 4 why */
+  .s4 .wrap { position: absolute; left: 120px; right: 120px; top: 110px; }
+  .s4 .reason { position: absolute; left: 120px; right: 160px; display: grid; grid-template-columns: 120px 1fr; column-gap: 40px; }
+  .s4 .reason .n { font-family: var(--serif); font-size: 96px; line-height: 1; color: var(--ink2); font-weight: 700; }
+  .s4 .reason h3 { font-family: var(--serif); font-size: 64px; line-height: 1.12; font-weight: 700; margin-bottom: 20px; }
+  .s4 .reason p { font-size: 32px; color: var(--ink2); max-width: 1350px; }
+  .s4 .r1 { top: 220px; }
+  .s4 .r2 { top: 620px; }
+  .s4 .so { position: absolute; left: 280px; right: 160px; top: 925px; font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.2; }
+  .s4 .rule { position: absolute; left: 280px; right: 160px; top: 565px; border-top: 2px solid var(--rule); }
+
+  /* 5 proactive */
+  .s5 .wrap { position: absolute; left: 90px; top: 90px; width: 500px; }
+  .s5 h2 { font-size: 62px; margin: 22px 0 34px; }
+  .s5 ol { list-style: none; }
+  .s5 li { font-size: 27px; line-height: 1.38; color: var(--ink2); padding: 16px 0; border-top: 2px solid var(--rule); }
+  .s5 li b { color: var(--ink); font-weight: 650; display: block; }
+  .s5 .exports { margin-top: 20px; font-size: 27px; line-height: 1.4; color: var(--ink); }
+  .s5 .shot { position: absolute; left: 630px; top: 80px; width: 1210px; }
+
+  /* 6 ask */
+  .s6 .head { position: absolute; left: 100px; top: 80px; right: 100px; }
+  .s6 h2 { font-size: 72px; margin-top: 18px; }
+  .s6 .main { position: absolute; left: 100px; top: 280px; width: 1100px; }
+  .s6 .side { position: absolute; left: 1260px; top: 262px; width: 560px; }
+  .s6 .side .shot { width: 560px; border-radius: 24px; }
+  .s6 .side .heard { margin-top: 18px; }
+  .s6 .label { font-family: var(--mono); font-size: 24px; color: var(--ink2); margin-bottom: 12px; }
+  .s6 .say { position: absolute; top: 840px; font-size: 28px; line-height: 1.4; color: var(--ink2); }
+  .s6 .say b { color: var(--ink); font-weight: 650; }
+  .s6 .say.l { left: 100px; width: 1060px; }
+  .s6 .say.r { left: 1260px; width: 560px; }
+  /* 7 pipeline */
+  .s7 .wrap { position: absolute; left: 110px; right: 110px; top: 100px; }
+  .s7 h2 { font-size: 76px; margin-top: 22px; }
+  .s7 .pipe { position: absolute; left: 110px; right: 110px; top: 380px; display: grid; grid-template-columns: repeat(5, 1fr); column-gap: 44px; }
+  .s7 .step { position: relative; border-top: 4px solid var(--ink); padding-top: 26px; }
+  .s7 .step:not(:last-child)::after { content: ""; position: absolute; top: -12px; right: -36px; width: 0; height: 0; border-left: 18px solid var(--ink); border-top: 10px solid transparent; border-bottom: 10px solid transparent; }
+  .s7 .step .k { font-family: var(--mono); font-size: 24px; color: var(--ink2); }
+  .s7 .step h3 { font-family: var(--serif); font-size: 58px; line-height: 1.1; font-weight: 700; margin: 10px 0 18px; }
+  .s7 .step p { font-size: 27px; line-height: 1.4; color: var(--ink2); }
+  .s7 .bottom { position: absolute; left: 110px; right: 110px; top: 850px; display: flex; gap: 80px; align-items: baseline; border-top: 2px solid var(--rule); padding-top: 34px; }
+  .s7 .bottom p { font-family: var(--serif); font-size: 46px; font-weight: 700; line-height: 1.15; }
+
+  /* 8 tech */
+  .s8 .wrap { position: absolute; left: 110px; right: 110px; top: 80px; }
+  .s8 h2 { font-size: 72px; margin-top: 18px; }
+  .s8 table { position: absolute; left: 110px; right: 110px; top: 255px; width: calc(100% - 220px); border-collapse: collapse; }
+  .s8 td { font-size: 28px; line-height: 1.3; padding: 13px 24px 13px 0; border-top: 2px solid var(--rule); vertical-align: top; color: var(--ink2); }
+  .s8 tr:last-child td { border-bottom: 2px solid var(--rule); }
+  .s8 td.m { width: 420px; color: var(--ink); }
+  .s8 td.m b { font-family: var(--serif); font-size: 38px; font-weight: 700; display: block; line-height: 1.15; }
+  .s8 td.m span { font-family: var(--mono); font-size: 24px; color: var(--ink2); }
+  .s8 td.job { width: 640px; }
+  .s8 td.fig { color: var(--ink); font-weight: 600; }
+  .s8 .band { position: absolute; left: 110px; right: 110px; top: 868px; background: var(--ink); color: #F3EFE6; border-radius: 20px; padding: 26px 36px; font-size: 28px; line-height: 1.45; }
+  .s8 .band b { color: #fff; }
+  .s8 .fine { position: absolute; left: 110px; bottom: 26px; font-size: 24px; color: var(--ink2); }
+
+  /* 9 close */
+  .s9 .wrap { position: absolute; left: 110px; right: 110px; top: 80px; }
+  .s9 h2 { font-size: 64px; margin-top: 16px; }
+  .s9 .lives { position: absolute; left: 110px; right: 110px; top: 260px; display: flex; gap: 40px; align-items: flex-start; }
+  .s9 .life img { height: 400px; display: block; }
+  .s9 .life .shot { border-radius: 18px; }
+  .s9 .life p { margin-top: 18px; font-size: 28px; color: var(--ink); font-weight: 600; }
+  .s9 .close { position: absolute; left: 110px; right: 110px; top: 820px; display: flex; align-items: center; gap: 50px; border-top: 2px solid var(--rule); padding-top: 50px; }
+  .s9 .close img { width: 140px; }
+  .s9 .close p { font-family: var(--serif); font-size: 84px; white-space: nowrap; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+</style>
+</head>
+<body>
+
+<!-- 1 · Title -->
+<section class="slide s1" id="s1">
+  <div class="wrap">
+    <img class="bird" src="assets/bird.svg" alt="">
+    <h1>Papierkram</h1>
+    <p class="tag">A private, proactive agent for your paperwork. <span>On your own laptop.</span></p>
+    <p class="eyebrow event">LOCAL HACK · Copernicus Berlin x AMD<br>11 Dec 2026</p>
+  </div>
+  <img class="shot" src="assets/dashboard-tom.png" alt="Papierkram dashboard with Tom's prepared cards">
+</section>
+
+<!-- 2 · Problem -->
+<section class="slide s2" id="s2">
+  <div class="wrap">
+    <p class="eyebrow">The problem</p>
+    <h2>German paperwork comes in a language and a bureaucracy many people can't follow.</h2>
+  </div>
+  <div class="rule"></div>
+  <div class="cols">
+    <div>
+      <h3>Each letter wants something by a date.</h3>
+      <p>A payment reminder, an insurer asking for papers, an appointment that needs seven documents. Deadlines get missed, and fines follow.</p>
+    </div>
+    <div>
+      <h3>So people paste each letter into a cloud chatbot.</h3>
+      <p class="flow">letter photo → chatbot → <b class="red">a server abroad</b></p>
+      <p>That hands their tax ID, health insurance number, salary and IBAN to someone else's server.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · Tom -->
+<section class="slide s3" id="s3">
+  <div class="wrap">
+    <p class="eyebrow">Meet Tom</p>
+    <h2>16 German letters in 3 months.</h2>
+    <p class="who">Tom Mathew, software engineer from Bengaluru. Moved to Berlin on 1 Sep 2026. He can't read German well yet.</p>
+    <p class="from"><b>Bürgeramt</b> (registration) · <b>Steuer-ID</b> (tax ID) · <b>Krankenkasse</b> (health insurer) · <b>Rundfunkbeitrag</b> (broadcasting fee) · <b>Ausländerbehörde</b> (Blue Card appointment) · <b>Vermieter</b> (landlord). All in German.</p>
+  </div>
+  <p class="fine">Tom is invented. Every letter, name and number here is test data.</p>
+  <div class="pile">
+    <div class="doc"><img src="assets/letters/2026-09-01_arbeitsvertrag_auszug.png" alt=""><span class="date">01.09.</span></div>
+    <div class="doc"><img src="assets/letters/2026-09-08_wohnungsgeberbestaetigung_foto.jpg" alt=""><span class="date">08.09.</span></div>
+    <div class="doc"><img src="assets/letters/2026-09-14_anmeldebestaetigung_buergeramt.png" alt=""><span class="date">14.09.</span></div>
+    <div class="doc"><img src="assets/letters/2026-09-22_brief_steuer_id_foto.jpg" alt=""><span class="date">22.09.</span></div>
+    <div class="doc"><img src="assets/letters/2026-09-25_krankenkasse_mitgliedsbescheinigung.png" alt=""><span class="date">25.09.</span></div>
+    <div class="doc"><img src="assets/letters/2026-10-05_rundfunkbeitrag_anmeldung.png" alt=""><span class="date">05.10.</span></div>
+    <div class="doc"><img src="assets/letters/2026-10-20_auslaenderbehoerde_einladung_foto.jpg" alt=""><span class="date">20.10.</span></div>
+    <div class="doc dark"><div class="wave"></div>voice memo<br>landlord call<span class="date">28.10.</span></div>
+    <div class="doc"><img src="assets/letters/2026-11-10_rundfunkbeitrag_zahlungserinnerung.png" alt=""><span class="date">10.11.</span></div>
+    <div class="doc"><img src="assets/letters/2026-11-26_hausverwaltung_handwerkertermin.png" alt=""><span class="date">26.11.</span></div>
+    <div class="doc"><img src="assets/letters/2026-11-30_gehaltsabrechnung_november.png" alt=""><span class="date">30.11.</span></div>
+    <div class="doc"><img src="assets/letters/2026-12-02_krankenkasse_anforderung_einkommen_foto.jpg" alt=""><span class="date">02.12.</span></div>
+    <div class="doc chat">chat export<br>a colleague's<br>tips<span class="date">05.12.</span></div>
+    <div class="doc"><img src="assets/letters/2026-12-07_rechnung_umzug.png" alt=""><span class="date">07.12.</span></div>
+    <div class="doc"><img src="assets/letters/2026-12-09_kontoauszug_november.png" alt=""><span class="date">09.12.</span></div>
+    <div class="doc dark"><div class="wave"></div>voice memo<br>to-dos before<br>Christmas<span class="date">10.12.</span></div>
+  </div>
+</section>
+
+<!-- 4 · Why -->
+<section class="slide s4" id="s4">
+  <div class="wrap"><p class="eyebrow">Why we built it</p></div>
+  <div class="reason r1">
+    <div class="n">1</div>
+    <div>
+      <h3>The files that matter most are the ones you <span class="red">should not upload</span>.</h3>
+      <p>Tax letters, payslips, insurance mail and bank statements carry exactly the data a cloud chatbot should never see.</p>
+    </div>
+  </div>
+  <div class="rule"></div>
+  <div class="reason r2">
+    <div class="n">2</div>
+    <div>
+      <h3>This year, small open models got fast enough for a normal laptop.</h3>
+      <p>A 4-billion-parameter model now reads a scanned letter in seconds. The work can stay where the papers are.</p>
+    </div>
+  </div>
+  <p class="so">So we built Papierkram: his papers never leave his laptop.</p>
+</section>
+
+<!-- 5 · Proactive -->
+<section class="slide s5" id="s5">
+  <div class="wrap">
+    <p class="eyebrow">How it solves it</p>
+    <h2>A reminder arrives. Before he asks, the cards are ready.</h2>
+    <ol>
+      <li><b>Pay 63,08 € to Beitragsservice</b>checked against his bank statement</li>
+      <li><b>Appointment 12.01.2027: 4 of 7 documents ready</b>his Blue Card checklist against the papers he has</li>
+      <li><b>Letter to Krankenkasse Spree</b>send latest payslip and passport photo: a German draft with an English translation</li>
+    </ol>
+    <p class="exports">Cards export a calendar file (.ics), a transfer QR code (EPC QR) or a printable letter.</p>
+  </div>
+  <img class="shot" src="assets/cards-tom.jpg" alt="Three prepared cards on Tom's dashboard">
+</section>
+
+<!-- 6 · Ask -->
+<section class="slide s6" id="s6">
+  <div class="head">
+    <p class="eyebrow">Ask in plain language, or by voice</p>
+    <h2>“Did I pay the Rundfunkbeitrag?”</h2>
+  </div>
+  <img class="shot main" src="assets/ask-answer.jpg" alt="Chat answer with the three source files">
+  <div class="side">
+    <p class="label">the paper bird on the Mac</p>
+    <img class="shot" src="assets/bird-ask.png" alt="Papierkram bird panel with mic">
+    <img class="shot heard" src="assets/bird-heard.png" alt="Question heard by voice">
+  </div>
+  <p class="say l"><b>Typed:</b> it answers from his own files and opens the three it used. <b>Search finds the right file in 9–115 ms.</b></p>
+  <p class="say r"><b>By voice:</b> click the mic, ask “What do I have to do before Christmas?” and hear one or two sentences back. Offline.</p>
+</section>
+
+<!-- 7 · How it works -->
+<section class="slide s7" id="s7">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2>Five steps, all on the laptop.</h2>
+  </div>
+  <div class="pipe">
+    <div class="step"><p class="k">01</p><h3>Read</h3><p>Text, scans, photos and voice memos.</p></div>
+    <div class="step"><p class="k">02</p><h3>Understand</h3><p>A small model answers ~20 questions per document: sender, what it wants, amount, deadline, references.</p></div>
+    <div class="step"><p class="k">03</p><h3>File</h3><p>Category and date.</p></div>
+    <div class="step"><p class="k">04</p><h3>Connect</h3><p>Links between files, like a reminder and the bank statement that shows it is unpaid.</p></div>
+    <div class="step"><p class="k">05</p><h3>Act</h3><p>Prepared drafts: pay, book, reply.</p></div>
+  </div>
+  <div class="bottom">
+    <p>Plain code checks every date and amount.</p>
+    <p><span class="red">0 bytes</span> uploaded.</p>
+  </div>
+</section>
+
+<!-- 8 · Technologies -->
+<section class="slide s8" id="s8">
+  <div class="wrap">
+    <p class="eyebrow">Technologies</p>
+    <h2>Four local open models on llama.cpp.</h2>
+  </div>
+  <table>
+    <tr><td class="m"><b>Qwen3.5-4B</b><span>127.0.0.1:8080</span></td><td class="job">Chat and tools; reads scans and photos</td><td class="fig">74–109 tokens/s · a letter scan read in 3.6 s</td></tr>
+    <tr><td class="m"><b>Qwen3.5-2B</b><span>127.0.0.1:8081</span></td><td class="job">Extraction</td><td class="fig">~20 fields in 3–7 s</td></tr>
+    <tr><td class="m"><b>EmbeddingGemma</b><span>127.0.0.1:8090</span></td><td class="job">Search across text, images and audio in one space</td><td class="fig">search 13–125 ms</td></tr>
+    <tr><td class="m"><b>Moonshine</b><span>127.0.0.1:8091</span></td><td class="job">Speech to text, German and English</td><td class="fig">0.6 s for a 6 s clip</td></tr>
+    <tr><td class="m"><b>Around them</b><span>127.0.0.1:8765</span></td><td class="job">FastAPI brain: SQLite full-text search + vectors · Next.js dashboard · Electron desktop bird</td><td class="fig">all four models ≈ 4 GB memory</td></tr>
+  </table>
+  <div class="band"><b>OpenAI-compatible endpoints on 127.0.0.1. No cloud, no API keys.</b><br>Built to move to AMD's Lemonade server, which serves the same API.</div>
+  <p class="fine">Numbers measured on the team's laptop (MacBook, M4 Pro), not on AMD hardware.</p>
+</section>
+
+<!-- 9 · Other lives + close -->
+<section class="slide s9" id="s9">
+  <div class="wrap">
+    <p class="eyebrow">Same engine, other lives</p>
+    <h2>Anyone whose papers must not leave the room.</h2>
+  </div>
+  <div class="lives">
+    <div class="life"><img class="shot" src="assets/life-household.jpg" alt=""><p>A household's bills</p></div>
+    <div class="life"><img class="shot" src="assets/life-patient.jpg" alt=""><p>A patient's next appointments</p></div>
+    <div class="life"><img class="shot" src="assets/life-lawyer.jpg" alt=""><p>A lawyer's court deadline</p></div>
+  </div>
+  <div class="close">
+    <img src="assets/bird.svg" alt="">
+    <p>Private. Proactive. Never uploaded.</p>
+  </div>
+</section>
+
+<script>
+  // Arrow keys / space jump between slides on screen; printing ignores this.
+  document.addEventListener("keydown", (e) => {
+    const slides = [...document.querySelectorAll(".slide")];
+    const y = window.scrollY + 10;
+    let i = slides.findIndex((s) => s.offsetTop + s.offsetHeight > y);
+    if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) i = Math.min(i + 1, slides.length - 1);
+    else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) i = Math.max(i - 1, 0);
+    else return;
+    e.preventDefault();
+    slides[i].scrollIntoView({ block: "start" });
+  });
+</script>
+</body>
+</html>

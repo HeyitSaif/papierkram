@@ -15,10 +15,14 @@ const SHARED = !/^http:\/\/127\.0\.0\.1[:/]/.test(API + "/");
 const rawFetch = globalThis.fetch;
 globalThis.fetch = (url, opts = {}) =>
   String(url).startsWith(API) ? rawFetch(url, { ...opts, headers: { "ngrok-skip-browser-warning": "1", ...(opts.headers || {}) } }) : rawFetch(url, opts);
+// Tests and recordings keep their own window position and settings: PAPIERKRAM_USER_DATA=<dir>.
+if (process.env.PAPIERKRAM_USER_DATA) app.setPath("userData", process.env.PAPIERKRAM_USER_DATA);
 // Recording without a person at the mic: PAPIERKRAM_FAKE_MIC=<file.wav> plays that file as the microphone.
 if (process.env.PAPIERKRAM_FAKE_MIC) {
   app.commandLine.appendSwitch("use-fake-device-for-media-stream");
   app.commandLine.appendSwitch("use-file-for-fake-audio-capture", process.env.PAPIERKRAM_FAKE_MIC);
+  // the sandboxed audio service can't open files, so the fake mic would only send silence
+  app.commandLine.appendSwitch("disable-features", "AudioServiceSandbox,AudioServiceOutOfProcess");
 }
 protocol.registerSchemesAsPrivileged([{ scheme: "brain", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 const WEB = process.env.PAPIERKRAM_WEB || "http://127.0.0.1:3000";
