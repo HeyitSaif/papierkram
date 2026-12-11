@@ -73,6 +73,14 @@ export type SearchResponse = {
 
 export type DeadlineEvent = { date: string; label: string; who?: string | null; id: string; urgency?: string | null; item: ItemCard };
 
+/** GET /due-soon (API_GUIDE §4): open deadlines grouped by code, done ones hidden, amount when it is a payment. */
+export type DueEntry = DeadlineEvent & { money?: string | null; refs?: string[] };
+export type DueSoon = {
+  today: string; days: number;
+  counts: Record<string, number>;
+  groups: { overdue: DueEntry[]; today: DueEntry[]; next_7_days: DueEntry[]; later: DueEntry[] };
+};
+
 export type BrowseResponse = {
   path: string;
   breadcrumb: { name: string; path: string }[];
@@ -105,6 +113,8 @@ export const api = {
     getJson<{ events: DeadlineEvent[] }>(
       `/deadlines?${new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) })}`,
     ),
+  dueSoon: (days = 31, overdueDays = 30) =>
+    getJson<DueSoon>(`/due-soon?${new URLSearchParams({ days: String(days), overdue_days: String(overdueDays) })}`),
   recent: (limit = 24) => getJson<{ items: ItemCard[] }>(`/recent?limit=${limit}`),
   stats: () => getJson<Record<string, unknown>>(`/stats`),
   ingest: async (files: File[]) => {

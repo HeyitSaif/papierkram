@@ -1,0 +1,39 @@
+/* Dashboard inbox, find box and due-soon groups (components/dashboard/inbox-drop.tsx, find-box.tsx, overview.tsx). */
+.dk-find { position: relative; z-index: 5; }
+.dk-find-box { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; border-radius: 14px;
+  background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 0 0 1px var(--hair); color: var(--ink-3); }
+.dk-find-box:focus-within { box-shadow: 0 0 0 2px var(--ink); color: var(--ink); }
+.dk-find-box input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 400 15px/1 var(--sys); color: var(--ink); }
+.dk-find-list { position: absolute; left: 0; right: 0; top: 50px; margin: 0; padding: 6px; list-style: none; border-radius: 14px;
+  background: var(--card); box-shadow: 0 12px 32px rgba(0,0,0,.14), 0 0 0 1px var(--hair); }
+.dk-find-list button { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; text-align: left;
+  padding: 9px 10px; border-radius: 10px; }
+.dk-find-list button.dk-find-sel { background: rgba(0,0,0,.05); }
+.dk-find-t { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-find-none { padding: 9px 10px; }
+.dk-find-ask { color: var(--ink-2); border-top: 1px solid var(--hair); border-radius: 0 0 10px 10px !important; justify-content: flex-start !important; gap: 6px !important; }
+
+.dk-inbox { padding: 14px; transition: box-shadow .15s, background .15s; }
+.dk-inbox-target { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 12px;
+  border: 1.5px dashed rgba(0,0,0,.18); border-radius: 14px; color: var(--ink-2); }
+.dk-inbox-target:hover { background: rgba(0,0,0,.025); border-color: rgba(0,0,0,.3); }
+.dk-inbox-t { font: 600 15px/20px var(--disp); color: var(--ink); }
+.dk-inbox-over { box-shadow: 0 0 0 2px var(--red); background: var(--red-bg); }
+.dk-inbox-over .dk-inbox-target { border-color: var(--red); }
+.dk-in-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.dk-in-row { display: flex; align-items: center; gap: 4px; }
+.dk-in-row > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; text-align: left; }
+.dk-in-done > button:first-child:hover { background: rgba(0,0,0,.04); }
+.dk-in-ico { flex: none; width: 26px; height: 26px; border-radius: 13px; display: grid; place-items: center; background: rgba(0,0,0,.05); color: var(--ink-2); }
+.dk-in-done .dk-in-ico { background: #E8F7EC; color: #1E8E3E; }
+.dk-in-bad .dk-in-ico { background: var(--red-bg); color: var(--red-ink); }
+.dk-in-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dk-in-t { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-in-due { align-self: flex-start; margin-top: 3px; font: 600 11.5px/20px var(--sys); padding: 0 9px; border-radius: 10px; background: var(--red-bg); color: var(--red-ink); }
+.dk-in-x { flex: none; width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; color: var(--ink-3); }
+.dk-in-x:hover { background: rgba(0,0,0,.06); }
+.dk-spin { animation: dk-spin 1s linear infinite; }
+@keyframes dk-spin { to { transform: rotate(360deg); } }
+
+.dk-dl-money { flex: none; font-size: 12.5px; color: var(--ink); }
+.dk-h2-hot { color: var(--red-ink); }

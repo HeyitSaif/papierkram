@@ -1,9 +1,11 @@
 "use client";
 import { AlertCircle, FolderLock, HardDrive } from "lucide-react";
 import { useMemo } from "react";
-import { thumbUrl, type DeadlineEvent, type ItemCard } from "@/lib/brain";
+import { thumbUrl, type DueEntry, type DueSoon, type ItemCard } from "@/lib/brain";
 import { useCanvas } from "@/lib/canvas-store";
 import { Bird } from "./bird";
+import { FindBox } from "./find-box";
+import { InboxDrop } from "./inbox-drop";
 import { TodayCards } from "./today-cards";
 import { daysUntil, useBrain, type Section, type Stats } from "./use-brain";
 
@@ -110,39 +112,43 @@ function Tiles({ stats, review }: { stats: Section<Stats | null>; review: ItemCa
   );
 }
 
-function DeadlineRow({ e, today }: { e: DeadlineEvent; today: Date }) {
+function DeadlineRow({ e, today }: { e: DueEntry; today: Date }) {
   const days = daysUntil(e.date, today);
-  const hot = days <= 3 || ["high", "urgent"].includes((e.urgency ?? "").toLowerCase());
+  const hot = days <= 3 || ["high", "urgent", "overdue"].includes((e.urgency ?? "").toLowerCase());
   return (
     <li>
       <button type="button" className="dk-dl" onClick={() => open(e.id)}>
         <span className={`dk-cal ${hot ? "dk-cal-hot" : ""}`}><span className="dk-cal-m">{shortDate(e.date).split(" ")[1]}</span><span className="dk-cal-d">{shortDate(e.date).split(" ")[0]}</span></span>
         <span className="dk-dl-main">
           <span className="dk-dl-label">{e.label}</span>
-          {e.who ? <span className="dk-dim">{e.who}</span> : null}
+          <span className="dk-dim">{[e.who, e.item?.title].filter(Boolean).join(" · ")}</span>
         </span>
+        {e.money ? <span className="dk-mono dk-dl-money">{e.money.replace(/ EUR$/, " €")}</span> : null}
         <span className={`dk-chip ${hot ? "dk-chip-hot" : ""}`}>{days <= 0 ? (days === 0 ? "today" : `${-days}d overdue`) : `${days}d`}</span>
       </button>
     </li>
   );
 }
 
-function Deadlines({ section }: { section: Section<DeadlineEvent[]> }) {
+// Grouped by the API (/due-soon): overdue, today, next 7 days, later. Done deadlines are already hidden there.
+function Deadlines({ section }: { section: Section<DueSoon | null> }) {
   const today = useMemo(() => new Date(), []);
-  const week = section.data.filter((e) => daysUntil(e.date, today) <= 7);
-  const later = section.data.filter((e) => daysUntil(e.date, today) > 7);
+  const g = section.data?.groups;
+  const blocks: [string, DueEntry[]][] = g
+    ? [["Overdue", g.overdue], ["This week", [...g.today, ...g.next_7_days]], ["Later this month", g.later]]
+    : [];
+  const total = blocks.reduce((n, [, l]) => n + l.length, 0);
   return (
     <section className="dk-card dk-col">
-      <h2 className="dk-h">This week</h2>
+      <h2 className="dk-h">Due soon</h2>
       {section.state === "offline" ? <Offline what="Deadlines" /> : null}
-      {section.state === "ok" && week.length === 0 ? <Empty>Nothing due in the next 7 days.</Empty> : null}
-      {week.length ? <ul className="dk-list">{week.map((e) => <DeadlineRow key={e.id + e.date + e.label} e={e} today={today} />)}</ul> : null}
-      {later.length ? (
-        <>
-          <h3 className="dk-h2">Later this month</h3>
-          <ul className="dk-list">{later.map((e) => <DeadlineRow key={e.id + e.date + e.label} e={e} today={today} />)}</ul>
-        </>
-      ) : null}
+      {section.state === "ok" && total === 0 ? <Empty>Nothing due in the next 31 days.</Empty> : null}
+      {blocks.filter(([, l]) => l.length).map(([name, list]) => (
+        <div key={name}>
+          <h3 className={`dk-h2 ${name === "Overdue" ? "dk-h2-hot" : ""}`}>{name}</h3>
+          <ul className="dk-list">{list.map((e) => <DeadlineRow key={e.id + e.date + e.label} e={e} today={today} />)}</ul>
+        </div>
+      ))}
     </section>
   );
 }
@@ -153,7 +159,7 @@ function Recent({ section }: { section: Section<ItemCard[]> }) {
     <section className="dk-card dk-col">
       <h2 className="dk-h">Recently filed</h2>
       {section.state === "offline" ? <Offline what="Your files" /> : null}
-      {section.state === "ok" && items.length === 0 ? <Empty>The brain is empty. Drop a letter into the chat.</Empty> : null}
+      {section.state === "ok" && items.length === 0 ? <Empty>The brain is empty. Drop a letter above.</Empty> : null}
       <ul className="dk-list">
         {items.map((it) => (
           <li key={it.id}>
@@ -176,7 +182,7 @@ function Recent({ section }: { section: Section<ItemCard[]> }) {
 }
 
 export function Overview() {
-  const { stats, recent, deadlines } = useBrain();
+  const { stats, recent, due } = useBrain();
   const review = recent.data.filter((i) => i.status === "needs_review");
   return (
     <div className="dk-overview">
@@ -184,10 +190,12 @@ export function Overview() {
         <div className="dk-brand"><Bird size={30} /><span>Papierkram</span></div>
         <TrustStrip stats={stats} />
       </header>
+      <FindBox />
+      <InboxDrop />
       <TodayCards />
       <Tiles stats={stats} review={review} />
       <div className="dk-grid">
-        <Deadlines section={deadlines} />
+        <Deadlines section={due} />
         <Recent section={recent} />
       </div>
     </div>

@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Canvas } from "@/components/canvas/canvas";
+import { DropZone } from "@/components/drop-zone";
 import { Thread } from "@/components/chat/thread";
 import { ingestAttachmentAdapter } from "@/components/chat/ingest-adapter";
 import { askChat, setRuntime } from "@/lib/chat-bridge";
@@ -48,6 +49,7 @@ export function DashboardShell() {
     <AssistantRuntimeProvider runtime={runtime}>
       <div className="dk-root">
         <div className="dk-bg" aria-hidden="true" />
+        <DropZone />
         <aside className="dk-chat">
           <div className="dk-chat-head">
             <Bird size={22} />

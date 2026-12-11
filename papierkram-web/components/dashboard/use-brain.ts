@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { api, type DeadlineEvent, type ItemCard } from "@/lib/brain";
+import { api, type DueSoon, type ItemCard } from "@/lib/brain";
 import { useIngest } from "@/lib/ingest-store";
 
 export type Stats = {
@@ -31,17 +31,14 @@ function init<T>(data: T): Section<T> {
 export function useBrain() {
   const [stats, setStats] = useState<Section<Stats | null>>(init(null));
   const [recent, setRecent] = useState<Section<ItemCard[]>>(init([]));
-  const [deadlines, setDeadlines] = useState<Section<DeadlineEvent[]>>(init([]));
+  const [due, setDue] = useState<Section<DueSoon | null>>(init(null));
   const version = useIngest((s) => s.version);
 
   const load = useCallback(() => {
-    const now = new Date();
     api.stats().then((d) => setStats({ state: "ok", data: d as unknown as Stats }), () => setStats({ state: "offline", data: null }));
     api.recent(60).then((d) => setRecent({ state: "ok", data: d.items }), () => setRecent({ state: "offline", data: [] }));
-    api.deadlines(isoDate(now), isoDate(addDays(now, 31))).then(
-      (d) => setDeadlines({ state: "ok", data: d.events }),
-      () => setDeadlines({ state: "offline", data: [] }),
-    );
+    // /due-soon, not /deadlines: grouped by the API, overdue kept, done ones hidden, amounts on payments
+    api.dueSoon(31, 30).then((d) => setDue({ state: "ok", data: d }), () => setDue({ state: "offline", data: null }));
   }, []);
 
   useEffect(() => {
@@ -54,5 +51,5 @@ export function useBrain() {
     if (version > 0) load();
   }, [version, load]);
 
-  return { stats, recent, deadlines };
+  return { stats, recent, due };
 }
