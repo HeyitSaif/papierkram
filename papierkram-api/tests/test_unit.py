@@ -109,3 +109,15 @@ def test_ocr_pdf_reads_every_page(tmp_path):
     assert media.pdf_text(pdf)[0].strip() == ""  # really a scan: no text layer
     texts, info = media.ocr_pdf(pdf)
     assert info["pages"] == 3 and "QK-99812" in texts[2], texts
+
+
+def test_title_never_borrows_from_the_prompt():
+    name = "2026-12-10_diktat_hausarzt_mustermann.m4a"
+    garbage = "Let me introduce you to the best food trucks. Blue Tocqueville is 352.80."
+    assert extract.checked_title("Voice memo: call with the Finanzamt", garbage, name) == "Diktat hausarzt mustermann"
+    assert extract.checked_title("Some title", "", name) == "Diktat hausarzt mustermann"
+    assert extract.checked_title("", "Kurze Notiz für mich, Milch kaufen", "note.m4a") == "Note"
+    real = "Finanzamt Musterstadt, Steuernummer 27/123/45678, Erinnerung an die Abgabe"
+    assert extract.checked_title("Finanzamt reminder", real, "brief.pdf") == "Finanzamt reminder"
+    assert "Finanzamt reminder" not in extract.system_prompt("2026-12-11")
+    assert "call with the Finanzamt" not in extract.system_prompt("2026-12-11")

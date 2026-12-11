@@ -97,7 +97,10 @@ def system_prompt(today: str) -> str:
         "urgency is exactly one of: none, low, high, overdue. sensitivity is exactly one of: public, personal, sensitive "
         "(sensitive = tax ids, IBANs, passwords, health data).\n"
         "Keep names, ids, amounts and quotes exactly as written in the original language. Never invent facts: use null or [] when missing.\n"
-        "title: at most 8 words, in English; start with the business, office or person it is from when there is one (e.g. Trattoria Luna menu, Finanzamt reminder); for a voice memo or note, say what it is about (e.g. Voice memo: call with the Finanzamt). summary: 2 sentences in English. sender: the issuing organisation if there is one, else the person.\n"
+        "title: at most 8 words, in English, built from this document only: <who it is from> <what kind of document> when the text "
+        "names a sender, else 'Voice memo: <its topic>' or 'Note: <its topic>' with its topic as the text states it. Every name in "
+        "the title must appear in the text or the file name. If the text is empty or makes no sense, use the words of the file name. "
+        "summary: 2 sentences in English. sender: the issuing organisation if there is one, else the person.\n"
         "keywords: 8-15 search words in German AND English with synonyms (e.g. Steuer, tax, Finanzamt, tax office).\n"
         "reference_ids: only identifiers such as Steuernummer, Aktenzeichen, Vorgangsnummer, invoice/customer numbers, exactly as written; "
         "never dates, times, names or addresses; for IBANs only the last 4 characters.\n"
@@ -228,12 +231,43 @@ def verticals(kind: str, name: str, text: str, base: str, on_card=None) -> tuple
         info["card"] = ci
         merged = dict(card or {})
         if card and on_card:
-            on_card(normalize(merged))
+            c = normalize(merged)
+            c["title"] = checked_title(c["title"], text, name)
+            on_card(c)
         details, di = later.result()
     info["details"] = di
     merged.update(details or {})
     info["status"] = "ready" if card and details else "needs_review"
-    return normalize(merged), info
+    out = normalize(merged)
+    out["title"] = checked_title(out["title"], text, name)
+    return out, info
+
+
+# Names the system prompt uses in its category rules. A title that carries one the document does not contain was copied
+# from the prompt: on 11 Dec a German dictation heard as English nonsense came back titled "Voice memo: call with the
+# Finanzamt", the prompt's own example then.
+_PROMPT_NAMES = ("finanzamt", "trattoria", "luna", "speisekarte", "hausverwaltung", "nebenkosten", "behörde", "landesamt",
+                 "bürgeramt", "steuernummer", "aktenzeichen", "vorgangsnummer", "fristverlängerung")
+
+
+def title_from_name(name: str) -> str:
+    """'2026-12-10_diktat_hausarzt_mustermann.m4a' -> 'Diktat hausarzt mustermann'."""
+    stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", name)
+    stem = re.sub(r"^\d{4}-\d{2}-\d{2}[_\- ]*", "", stem)
+    words = re.sub(r"[_\-]+", " ", stem).strip()
+    return (words[:1].upper() + words[1:]) if words else name
+
+
+def checked_title(title: str, text: str, name: str) -> str:
+    """The model's title, or one made from the file name when the text has nothing to title (empty or a few characters)
+    or the title borrows a name from the prompt that this document does not contain."""
+    words = re.findall(r"\w{2,}", text or "")
+    if len(words) < 3 or not (title or "").strip():
+        return title_from_name(name)
+    have = f"{text} {name}".lower()
+    if any(n in title.lower() and n not in have for n in _PROMPT_NAMES):
+        return title_from_name(name)
+    return title
 
 
 # ---------------------------------------------------------------- vision

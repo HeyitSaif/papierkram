@@ -35,8 +35,19 @@ PORT = int(os.environ.get("STT_PORT", "8091"))
 MOON = HOME / "moonshine" / "download.moonshine.ai" / "model"
 PARAKEET = HOME / "akte-models" / "parakeet-v3"
 
+# Language of a clip (auto): the German model hears the first PROBE_S seconds, then this decides. On English speech the
+# German model writes English (English stopword share 0.20-0.60 on the six demo clips); on German speech that share
+# stays at 0.00-0.02, even on a telegraphic doctor's dictation with almost no German stopwords ("Diktat Praxis Dr. Krüger,
+# 10. Dezember, Patient Max Mustermann"). So: English only when the text clearly reads English, German otherwise.
+# The old rule ("German if >= 8 % German stopwords") sent that dictation to the English model: "the best food trucks".
 _DE_STOP = {"und", "der", "die", "das", "ich", "nicht", "ist", "ein", "eine", "mit", "sie", "zu", "den", "von",
-            "für", "auf", "es", "wir", "habe", "bitte"}
+            "für", "auf", "es", "wir", "habe", "bitte", "nach", "bei", "wird", "im", "am", "vom", "zum", "zur", "dem",
+            "des", "heute", "noch", "auch", "sind", "wurde", "wie", "aber", "oder", "dass", "schon", "bis", "kein",
+            "keine", "mir", "mich", "uns", "hat", "haben", "bin", "war", "sehr"}
+_EN_STOP = {"the", "and", "to", "i", "is", "you", "it", "of", "a", "that", "in", "for", "on", "with", "this", "we",
+            "my", "have", "be", "was", "are", "not", "they", "so", "but", "at", "just", "need", "will", "what",
+            "there", "me", "your", "can", "do"}
+PROBE_S = float(os.environ.get("STT_PROBE_S", "5"))
 
 MODELS: dict[str, object] = {}
 LOCKS: dict[str, threading.Lock] = {}
@@ -66,9 +77,16 @@ def load() -> None:
     LOAD_S = round(time.time() - t, 2)
 
 
-def _moonshine(key: str, path: str) -> list[dict]:
+def _load(path: str):
     from moonshine_voice.utils import load_wav_file
-    audio, sr = load_wav_file(path)
+    return load_wav_file(path)  # (list of float samples, sample rate)
+
+
+def _moonshine(key: str, path: str) -> list[dict]:
+    return _run(key, *_load(path))
+
+
+def _run(key: str, audio, sr: int) -> list[dict]:
     with LOCKS[key]:
         tr = MODELS[key].transcribe_without_streaming(audio, sr)
     out = []
@@ -80,9 +98,15 @@ def _moonshine(key: str, path: str) -> list[dict]:
     return out
 
 
+def _lang_of(text: str) -> str:
+    words = re.findall(r"\w+", text.lower())
+    n = max(len(words), 1)
+    en, de = sum(w in _EN_STOP for w in words) / n, sum(w in _DE_STOP for w in words) / n
+    return "en" if en >= 0.15 and en > de else "de"
+
+
 def _is_german(segs: list[dict]) -> bool:
-    words = re.findall(r"\w+", " ".join(s["text"] for s in segs).lower())
-    return sum(w in _DE_STOP for w in words) / max(len(words), 1) >= 0.08
+    return _lang_of(" ".join(s["text"] for s in segs)) == "de"
 
 
 def transcribe(path: str, lang: str) -> tuple[str, list[dict]]:
@@ -94,9 +118,17 @@ def transcribe(path: str, lang: str) -> tuple[str, list[dict]]:
         return ("de" if _is_german(segs) else "en") if lang == "auto" else lang, segs
     if lang in ("de", "en"):
         return lang, _moonshine(lang, path)
-    # auto: the German model is the judge (the English model turns German audio into fluent English).
-    de = _moonshine("de", path)
-    return ("de", de) if _is_german(de) else ("en", _moonshine("en", path))
+    # auto: the German model is the judge (the English model turns German audio into fluent English), on the first
+    # PROBE_S seconds only (agy, 11 Dec: English clips 26-29 % faster, same transcript; the probe costs ~0.17 s).
+    audio, sr = _load(path)
+    probe = audio[: int(sr * PROBE_S)]
+    head = _run("de", probe, sr)
+    if len(re.findall(r"\w+", " ".join(s["text"] for s in head))) < 4 and len(audio) > len(probe):
+        head = _run("de", audio, sr)  # silence or a single word at the start: judge on the whole clip
+        probe = audio
+    if not _is_german(head):
+        return "en", _run("en", audio, sr)
+    return "de", head if len(probe) >= len(audio) else _run("de", audio, sr)
 
 
 # ---------------------------------------------------------------- live streams (Moonshine streaming API)
