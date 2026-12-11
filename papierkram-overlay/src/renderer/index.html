@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: http://127.0.0.1:8765; media-src http://127.0.0.1:8765; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>Papierkram</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <template id="bird">
+    <svg class="bird" viewBox="0 0 40 40" aria-hidden="true">
+      <g class="wing-back"><path d="M3 21.5 13 20l-3.5-4.5z" fill="#E9E2D5" stroke="#1A1714" stroke-width="1.4" stroke-linejoin="round"/></g>
+      <path class="body" d="M8 22 24.5 19.5 33 13l-2.2 9.4L21 29z" fill="#FFFDF8" stroke="#1A1714" stroke-width="1.5" stroke-linejoin="round"/>
+      <g class="wing"><path d="M14 21.2 21.5 6.5l3 13z" fill="#F7F4EE" stroke="#1A1714" stroke-width="1.5" stroke-linejoin="round"/></g>
+      <path d="M33 13l4.2 1.6-3.9 1.4" fill="#FFFDF8" stroke="#1A1714" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M24.5 19.5 21 29" stroke="#1A1714" stroke-width="0.9" opacity=".45"/>
+      <circle class="eye" cx="31" cy="15.6" r=".9" fill="#1A1714"/>
+      <circle class="seal" cx="20.2" cy="17.4" r="2.1" fill="#ED1C24"/>
+    </svg>
+  </template>
+
+  <div id="app" data-view="idle" data-dock="" data-mood="idle">
+    <div id="handle">
+      <div class="lib" id="lib" title="Papierkram · drag me anywhere · drop files on me · right-click for more"><span class="glint"></span><span class="badge" id="badge" hidden></span></div>
+      <div class="actions">
+        <button data-act="ask" title="Ask (⌥ Space)"><svg viewBox="0 0 24 24"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 16.5H10l-4.5 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/></svg></button>
+        <button data-act="fill" title="Fill the field or form you're in"><svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M7.5 12h5M15.5 9.5v5"/></svg></button>
+        <button data-act="due" title="What's due"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
+        <button data-act="library" title="Open the dashboard"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
+      </div>
+    </div>
+
+    <section id="card">
+      <header id="cardhead">
+        <div class="lib mini" id="libmini"></div>
+        <input id="q" autocomplete="off" spellcheck="false" placeholder="Ask Papierkram" />
+        <button class="icon" id="expand" title="Open in dashboard"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
+        <button class="icon send" id="send" title="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+      </header>
+      <div id="body"></div>
+      <footer id="foot"></footer>
+    </section>
+
+    <div id="veil"><span>Drop to file it</span></div>
+  </div>
+  <script src="renderer.js"></script>
+</body>
+</html>

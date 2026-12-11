@@ -1,0 +1,185 @@
+"use client";
+import { AlertCircle, FolderLock, HardDrive } from "lucide-react";
+import { useMemo } from "react";
+import { thumbUrl, type DeadlineEvent, type ItemCard } from "@/lib/brain";
+import { useCanvas } from "@/lib/canvas-store";
+import { Bird } from "./bird";
+import { daysUntil, useBrain, type Section, type Stats } from "./use-brain";
+
+const open = (id: string) => useCanvas.getState().show({ type: "viewer", id });
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function shortDate(iso: string) {
+  const [, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return `${d} ${MONTHS[m - 1] ?? ""}`;
+}
+
+function Offline({ what }: { what: string }) {
+  return (
+    <div className="dk-offline">
+      <HardDrive size={16} strokeWidth={1.6} />
+      <div>
+        <div className="dk-offline-t">Brain offline</div>
+        <div className="dk-dim">{what} will show here once the brain runs. Start <code>./scripts/up.sh</code> on the demo Mac.</div>
+      </div>
+    </div>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <div className="dk-empty">{children}</div>;
+}
+
+function TrustStrip({ stats }: { stats: Section<Stats | null> }) {
+  const s = stats.data;
+  const up = stats.state === "ok";
+  const models = [
+    { name: "Chat", ok: up && !!s?.models.chat },
+    { name: "Reader", ok: up && !!s?.models.extract },
+    { name: "Embeddings", ok: up && !!s?.embed_ok },
+  ];
+  return (
+    <div className="dk-trust">
+      <span className="dk-trust-main"><FolderLock size={14} strokeWidth={1.8} /> On this Mac. Nothing leaves it.</span>
+      <span className="dk-sep" />
+      <span className="dk-mono dk-dim" title="Where your files live">data/brain</span>
+      <span className="dk-sep" />
+      <span className="dk-models">
+        {models.map((m) => (
+          <span key={m.name} className="dk-model" title={m.ok ? "running locally" : "not reachable"}>
+            <i className={m.ok ? "dk-dot dk-on" : "dk-dot"} />{m.name}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+function Tiles({ stats, review }: { stats: Section<Stats | null>; review: ItemCard[] }) {
+  const s = stats.data;
+  const st = s?.by_status ?? {};
+  const processing = (st.processing ?? 0) + (st.reading ?? 0) + (st.card ?? 0);
+  const needs = st.needs_review ?? 0;
+  const cats = Object.entries(s?.by_category ?? {}).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(1, ...cats.map(([, n]) => n));
+  if (stats.state === "offline") return <section className="dk-card"><Offline what="Your filing statistics" /></section>;
+  return (
+    <section className="dk-tiles">
+      <div className="dk-card dk-filed">
+        <div className="dk-label">Files filed</div>
+        <div className="dk-big">{stats.state === "ok" ? s?.files ?? 0 : "–"}</div>
+        <div className="dk-bars">
+          {cats.length === 0 && stats.state === "ok" ? <span className="dk-dim">Nothing filed yet.</span> : null}
+          {cats.slice(0, 6).map(([c, n]) => (
+            <div key={c} className="dk-bar-row">
+              <span className="dk-bar-name">{c}</span>
+              <span className="dk-bar-track"><span style={{ width: `${(n / max) * 100}%` }} /></span>
+              <span className="dk-mono dk-bar-n">{n}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="dk-side-tiles">
+        <div className="dk-card dk-mini">
+          <div className="dk-label">Processing</div>
+          <div className="dk-big dk-big-s">{processing}</div>
+          <div className="dk-dim">{processing ? "being read on this Mac" : "all caught up"}</div>
+        </div>
+        <div className={`dk-card dk-mini ${needs ? "dk-warn" : ""}`}>
+          <div className="dk-label">Needs review</div>
+          <div className="dk-big dk-big-s">{needs}</div>
+          {review.length ? (
+            <ul className="dk-review">
+              {review.slice(0, 3).map((r) => (
+                <li key={r.id}><button type="button" onClick={() => open(r.id)}><AlertCircle size={12} />{r.title || r.name || r.id}</button></li>
+              ))}
+            </ul>
+          ) : <div className="dk-dim">{needs ? "open them from Recently filed" : "nothing stuck"}</div>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function DeadlineRow({ e, today }: { e: DeadlineEvent; today: Date }) {
+  const days = daysUntil(e.date, today);
+  const hot = days <= 3 || ["high", "urgent"].includes((e.urgency ?? "").toLowerCase());
+  return (
+    <li>
+      <button type="button" className="dk-dl" onClick={() => open(e.id)}>
+        <span className="dk-mono dk-dl-date">{shortDate(e.date)}</span>
+        <span className="dk-dl-main">
+          <span className="dk-dl-label">{e.label}</span>
+          {e.who ? <span className="dk-dim">{e.who}</span> : null}
+        </span>
+        <span className={`dk-chip ${hot ? "dk-chip-hot" : ""}`}>{days <= 0 ? (days === 0 ? "today" : `${-days}d overdue`) : `${days}d`}</span>
+      </button>
+    </li>
+  );
+}
+
+function Deadlines({ section }: { section: Section<DeadlineEvent[]> }) {
+  const today = useMemo(() => new Date(), []);
+  const week = section.data.filter((e) => daysUntil(e.date, today) <= 7);
+  const later = section.data.filter((e) => daysUntil(e.date, today) > 7);
+  return (
+    <section className="dk-card dk-col">
+      <h2 className="dk-h">This week</h2>
+      {section.state === "offline" ? <Offline what="Deadlines" /> : null}
+      {section.state === "ok" && week.length === 0 ? <Empty>Nothing due in the next 7 days.</Empty> : null}
+      {week.length ? <ul className="dk-list">{week.map((e) => <DeadlineRow key={e.id + e.date + e.label} e={e} today={today} />)}</ul> : null}
+      {later.length ? (
+        <>
+          <h3 className="dk-h2">Later this month</h3>
+          <ul className="dk-list">{later.map((e) => <DeadlineRow key={e.id + e.date + e.label} e={e} today={today} />)}</ul>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function Recent({ section }: { section: Section<ItemCard[]> }) {
+  const items = section.data.slice(0, 12);
+  return (
+    <section className="dk-card dk-col">
+      <h2 className="dk-h">Recently filed</h2>
+      {section.state === "offline" ? <Offline what="Your files" /> : null}
+      {section.state === "ok" && items.length === 0 ? <Empty>The brain is empty. Drop a letter into the chat.</Empty> : null}
+      <ul className="dk-list">
+        {items.map((it) => (
+          <li key={it.id}>
+            <button type="button" className="dk-rec" onClick={() => open(it.id)}>
+              <span className="dk-thumb">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={thumbUrl(it.id)} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
+              </span>
+              <span className="dk-rec-main">
+                <span className="dk-rec-t">{it.title || it.name}</span>
+                <span className="dk-dim dk-rec-s">{it.category}{it.doc_date ? <> · <span className="dk-mono">{it.doc_date.slice(0, 10)}</span></> : null}</span>
+              </span>
+              {it.status === "needs_review" ? <span className="dk-chip dk-chip-hot">review</span> : it.status === "processing" || it.status === "reading" ? <span className="dk-chip">reading</span> : null}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function Overview() {
+  const { stats, recent, deadlines } = useBrain();
+  const review = recent.data.filter((i) => i.status === "needs_review");
+  return (
+    <div className="dk-overview">
+      <header className="dk-head">
+        <div className="dk-brand"><Bird size={30} /><span>Papierkram</span></div>
+        <TrustStrip stats={stats} />
+      </header>
+      <Tiles stats={stats} review={review} />
+      <div className="dk-grid">
+        <Deadlines section={deadlines} />
+        <Recent section={recent} />
+      </div>
+    </div>
+  );
+}
