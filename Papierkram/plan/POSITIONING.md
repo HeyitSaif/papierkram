@@ -153,6 +153,8 @@ Submission: 2-minute video plus 6-page PDF ([PITCH.md](PITCH.md) has the script)
 6. **Why us, why now:** small models became fast enough on a normal laptop this year.
 7. **Next:** a pilot with one practice and one law firm; Windows on AMD; audit log.
 
+**Future feature for slide 7: Papierkram watches your deadlines.** A scheduled job checks all files every morning and reports what is overdue, due this week, or looks wrong (duplicate bill, already paid, late fee), with advice from the local model. A first version runs today: `scripts/due_soon.py` (see [DEMO_PLUS.md](DEMO_PLUS.md)). Pitch line: "Papierkram doesn't wait to be asked." Household: bills and late fees. Law firm: every Frist and Vorfrist per matter. Practice: insurer requests, follow-ups, unanswered referrals.
+
 **Brainstorm prompts:** Which sentence would a doctor or lawyer repeat to a colleague? Which demo moment gets the "wow"? Do we show professional data, or only talk about it? What do we charge? Which competitor, if any, do we name?
 
 ## Gökhan's tasks for today
