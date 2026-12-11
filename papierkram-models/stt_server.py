@@ -136,12 +136,14 @@ def stream_start(lang: str) -> dict:
     _expire()
     events: list[dict] = []
     ids: dict[int, int] = {}
+    finals: set[int] = set()  # lines already sent as final: the end of the stream sends only the rest
 
     def on_event(ev) -> None:
         d = _line(ev.line, ids)
         if not d["text"]:
             return
         if isinstance(ev, LineCompleted):
+            finals.add(d["line"])
             events.append({"type": "final", **d})
         elif isinstance(ev, LineTextChanged):
             events.append({"type": "partial", "line": d["line"], "text": d["text"]})
@@ -153,7 +155,7 @@ def stream_start(lang: str) -> dict:
     sid = secrets.token_hex(8)
     with STREAMS_LOCK:
         STREAMS[sid] = {"stream": st, "lang": lang, "events": events, "lock": threading.Lock(), "t": time.time(),
-                        "samples": 0, "ids": ids}
+                        "samples": 0, "ids": ids, "finals": finals}
     return {"sid": sid, "lang": lang, "sample_rate": 16000}
 
 
@@ -198,8 +200,7 @@ def stream_end(sid: str) -> dict:
         events = _take(s)
     _close(s)
     lines = [_line(ln, s["ids"]) for ln in tr.lines if (ln.text or "").strip()]
-    done = {e["line"] for e in events if e["type"] == "final"}
-    events += [{"type": "final", **ln} for ln in lines if ln["line"] not in done]  # at the end every line is final
+    events += [{"type": "final", **ln} for ln in lines if ln["line"] not in s["finals"]]  # at the end every line is final
     return {"events": events, "lines": lines, "text": " ".join(ln["text"] for ln in lines),
             "audio_s": round(s["samples"] / 16000, 2), "lang": s["lang"]}
 
