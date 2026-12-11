@@ -120,7 +120,7 @@ function screenNote(s: Screen): string {
 
 // Voice mode (plan/VOICE.md): the answer is read aloud by the browser, so it must sound like speech.
 const VOICE_RULES = (ctx: Ctx) => `
-VOICE MODE: your answer is spoken aloud in ${ctx.lang}. Answer in at most 2 short sentences, the way a person talks:
+VOICE MODE: your answer is spoken aloud. Answer in at most 2 short sentences, the way a person talks:
 no lists, tables, bold, headings, links or ids; say the file's title in words; dates as words ("15. Januar 2027" / "January 15, 2027"),
 amounts with the currency spoken ("168 Euro"). Still use the tools first, and never invent anything.`;
 
@@ -348,7 +348,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const monthEnd = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10); };
 
 const SYSTEM = (ctx: Ctx) => `You are Papierkram, a private assistant that knows the user's own files: letters, bills, menus, voice memos, meeting notes, photos. Everything runs offline on this laptop. Today is ${today()}.
-The user writes in ${ctx.lang}: answer in ${ctx.lang}, even when the files are in another language.
+Answer in the language of the user's last message (the note at its end says which), even when the files are in another language.
 
 How to work:
 1. FIND with search_files, using the user's key words (names, numbers, places, things). Pass kind or category only when the user names a type of file ("my menus", "the voice memo"); never guess a category.
@@ -360,7 +360,7 @@ How to work:
    - if the files do not say it, say so; never invent.
 4. SHOW: get_deadlines for "what's due"; render_canvas only to compare or for an overview, with ids from earlier results.
 ${ctx.voice ? "Length: VOICE MODE, at most 2 short spoken sentences in plain text, even for overviews and lists." : "Length: 1-2 sentences when the user only wants files shown; up to 6 sentences or 5 bullets when they want to understand."}
-${ctx.open ? `The file open on the right is ${ctx.open.id}${ctx.open.title ? ` "${ctx.open.title}"` : ""}. "This file", "this letter", "dieser Brief", "hier" mean that file: use read_files with its id.\n` : ""}
+"This file", "this letter", "dieser Brief", "hier" mean the file open on the right (the note says which): use read_files with its id.
 Examples:
 - "bring me my food menus" -> search_files {"query":"food menus","category":"food"}, then one sentence.
 - "Was hat Frau Schneider am Telefon gesagt?" -> search_files {"query":"Frau Schneider Telefon"}, then answer from the match.
@@ -399,7 +399,11 @@ export async function POST(req: Request) {
   if (typeof sid === "string" && /^s_[a-z0-9]{8}$/.test(sid)) {
     ctx.screen = await brain<Screen>(`/screen/${sid}`).catch(() => null); // expired (10 min) or unknown: answer without it
   }
-  const note = (ctx.voice ? VOICE_NOTE : "") + (ctx.screen ? screenNote(ctx.screen) : "");
+  // per-turn facts go in the note on the last user message, not in the system prompt: a stable prompt prefix lets
+  // llama-server reuse its cache when the user switches language or opens another file (13.3 s -> see demo_check)
+  const note = `\n\n(Answer in ${ctx.lang}, even when the files are in another language.` +
+    (ctx.open ? ` The file open on the right is ${ctx.open.id}${ctx.open.title ? ` "${ctx.open.title}"` : ""}.` : "") + ")" +
+    (ctx.voice ? VOICE_NOTE : "") + (ctx.screen ? screenNote(ctx.screen) : "");
   const tools = makeTools(ctx);
   const result = streamText({
     model,
