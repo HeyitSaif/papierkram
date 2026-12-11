@@ -1,5 +1,7 @@
 # Pitch: the 2-minute submission
 
+> **Current video script (Tom, expat story): [PITCH_VIDEO.md](PITCH_VIDEO.md).** The script in §1 below is the older household version; the recording steps in §4 still apply.
+
 **Update when:** the rules, a demo answer, a model, or a number on the slides changes.
 **Last verified:** 2026-12-11 12:30. Every demo answer below was run as one conversation with `python3 scripts/demo_check.py`.
 
