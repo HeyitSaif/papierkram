@@ -17,6 +17,7 @@ let leaveT = 0;
 let closeT = 0;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^[ \t]*[*-][ \t]+/gm, "• ").replace(/\n{3,}/g, "\n\n").trim();
 const h = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const fmtDate = (d) => { if (!d) return ""; const x = new Date(d); return isNaN(x) ? d : x.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); };
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -76,7 +77,8 @@ function footer(html) {
   foot.querySelectorAll("[data-go]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); pk.openWeb(a.dataset.go || ""); close(); }));
 }
 
-const trust = () => `<span><span class="dot ${S.online || S.mock ? "ok" : ""}"></span>${S.mock ? "demo data" : S.online ? "on this Mac" : "brain offline"}</span>`;
+const where = () => (S.shared ? "on the shared test brain" : "on this Mac");
+const trust = () => `<span title="${S.shared ? esc(S.host || "") : ""}"><span class="dot ${S.online || S.mock ? "ok" : ""}"></span>${S.mock ? "demo data" : !S.online ? "brain offline" : S.shared ? "shared test brain" : "on this Mac"}</span>`;
 
 /* ---------------- drag + click on the bird ---------------- */
 let drag = null;
@@ -132,7 +134,7 @@ $("#look").addEventListener("click", async () => {
   if (S.screen) { S.screen = null; btn.classList.remove("on"); body.querySelector(".screenctx")?.remove(); return; }
   btn.classList.add("on");
   mood("reading");
-  const line = h(`<div class="screenctx"><span class="spin"></span><span>looking at your screen, on this Mac…</span></div>`);
+  const line = h(`<div class="screenctx"><span class="spin"></span><span>${S.shared ? "sending a screenshot to the shared test brain…" : "looking at your screen, on this Mac…"}</span></div>`);
   body.prepend(line);
   try {
     const r = await pk.lookScreen();
@@ -221,7 +223,7 @@ async function ask(text) {
   mood("thinking");
   body.innerHTML = "";
   chatEls = {
-    tool: h(`<div class="toolline"><span class="spin"></span><span>thinking on this Mac…</span></div>`),
+    tool: h(`<div class="toolline"><span class="spin"></span><span>thinking ${where()}…</span></div>`),
     answer: h(`<div class="answer thinking"><span class="caret"></span></div>`),
     rows: h(`<div class="rows"></div>`),
   };
@@ -241,7 +243,7 @@ async function ask(text) {
 const TOOL_WORDS = { search_files: "searched your files", read_files: "read the files", open_file: "opened the file", get_deadlines: "checked deadlines", browse_folder: "opened the folder", render_canvas: "drew an overview" };
 pk.on("chat:tool", (t) => {
   if (!chatEls) return;
-  const words = TOOL_WORDS[t.name] || t.name;
+  const words = TOOL_WORDS[t.name] || (t.name ? t.name.replace(/_/g, " ") : "looked in your files");
   chatEls.tool.innerHTML = t.state === "running" ? `<span class="spin"></span><span>${esc(words.replace(/^(\w+)ed/, "$1ing").replace("searching", "searching").replace("readd", "read"))}…</span>` : `<span>✓ ${esc(words)}${t.cards && t.cards.length ? ` · ${t.cards.length}` : ""}</span>`;
   if (t.cards && t.cards.length) {
     chatEls.rows.innerHTML = "";
@@ -254,11 +256,11 @@ pk.on("chat:tool", (t) => {
 pk.on("chat:delta", ({ text }) => {
   if (!chatEls) return;
   chatEls.answer.className = "answer";
-  chatEls.answer.innerHTML = `${esc(text)}<span class="caret"></span>`;
+  chatEls.answer.innerHTML = `${md(text)}<span class="caret"></span>`;
 });
 pk.on("chat:done", ({ text }) => {
   if (!chatEls) return;
-  if (text) chatEls.answer.textContent = text;
+  if (text) chatEls.answer.innerHTML = md(text);
   else if (chatEls.rows.children.length) chatEls.answer.remove();
   mood("happy", 800);
 });
@@ -306,7 +308,7 @@ function ingestRow(it) {
   const failed = it.status === "needs_review";
   const line = failed ? "Couldn't read it fully. It's in the inbox for review."
     : done ? `Filed to ${it.path ? it.path.replace(/^data\/brain\//, "").split("/").slice(0, 2).join(" / ") : it.category || "brain"}`
-    : it.status === "card" ? "Answering the 20 questions…" : it.status === "reading" ? "Reading it on this Mac…" : "Received";
+    : it.status === "card" ? "Answering the 20 questions…" : it.status === "reading" ? `Reading it ${where()}…` : "Received";
   return `<div class="ing ${done && !failed ? "done" : ""}">
     <div class="thumb">${esc((it.name || "").split(".").pop().slice(0, 4))}</div>
     <div class="txt" style="flex:1;min-width:0"><div class="title">${esc(it.title || it.name)}</div><div class="meta">${esc(line)}</div><div class="bar"><i></i></div></div>
@@ -477,7 +479,7 @@ async function scanForm() {
   S.busy = true;
   mood("reading");
   body.innerHTML = "";
-  body.append(h(`<div class="toolline"><span class="spin"></span><span>reading the form on your screen, on this Mac…</span></div>`));
+  body.append(h(`<div class="toolline"><span class="spin"></span><span>${S.shared ? "sending a screenshot of the form to the shared test brain…" : "reading the form on your screen, on this Mac…"}</span></div>`));
   footer(`${trust()}<span class="grow"></span><span class="muted">nothing is sent anywhere</span>`);
   let r;
   try { r = await pk.fillScan(); } catch (e) {

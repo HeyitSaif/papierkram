@@ -23,6 +23,7 @@ async function stream(webUrl, history, send, screen) {
   const dec = new TextDecoder();
   let buf = "";
   let text = "";
+  const names = {};
   for (;;) {
     const { value, done } = await reader.read();
     if (done) break;
@@ -40,9 +41,10 @@ async function stream(webUrl, history, send, screen) {
         text += ev.delta ?? ev.textDelta ?? "";
         send("chat:delta", { text });
       } else if (ev.type === "tool-input-available" || ev.type === "tool-input-start") {
-        send("chat:tool", { name: ev.toolName, state: "running" });
+        if (ev.toolName) names[ev.toolCallId] = ev.toolName;
+        send("chat:tool", { name: names[ev.toolCallId] || ev.toolName, state: "running" });
       } else if (ev.type === "tool-output-available") {
-        send("chat:tool", { name: ev.toolName, state: "done", cards: cardsFrom(ev.output).slice(0, 6) });
+        send("chat:tool", { name: names[ev.toolCallId] || ev.toolName || "", state: "done", cards: cardsFrom(ev.output).slice(0, 6) });
       } else if (ev.type === "error") {
         send("chat:error", ev.errorText || "chat error");
       }

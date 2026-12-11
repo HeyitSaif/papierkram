@@ -1,6 +1,8 @@
 # Papierkram overlay: the floating paper bird
 
-A small always-on-top bird you drag anywhere. Away from an edge it is glass; drop it on a screen edge and it becomes an ink tab. Owner: Matteo (frontend + form filling). Talks only to `127.0.0.1`.
+A small always-on-top bird you drag anywhere. Away from an edge it is glass; drop it on a screen edge and it becomes an ink tab. Owner: Matteo (frontend + form filling). Talks to `127.0.0.1` by default.
+
+**Teammates: start with [TRY.md](TRY.md)** (`npm run try`: the bird + dashboard against Saif's shared test brain). `npm run shared` starts only the bird against it; `--api=<url>` points it anywhere. Over a non-local URL the bird says "shared test brain" instead of "on this Mac", and media load through a `brain://` protocol in the main process (sends `ngrok-skip-browser-warning`).
 
 | Do | How |
 |---|---|
