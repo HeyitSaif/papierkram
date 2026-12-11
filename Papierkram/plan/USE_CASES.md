@@ -363,20 +363,22 @@ The due list also labelled the hearing "**Mental hearing**", a mistranslation of
 
 **Gaps found (for the backend: local_ae0d7104):**
 
+Status updated 11 Dec after the test: G5 (web chat) and G12 fixed; G4 and G9 by design; G13 narrowed. The others are open.
+
 | # | Gap | Story | Suggestion |
 |---|---|---|---|
 | G1 | `/ask` doesn't read the cards: "how many payslips does the Ausländerbehörde want?" → "can't find", while the card says 1 of 3 | 1 | add the item's cards to the `/ask` context (chat already does) |
 | G2 | Linked facts aren't used: church tax → "can't find", though payslip ↔ registration ↔ tip are linked | 1 | pull the `related[]` passages into the `/ask` context |
 | G3 | "Did I get it twice?" → "No": the duplicate is caught on upload but not remembered | 2 | store the duplicate as a fact/event on the original |
-| G4 | "Is anything overdue?" → "No": the Stadtwerke reminder's original date (20.11) isn't a deadline | 2 | rules pass: Mahnung → add the original due date as overdue/settled |
-| G5 | Recording facts are missed: "What did Mr Schneider say about paying?" → "can't find" | 4 | search the audio chunks for the person's name |
+| G4 | "Is anything overdue?" → "No": the Stadtwerke reminder's original date (20.11) isn't a deadline | 2 | **by design:** the reminder's new date 16.12 replaces 20.11, so "nothing overdue" is the intended answer |
+| G5 | Recording facts are missed: "What did Mr Schneider say about paying?" → "can't find" | 4 | ✅ **web chat fixed in 81a2a65**: 6/6 on the lawyer brain (`notes/demo-flows-2026-12-11/lawyer.md`). Still open for `POST /ask`: the prompt change is only in the chat route |
 | G6 | Not stable: "due by Monday" right on run 1, wrong on run 2; the lease deadline is a past date | 4 | "by Monday" is already a rules fact, so let the answer use it; cancel-by date from code (notice period + quarter end) |
 | G7 | Timeline misses files (hospital stay, insurer) | 3 | timeline from `/items?sort=date_asc` per person, not top-3 search |
 | G8 | Due list noise: "Register 15.09" overdue (done long ago), two lines for the 16.12 plumber, "Travel date" listed as due, "Mental hearing" | 1, 2, 4 | drop past "register within 2 weeks"-type tasks once a later file shows it done; merge the same date + org; translate labels from German |
-| G9 | Demo IBANs in `demo-data-plus` fail mod-97, so NetzPlus and Lena Park cards are blocked on stage | 2 | regenerate with valid fictional IBANs (like `make_demo_expat.py`) |
+| G9 | Demo IBANs in `demo-data-plus` fail mod-97, so NetzPlus and Lena Park cards are blocked on stage | 2 | **kept on purpose** as a demo beat ("the IBAN fails its checksum: check it before paying"); the chat now says why a card is blocked |
 | G10 | Insurer card only lists the discharge letter, not the AU-Folgebescheinigung | 3 | enclosures from the letter's whole list |
 | G11 | No card for the lawyer (court reply, opposing demand) | 4 | 🔨 a "deadline / Frist" card skill |
-| G12 | The firm's own name links unrelated files ("same org Kanzlei Hartmann") | 4 | treat the brain owner's organisation like the owner's name |
-| G13 | Brains read before `6190987`/`68c0390`/`fc74108` keep the old filing, links and dictation | all | `./scripts/demo_brain.sh build all` before recording |
+| G12 | The firm's own name links unrelated files ("same org Kanzlei Hartmann") | 4 | ✅ **fixed in d1b9e39**: the brain's own office, and an owner named at the start of an address, no longer link files. Lawyer brain 11 → 6 links, all on the case; household 8 → 2 |
+| G13 | Brains read before `6190987`/`68c0390`/`fc74108` keep the old filing, links and dictation | all | links rebuild at every API start, so d1b9e39 needs no re-read. Only the **patient** brain must be re-read for the dictation fix (`./scripts/demo_brain.sh build patient`); the filing changes from `6190987` also need a re-read |
 
 Not tested in this run: the web app and the bird in a browser (only the API they call). The dashboard's "Prepared for you" cards (`7b14db3`) and the bird's form fill were built in parallel. The next step is a browser walk-through of each story with Haiku + ego-browser.
