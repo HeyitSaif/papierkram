@@ -14,6 +14,8 @@ const CAT_COLORS: Record<string, string> = {
 };
 const catColor = (c: string) => CAT_COLORS[c] ?? "#8E8E93";
 
+const SHARED = process.env.NEXT_PUBLIC_SHARED_BRAIN || null;
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function shortDate(iso: string) {
   const [, m, d] = iso.slice(0, 10).split("-").map(Number);
@@ -46,9 +48,9 @@ function TrustStrip({ stats }: { stats: Section<Stats | null> }) {
   ];
   return (
     <div className="dk-trust">
-      <span className="dk-trust-main"><FolderLock size={14} strokeWidth={1.8} /> On this Mac. Nothing leaves it.</span>
+      <span className="dk-trust-main"><FolderLock size={14} strokeWidth={1.8} /> {SHARED ? "Shared test brain. Demo files only." : "On this Mac. Nothing leaves it."}</span>
       <span className="dk-sep" />
-      <span className="dk-mono dk-dim" title="Where your files live">data/brain</span>
+      <span className="dk-mono dk-dim" title="Where your files live">{SHARED ?? "data/brain"}</span>
       <span className="dk-sep" />
       <span className="dk-models">
         {models.map((m) => (

@@ -8,6 +8,8 @@
     "postinstall-electron": "node node_modules/electron/install.js",
     "start": "electron .",
     "mock": "electron . --mock",
+    "shared": "electron . --api=https://heyitsaif.ngrok.io",
+    "try": "node scripts/try.mjs",
     "make-form": "node scripts/make_form.mjs"
   },
   "dependencies": {

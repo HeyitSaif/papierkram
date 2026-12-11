@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen, globalShortcut, shell, Menu } = require("electron");
+const { app, BrowserWindow, ipcMain, screen, globalShortcut, shell, Menu, protocol } = require("electron");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -8,7 +8,13 @@ const chat = require("./chat");
 const fill = require("./fill");
 
 const MOCK = process.argv.includes("--mock") || process.env.PAPIERKRAM_MOCK === "1";
-const API = process.env.PAPIERKRAM_API || "http://127.0.0.1:8765";
+const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || "").split("=").slice(1).join("=");
+const API = (arg("api") || process.env.PAPIERKRAM_API || "http://127.0.0.1:8765").replace(/\/$/, "");
+const SHARED = !/^http:\/\/127\.0\.0\.1[:/]/.test(API + "/");
+const rawFetch = globalThis.fetch;
+globalThis.fetch = (url, opts = {}) =>
+  String(url).startsWith(API) ? rawFetch(url, { ...opts, headers: { "ngrok-skip-browser-warning": "1", ...(opts.headers || {}) } }) : rawFetch(url, opts);
+protocol.registerSchemesAsPrivileged([{ scheme: "brain", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 const WEB = process.env.PAPIERKRAM_WEB || "http://127.0.0.1:3000";
 const CHAT = process.env.PAPIERKRAM_CHAT_URL || API;
 const INBOX = process.env.PAPIERKRAM_INBOX || path.join(os.homedir(), "Papierkram Inbox");
@@ -129,7 +135,7 @@ function createWindow() {
   win.loadFile(path.join(__dirname, "renderer", "index.html"));
   win.webContents.on("did-finish-load", () => {
     place();
-    send("hello", { mock: MOCK, inbox: INBOX, mac: IS_MAC, api: API });
+    send("hello", { mock: MOCK, inbox: INBOX, mac: IS_MAC, api: "brain://brain", shared: SHARED && !MOCK, host: new URL(API).host });
     win.showInactive();
   });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
@@ -322,6 +328,15 @@ ipcMain.handle("menu", () => {
 
 app.whenReady().then(() => {
   if (IS_MAC && app.dock) app.dock.hide();
+  protocol.handle("brain", async (req) => {
+    const u = new URL(req.url);
+    const range = req.headers.get("range");
+    try {
+      return await fetch(API + u.pathname + u.search, range ? { headers: { range } } : {});
+    } catch {
+      return new Response("", { status: 502 });
+    }
+  });
   loadState();
   createWindow();
   watchInbox();
