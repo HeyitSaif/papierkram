@@ -59,6 +59,14 @@ def _allowed(p: Path) -> Path:
     return rp
 
 
+PARTIAL = (".crdownload", ".part", ".partial", ".download", ".tmp")  # downloads and copies still being written
+
+
+def _inside_roots(p: Path) -> bool:
+    rp = p.resolve()
+    return any(rp == r or r in rp.parents for r in ROOTS)
+
+
 def _files(root: Path, recursive: bool) -> list[Path]:
     if root.is_file():
         return [root]
@@ -66,7 +74,12 @@ def _files(root: Path, recursive: bool) -> list[Path]:
     out = []
     for f in it:
         rel_parts = f.relative_to(root).parts
-        if any(part.startswith(".") for part in rel_parts) or not f.is_file() or f.name.endswith(".digest.md"):
+        if any(part.startswith((".", "~$")) for part in rel_parts) or not f.is_file() or f.name.endswith(".digest.md"):
+            continue
+        if f.name.lower().endswith(PARTIAL):
+            continue
+        if not _inside_roots(f):  # a symlink inside an allowed folder must not lead outside it (Fable review 4.3 #3)
+            log.warning("skipped %s: it links outside the allowed folders", f)
             continue
         out.append(f)
     return sorted(out)
