@@ -26,6 +26,9 @@ export function DashboardShell() {
   }));
   const runtime = useChatRuntime({ transport, adapters: { attachments: ingestAttachmentAdapter } });
   useEffect(() => {
+    if (/Electron/.test(navigator.userAgent)) document.documentElement.classList.add("dk-glass");
+  }, []);
+  useEffect(() => {
     setRuntime(runtime);
     startIngestEvents();
   }, [runtime]);

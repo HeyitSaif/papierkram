@@ -3,6 +3,8 @@
   --ink-2: #4A433C;
   --ink-3: #6B6258;
   --on-ink: #F7F4EE;
+  --dock-paper: #FBF9F4;
+  --dock-shadow: 0 0 0 .5px rgba(0, 0, 0, .15), 0 8px 24px -8px rgba(0, 0, 0, .3);
   --on-ink-2: #B8AE9F;
   --paper: #F7F4EE;
   --sheet: #FFFDF8;
@@ -78,10 +80,10 @@ input, textarea { font: inherit; color: inherit; user-select: text; }
 #app[data-dock=""][data-view="menu"][data-down="0"] #handle { flex-direction: column-reverse; padding: 6px 0 0; }
 #app[data-dock=""][data-view="menu"] .actions { opacity: 1; transform: none; pointer-events: auto; }
 
-/* ---------- ink tab (docked on an edge) ---------- */
-#app:not([data-dock=""]) #handle { width: 100%; height: 100%; background: var(--ink); color: var(--on-ink); box-shadow: 0 8px 24px -8px rgba(26, 23, 20, .5); }
+/* ---------- paper tab (docked on an edge) ---------- */
+#app:not([data-dock=""]) #handle { width: 100%; height: 100%; background: var(--dock-paper); color: var(--ink); box-shadow: var(--dock-shadow); }
 #app:not([data-dock=""]) .actions { opacity: 1; transform: none; pointer-events: auto; }
-#app:not([data-dock=""]) .actions button:hover { background: rgba(255, 255, 255, .1); }
+#app:not([data-dock=""]) .actions button:hover { background: rgba(26, 23, 20, .06); }
 #app[data-dock="top"] #handle, #app[data-dock="bottom"] #handle { flex-direction: row; padding: 0 6px 0 0; }
 #app[data-dock="top"] .actions, #app[data-dock="bottom"] .actions { flex-direction: row; }
 #app[data-dock="top"] #handle { border-radius: 0 0 18px 18px; }
@@ -90,7 +92,6 @@ input, textarea { font: inherit; color: inherit; user-select: text; }
 #app[data-dock="right"] #handle { border-radius: 18px 0 0 18px; padding-bottom: 6px; }
 #app:not([data-dock=""]) .lib { width: 48px; height: 48px; }
 #app:not([data-dock=""]) .lib .bird { width: 30px; height: 30px; filter: none; }
-#app:not([data-dock=""]) .lib .bird path[fill="#FFFDF8"] { fill: #FFFDF8; }
 
 /* ---------- card ---------- */
 #card { display: none; width: 100%; flex-direction: column; border-radius: 22px; overflow: hidden; align-self: flex-start; }
@@ -138,25 +139,11 @@ input, textarea { font: inherit; color: inherit; user-select: text; }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--stamp); display: inline-block; margin-right: 6px; vertical-align: 1px; }
 .dot.ok { background: var(--ok); }
 
-/* ink card (docked) */
-#app:not([data-dock=""]) #card { background: var(--ink); color: var(--on-ink); border-radius: 0 0 20px 20px; }
+/* paper card (docked), same paper as the tab */
+#app:not([data-dock=""]) #card { background: var(--dock-paper); color: var(--ink); border-radius: 0 0 20px 20px; box-shadow: var(--dock-shadow); }
 #app[data-dock="bottom"] #card { border-radius: 20px 20px 0 0; }
 #app[data-dock="left"] #card { border-radius: 0 20px 20px 0; }
 #app[data-dock="right"] #card { border-radius: 20px 0 0 20px; }
-#app:not([data-dock=""]) #cardhead input::placeholder, #app:not([data-dock=""]) #foot { color: var(--on-ink-2); }
-#app:not([data-dock=""]) .icon { color: var(--on-ink-2); }
-#app:not([data-dock=""]) .icon:hover { background: rgba(255, 255, 255, .1); }
-#app:not([data-dock=""]) .icon.send { background: var(--on-ink); color: var(--ink); }
-#app:not([data-dock=""]) #foot { border-color: rgba(255, 255, 255, .08); }
-#app:not([data-dock=""]) .row:hover { background: rgba(255, 255, 255, .06); }
-#app:not([data-dock=""]) .meta, #app:not([data-dock=""]) .muted { color: var(--on-ink-2); }
-#app:not([data-dock=""]) .chip { background: rgba(255, 255, 255, .1); color: var(--on-ink); }
-#app:not([data-dock=""]) .thumb { background: #2E2924; }
-#app:not([data-dock=""]) .field input { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); color: var(--on-ink); }
-#app:not([data-dock=""]) .answer { color: var(--on-ink); }
-#app:not([data-dock=""]) .btn.primary { background: var(--on-ink); color: var(--ink); }
-#app:not([data-dock=""]) .btn { border-color: rgba(255, 255, 255, .18); }
-#app:not([data-dock=""]) .section-label { color: var(--on-ink-2); }
 
 /* ---------- content ---------- */
 .section-label { font: 600 10px/16px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 6px 4px 6px; }
@@ -239,3 +226,7 @@ button.chip:active { transform: scale(.96); }
 #veil { position: absolute; inset: var(--pad); border-radius: 28px; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity .2s; }
 #veil span { display: none; }
 #app[data-mood="drop"] #handle { box-shadow: 0 0 0 3px rgba(237, 28, 36, .55), 0 8px 24px -6px rgba(26, 23, 20, .35) !important; }
+
+/* chosen variants: system font, centred bird */
+:root{--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable","Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.lib .bird{translate:0 2px}
