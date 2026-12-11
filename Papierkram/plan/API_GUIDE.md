@@ -117,7 +117,7 @@ Answers at once with `[{id, status, title, path, duplicate?}]`. The file is then
 For 1–5 ids: card, facts, text (or the best passages for `q`) and linked files. The chat tool `read_files` uses it.
 
 ### Also there
-`GET /browse?path=brain/bills` (folders + cards), `GET /recent?limit=24` (home), `GET /stats` (counts),
+`GET /health` (API up; `GET /voice/health` for speech), `GET /browse?path=brain/bills` (folders + cards), `GET /recent?limit=24` (home), `GET /stats` (counts),
 `GET /items/{id}/digest` (markdown digest), `POST /items/{id}/reingest`.
 
 ### Chat model directly: `POST /v1/chat/completions`
@@ -204,6 +204,13 @@ real cards appear in the same shape as the backend makes them.
 | `PATCH /drafts/{id}` | `{body?, slots?}` | the card; the user's edit is kept, a later rewrite never overwrites it |
 | `POST /drafts/{id}/approve` · `/dismiss` | | the card; approve also ticks the file's deadline on that date |
 | `GET /drafts/{id}/ics` | | one calendar event (reminder 3 days before) |
+| `GET /drafts/{id}/epc` | | payment cards with a valid IBAN: the GiroCode (EPC QR) text, version 002, `text/plain`; any QR library turns it into the banking-app code |
+| `GET /drafts/{id}/letter` | | letter cards: the German letter as a `.txt` download |
+| `GET /drafts/{id}/print` | | any card as a printable HTML page with a "Print / save as PDF" button |
+| `POST /drafts` | `{item_id, skill?}` | builds the card(s) for one file now; `422` when no skill applies |
+| `POST /drafts/rebuild?today=YYYY-MM-DD` | | relinks all files and rebuilds every card (as of `today`, default the real date) |
+| `GET /items/{id}/memory` | | case memory for one file: summary, facts, linked files with the reason, open deadlines, cards |
+| `GET /skills` · `POST /skills/reload` | | the skills found in `papierkram-api/skills/*/SKILL.md` (`builder: true` when code builds its cards); reload after editing a SKILL.md |
 | `POST /drafts/mock/emit` | | sends the three mock cards as live events, to test your listener |
 
 **Live updates:** `/events` sends cards as a **named** event. Existing upload progress stays on `es.onmessage`:
@@ -229,7 +236,7 @@ is written in one of the files. `?mock=1` still returns the three fixed cards. H
 
 | `skill` | Built when the file has | `slots` | `checks[].name` | `outputs` |
 |---|---|---|---|---|
-| `pay-invoice` | an amount due (rules), payment words ("überweisen", "Zahlungserinnerung", "amount due"…), an open deadline, no paid marker, no newer letter with the same reference number; and it is not a bank statement | `payee`, `iban` (in groups of 4, or `null`), `amount` (number), `currency: "EUR"`, `reference`, `due` | `iban_mod97` (or `iban_present: false` when the letter has none), `sum_matches` (only when two amounts in the letter add up to the amount due), `not_paid` (only when a linked bank statement dated on or after the bill exists), `due_in_future` | `copy`, `ics`, `qr` (only with a valid IBAN) |
+| `pay-invoice` | an amount due (rules), payment words ("überweisen", "Zahlungserinnerung", "amount due"…), an open deadline, no paid marker, no newer letter with the same reference number; and it is not a bank statement | `payee`, `iban` (in groups of 4, or `null`), `amount` (number), `currency: "EUR"`, `reference`, `due` | `iban_mod97` (or `iban_present: false` when the letter has none), `sum_matches` (only when two amounts in the letter add up to the amount due), `not_paid` (only when a linked bank statement dated on or after the bill exists), `due_in_future` | `copy`, `ics`, `epc` (only with a valid IBAN; `GET /drafts/{id}/epc`) |
 | `appointment-checklist` | "Termin: <date>, <time> Uhr" in the future, and a list under "Bitte bringen Sie… / folgende Unterlagen / please bring" | `date`, `time`, `place`, `organisation`, `fee` | `due_in_future`, `weekday_matches` (when the letter names the weekday) | `ics`, `pdf` |
 | `reply-letter` | **mock only**: the backend does not build it yet | | | |
 
@@ -285,7 +292,7 @@ The payment card for the Beitragsservice reminder, shortened:
              {"item_id": "f_6wac6", "title": "Rundfunkbeitrag: Anmeldung Ihrer Wohnung",
               "why": "same reference 492718305; same org Beitragsservice; same term Beitragsservice",
               "quote": "Beitragsnummer: 492 718 305"}],
- "outputs": ["copy", "ics", "qr"]}
+ "outputs": ["copy", "ics", "epc"]}
 ```
 The checklist card for the Blue Card invitation, shortened:
 ```json
