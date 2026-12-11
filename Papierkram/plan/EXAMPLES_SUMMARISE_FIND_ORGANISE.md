@@ -243,3 +243,216 @@ curl -s $API/describe -F file=@demo-data-plus/2026-12-06_rechnung_heizung_meyer.
 **User:**
 - **Bird:** click it (or ⌥Space) and type. The eye button sends the screen; the answers stream from `:3000/api/chat` with `client: "bubble"`, and ⤢ opens `/dashboard?q=…`.
 - **Web app:** type in the chat. `single` opens the file in the canvas (audio starts at the hit second); `many` shows a grid.
+
+---
+
+## 3. Proactively find and organise
+
+### 3a. Drop a folder, or watch one: what gets filed where ✅
+
+**User:**
+- web app: drop files on the drop zone;
+- bird: drop files on it, or put them in `~/Papierkram Inbox`;
+- laptop only: point at a folder.
+
+The original is never moved; the brain keeps a copy.
+
+```bash
+curl -s $API/ingest/path -H 'content-type: application/json' -d "{\"paths\":[\"$R/demo-data-expat\"],\"recursive\":true}"
+# -> {"accepted": [16 × {path, id, status}], "skipped": [], "missing": []}   (0.1 s; reading continues in the background, /events streams it)
+curl -s $API/watch -H 'content-type: application/json' -d "{\"path\":\"$R/demo-data\",\"recursive\":true,\"existing\":true}"
+# -> {"watch": {"id": "w_ea11f2", "ingested": 0, …}, "poll_s": 3.0}; 12 s later "ingested": 10
+```
+
+**What happens to each file:**
+- it gets a title in plain words;
+- it is renamed `YYYY-MM-DD_<title>.<ext>` and moved to `brain/<category>/<YYYY-MM>/`;
+- a digest `.md` with the 20 facts sits next to it.
+
+Real results from the expat brain:
+
+| Dropped as | Filed as |
+|---|---|
+| `2026-11-10_rundfunkbeitrag_zahlungserinnerung.pdf` | `letters/2026-11/2026-11-10_rundfunkbeitrag-payment-reminder.pdf` |
+| `2026-12-02_krankenkasse_anforderung_einkommen_foto.jpg` | `health/2026-12/2026-12-02_krankenkasse-spree-request-for-income-proof.jpg` |
+| `2026-09-22_brief_steuer_id_foto.jpg` | `tax/2026-09/2026-09-22_tax-id-notification-letter.jpg` |
+| `2026-12-07_rechnung_umzug.pdf` | `receipts/2026-12/2026-12-07_invoice-for-moving-services.pdf` |
+| `2026-10-28_voice_memo_call_with_landlord.m4a` | `home/2026-10/2026-10-28_voice-memo-call-with-the-landlord-about-heating.m4a` |
+| `menu_baan_siam_thai.jpg` (demo brain, via `/watch`) | `food/2026-12/2026-12-11_baan-siam-thai-kitchen-menu.jpg` |
+
+**Digest** (`GET /items/{id}/digest`) for the payslip, trimmed:
+
+```
+# Entgeltabrechnung November 2026
+This document is a pay slip for Priya Nair, showing her gross salary of 6,000 EUR and net take-home pay of 3,346.48 EUR …
+| Sender | Nordlicht Software GmbH |
+| Money  | 3346.48 EUR (Auszahlungsbetrag 3.346,48 EUR) |
+| Items  | Bruttogehalt 6000.0; Lohnsteuer -1271.58; Kirchensteuer -114.44; … Auszahlungsbetrag 3346.48 |
+| Reference ids | 1047, 81 234 567 890, 65 140393, IBAN …4471 |
+```
+
+⚠️ **Categories are right for about two thirds of the files.** Wrong today (gap 5):
+- the commercial lease went to `home`;
+- the IT contract and the car insurance went to `work`;
+- the unpaid Meyer invoice went to `receipts`;
+- the expert report went to `other`;
+- the bank statement went to `work`.
+
+⚠️ **The digest masks the IBAN but not the Steuer-ID** (gap 4).
+
+### 3b. Duplicates ✅
+
+`scan_rechnung_netzplus_kopie.pdf` is a byte-identical copy of the NetzPlus bill. Dropping it files nothing new:
+
+```json
+{"accepted":[{"path":"brain/bills/2026-12/2026-12-03_invoice-for-internet-service.pdf","id":"f_23gu6","status":"ready",
+  "title":"Invoice for Internet Service","duplicate":true}]}
+```
+
+The plus folder has 22 files and its brain holds 21.
+
+**Not yet:** catching the same letter scanned twice (different bytes).
+
+### 3c. Links between files, with the reason and the proof line ⚠️
+
+After each file is read, `memory.py` links it to others:
+- by the same reference number, fact, organisation, person or rare term;
+- no model involved; the work takes milliseconds.
+
+Real links, read from the `links` table:
+
+| From | To | Why | Proof line |
+|---|---|---|---|
+| Rundfunkbeitrag Payment Reminder | Anmeldung Ihrer Wohnung (11.2) | same reference 492718305; same org Beitragsservice | `Beitragsnummer: 492 718 305` |
+| Rundfunkbeitrag Payment Reminder | Spreebank statement November (3.2) | same org Beitragsservice | `Hinweis: Keine Lastschrift des Beitragsservice im November.` |
+| Landgericht Verfügung | Team meeting Kanzlei Hartmann (9.95) | same reference 12 O 345/26; same org; same persons | `## Schneider ./. Baufix (12 O 345/26)` |
+| Landgericht Verfügung | Expert report (7.47) | same reference 12 O 345/26 (OCR "120. 345/26", folded); same person Schneider | `Gerichtliches Aktenzeichen: 120. 345/26` |
+| Landgericht Verfügung | Client recording (5.59) | same org Baufix ("Bufix" in speech, one typo allowed); same person Schneider | `Bufix wants 8,400 euros by the 15th of December.` |
+
+**Claim:** "the reminder knows about the bank statement" is true, and that link is what makes the "not paid" check on the payment card (§3f) work.
+
+**Not yet:** `GET /items/{id}` returns `related[]` with **`why: []` and no `passage`** (gap 2). The UI can't show the reason until that is fixed.
+
+### 3d. Deadlines checked against the text (rules pass) ✅
+
+The model proposes dates; `rules.py` recomputes the ones the text defines and keeps `source: "rule"` + `basis`:
+
+| File | Model said | Rule made it | Basis (from the item's `verticals.deadlines`) |
+|---|---|---|---|
+| Landgericht Verfügung (photo) | 17.12.2026 | **23.12.2026** | "binnen einer Frist von zwei Wochen from Zugestellt am 09.12.2026" |
+| Client recording, Schneider | 01.12.2026 | **14.12.2026** | "by Monday" counted from Thu 10.12.2026 |
+
+```bash
+curl -s $API/items/$(id landgericht) | jq '.verticals.deadlines'
+```
+
+### 3e. What's due: `/due-soon` ✅
+
+```bash
+curl -s "$API/due-soon?today=2026-12-11&days=14" | jq '.counts, [.groups[][] | {date, label, money, file: .item.title}]'
+```
+
+**Expat brain:** 5 in the next 7 days. They match the right answer in `DEMO_EXPAT.md`:
+- 15.12 pay 63,08 € (Rundfunkbeitrag reminder);
+- 15.12 hand over the keys;
+- 16.12 plumber, from the letter and the voice memo;
+- 18.12 income proof + photo to the Krankenkasse.
+
+**Plus brain:** 1 overdue, 6 in the next 7 days, 6 later:
+- **Overdue:** GP follow-up 27.11 (discharge letter).
+- **Next 7 days:**
+  - NetzPlus 44,99 € 14.12;
+  - photos of damage 14.12;
+  - Baufix 8.400 € 15.12;
+  - Stadtwerke 133,40 € 16.12;
+  - Mängelliste 18.12;
+  - *train ticket 18.12* (noise: a travel date with its price, gap 8).
+- **Later:**
+  - Meyer 386,75 € 20.12;
+  - Krankenkasse papers 22.12;
+  - Lena Park 1.250 € 23.12;
+  - court reply 23.12;
+  - birthday call 19.12.
+
+### 3f. Cards with the work done: `/drafts` ⚠️
+
+```bash
+curl -s -X POST "$API/drafts/rebuild?today=2026-12-11" | jq '.drafts[] | {title, status, checks}'
+```
+
+Expat brain: three cards.
+
+| Card | Status | What's in it |
+|---|---|---|
+| **Pay 63,08 € to Beitragsservice**, due 15.12 | ready | Slots: payee, IBAN `DE72 0909 0027 0049 2718 30`, amount, reference `492718305`. Checks: IBAN mod-97 ✓, "8,00 + 55,08 = 63,08" ✓, "No payment to Beitragsservice in your statement *Spreebank Account Statement November 2026*" ✓, due in future ✓. Sources: reminder, registration, statement |
+| **Appointment 12.01.2027: 4 of 7 documents ready** | ready | 09:30, Raum 214, Landesamt für Einwanderung, 100 € fee. Checklist: passport **bring**; biometric photo **missing** ("Krankenkasse Spree … asks for one too by 18.12."); contract, Wohnungsgeberbestätigung, Anmeldung, insurance **have** (each with its file); payslips **partial** "1 of 3 in your brain" |
+| **Pay 55,08 € to Beitragsservice**, due 15.10 | ready ❌ | From the registration letter: no IBAN ✗, "overdue since 15.10.2026" ✗. Still `ready`, next to the 63,08 € card that replaces it: risk of paying twice (gap 3) |
+
+**User:**
+- the web app's card panel and the bird show `GET /drafts?status=open`, and new cards arrive live as `event: draft` on `/events`;
+- Approve / Edit / Dismiss call REST;
+- **nothing is paid or sent by itself.**
+
+---
+
+## 4. What's honest to claim
+
+**Claim:**
+- **Everything runs on the laptop:** 4 models, 3.4 GB in total; no cloud call.
+- **Find by meaning, number, audio or images:** answers in **9–15 ms**. Audio results jump to the second; scans to the page.
+- **Explain any file** in the user's language in 2–5 s once it's filed.
+- **A case across files** (letter + scan + recording) in ~8 s.
+- **Deadlines the text defines are recomputed by code,** not guessed: 23.12 and "by Monday" → 14.12.
+- **"Not paid yet"** comes from the bank statement linked by organisation.
+- **A Blue Card checklist** with what's there and what's missing.
+- **Duplicate files are caught on upload.**
+
+**Still being built:**
+- link reasons in the UI (gap 2);
+- stale payment cards (gap 3);
+- category accuracy (gap 5);
+- the O/0 OCR slip in case numbers (gap 7);
+- German dictations heard as English (gap 1b).
+
+---
+
+## Gaps found while testing
+
+Reported to the backend session with repros. Ranked by demo risk.
+
+1. **`/ask` treats any question containing "deadline(s)"/"due" as a due-list question.**
+   - **Repro:** `POST /ask {"question":"Everything about Baufix: summarise the case across all files, with dates and deadlines."}` on the plus brain.
+   - **Result:** "I can't find any files or information about Baufix". The sources were the due list: discharge letter, internet invoice, train ticket…
+   - **Without "with dates and deadlines":** correct (§1d).
+
+   **1b. A German voice dictation comes out as English nonsense, with a borrowed title.**
+   - **File:** `2026-12-10_diktat_hausarzt_mustermann.m4a` got `stt_lang: en`.
+   - **Transcript:** "Let me introduce you to the best food trucks…".
+   - **Title:** "Voice memo: call with the Finanzamt", the example text of the title prompt in `extract.py`; category `other`.
+   - **Two fixes:**
+     - language detection on short German audio;
+     - the title prompt must not offer a literal example the model can copy when the text is garbage.
+2. **`GET /items/{id}` drops the link reason.**
+   - `related[]` comes back with `why: []` and no `passage`.
+   - The links table has both: `why = "same reference 492718305; same org Beitragsservice"`, `passage = "Beitragsnummer: 492 718 305"`.
+   - **Cause:** `api.py` builds the related cards with `search.card()`, which doesn't carry `memory.linked()`'s fields.
+3. **A stale payment card stays `ready`.**
+   - "Pay 55,08 € to Beitragsservice" (from the registration letter, due 15.10) fails 2 checks: no IBAN, overdue.
+   - It is superseded by the 63,08 € reminder (same Beitragsnummer), yet shows as ready.
+   - **Should be:** `stale` or hidden.
+4. **The digest shows the Steuer-ID in full** ("Reference ids: 1047, 81 234 567 890, …").
+   - The IBAN is masked (…4471); `DEMO_EXPAT.md` promises masking of the Steuer-ID and the Versichertennummer too.
+5. **Categories.**
+   - Commercial lease → home; IT contract → work; car insurance bill → work; unpaid Meyer invoice → receipts; expert report → other; bank statement → work; Rundfunkbeitrag registration → tax.
+   - **Fix:** a rule pass (contract words → contracts, "Rechnung … zahlbar bis" → bills) would fix most of them.
+6. **"the letter about my flat key" ranks the right letter 4th.**
+   - The letter says "Schlüssel"; the German word finds it first.
+   - The English "key" → "Schlüssel" bridge is weak in the vectors.
+7. **OCR "12 O 345/26" → "120. 345/26"** on the scanned expert report.
+   - Links fold it, but search for the case number misses the report, and its summary reports the wrong number.
+   - Tesseract has English data only (`langs: eng`).
+8. **`/due-soon` lists a train ticket's travel date with its price** as if it were due (`Travel date | 49,90 EUR`).
+
+Smaller:
+- bubble answers run longer than 3 sentences (§1e);
+- "Mental hearing" for *mündliche Verhandlung* in the court order's deadline text.
