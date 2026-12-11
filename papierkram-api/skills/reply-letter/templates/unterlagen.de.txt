@@ -1,0 +1,26 @@
+{from}
+{from_address}
+
+{to}
+{to_address}
+
+{city}, {today}
+
+{reference_label}: {reference}
+{subject} – Ihr Schreiben vom {their_date}
+
+Sehr geehrte Damen und Herren,
+
+wie in Ihrem Schreiben vom {their_date} erbeten, sende ich Ihnen anbei die angeforderten Unterlagen:
+
+{enclosure_list}
+
+Bitte ordnen Sie die Unterlagen der oben genannten Nummer zu.
+
+Mit freundlichen Grüßen
+
+
+{from}
+
+Anlagen:
+{enclosure_list}

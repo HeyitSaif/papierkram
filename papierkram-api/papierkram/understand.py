@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from . import embed, memory, search, store
+from . import drafts, embed, memory, search, store
 
 FACT_KEYS = ["doc_type", "sender", "doc_date", "deadlines", "money", "reference_ids", "actions", "decisions",
              "people", "orgs", "places", "items", "urgency"]
@@ -99,5 +99,7 @@ def context(ids: list[str], question: str) -> dict:
         files.append({"id": item_id, "card": card, "title": r.get("title"), "kind": r.get("kind"),
                       "category": r.get("category"), "doc_date": r.get("doc_date"), "summary": r.get("summary"),
                       "facts": facts, "text": text if whole else "\n[…]\n".join(_passages(text, question)),
-                      "text_is_whole": whole, "related": _related(item_id)})
+                      "text_is_whole": whole, "related": _related(item_id),
+                      "cards": [{k: c.get(k) for k in ("draft_id", "skill", "status", "title", "why", "due")}
+                                for c in drafts.for_item(item_id) if c["status"] in drafts.OPEN]})
     return {"question": question, "files": files, "missing": missing}

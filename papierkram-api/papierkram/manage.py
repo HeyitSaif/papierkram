@@ -248,8 +248,9 @@ def _open_deadlines(today: dt.date, days: int, overdue_days: int) -> list[dict]:
         if v.get("paid"):
             continue
         rule_amt = next((m for m in v.get("money", []) if m.get("source") == "rule"), None)
-        money = (f"{rule_amt['amount']:.2f} EUR".replace(".", ",") if rule_amt else
-                 ", ".join(f"{m.get('amount')} {m.get('currency', '')}".strip() for m in v.get("money", [])[:2]))
+        money = None  # an amount only on a payment date, never the file's first number on every date it mentions
+        if rule_amt and PAY_LABEL.search(d["what"] or ""):
+            money = f"{rule_amt['amount']:.2f} EUR".replace(".", ",")
         refs = v.get("reference_ids", [])[:3]
         days_left = (dt.date.fromisoformat(d["due"]) - today).days
         if days_left < 0 and memory.superseded(d["id"], r["doc_date"], today):
@@ -271,6 +272,8 @@ def _open_deadlines(today: dt.date, days: int, overdue_days: int) -> list[dict]:
         out.append(e)
     return out
 
+
+PAY_LABEL = re.compile(r"(?i)pay|zahl|überweis|betrag|bill\b|fee\b|invoice|balance|amount|rechnung|mahnung|beitrag|miete|rent")
 
 DUE_Q = re.compile(r"(?i)\b(pay|paying|zahlen|bezahlen|überweisen|due|fällig|overdue|überfällig|deadlines?|fristen?|"
                    r"what do i (?:have|need) to do|was muss ich|to-?dos?|before christmas|vor weihnachten|bis weihnachten|"

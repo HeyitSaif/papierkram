@@ -155,8 +155,8 @@ def check_deadlines(deadlines: list[dict], text: str, ref: dt.date) -> list[dict
 _AMT = r"(\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,3}(?:,\d{3})+\.\d{2}|\d+[.,]\d{2})"
 _CUR = re.compile(_AMT + r"\s?(?:€|EUR|Euro)\b|(?:€|EUR)\s?" + _AMT)
 _TOTAL = re.compile(r"(?i)(gesamtbetrag|rechnungsbetrag|zu zahlen|zahlbetrag|offener betrag|offenen betrag|"
-                    r"gesamtforderung|gesamt|summe|total|amount due|auszahlung|auszahlungsbetrag|jahresbeitrag|"
-                    r"zu überweisen|insgesamt|noch offen|bitte überweisen)")
+                    r"gesamtforderung|gesamt|summe|total|amount due|\bauszahlung|\bauszahlungsbetrag|jahresbeitrag|"
+                    r"zu überweisen|insgesamt|noch offen|bitte überweisen|nachzahlung|restbetrag|fällig bis|zahlbar bis|balance due)")
 
 
 def _val(s: str) -> float:
@@ -222,6 +222,7 @@ def apply(v: dict, text: str, name: str = "") -> dict:
         v["money"] = [{"amount": amt, "currency": "EUR", "what": (line or "")[:80], "source": "rule"}] + money
     if marker := paid_marker(text):
         v["paid"] = marker
+    v["_rules"] = 1  # rules pass applied (proactive.backfill_rules skips these)
     return v
 
 

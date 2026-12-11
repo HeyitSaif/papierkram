@@ -240,3 +240,5 @@ app.include_router(screen.router)
 from . import drafts  # noqa: E402
 
 app.include_router(drafts.router)
+from . import skills  # noqa: E402
+app.include_router(skills.router)

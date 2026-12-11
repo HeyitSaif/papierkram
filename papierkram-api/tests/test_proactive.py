@@ -24,6 +24,13 @@ FILES = {
                  "Bitte bringen Sie folgende Unterlagen im Original mit:\n1. gültiger Reisepass\n"
                  "2. ein aktuelles biometrisches Passfoto\n3. Arbeitsvertrag\n4. die letzten drei Gehaltsabrechnungen\n\n"
                  "Gebühr: 100,00 Euro (EC-Karte).", [("2027-01-12", "Appointment")]),
+    "t_request": ("2026-12-02_krankenkasse_anforderung.jpg", "2026-12-02", "Request for income proof",
+                  "Krankenkasse Spree (fiktiv)\nPostfach 10 20 30, 10115 Berlin\n"
+                  "Frau Priya Nair, Gärtnerstraße 18, 2. OG links, 10245 Berlin\nVersichertennummer: N184402917\n\n"
+                  "Bitte um Unterlagen\n\nFür die Prüfung benötigen wir\neinen Nachweis Ihres aktuellen Arbeitsentgelts,\n"
+                  "z. B. eine aktuelle Gehaltsabrechnung,\nsowie ein Passfoto für Ihre Gesundheitskarte.\n\n"
+                  "Bitte senden Sie die Unterlagen bis zum 18.12.2026\nper Post oder über unsere App.\n\nBerlin, 01.12.2026",
+                  [("2026-12-18", "Send income proof and passport photo")]),
     "t_contract": ("2026-09-01_arbeitsvertrag_auszug.pdf", "2026-09-01", "Employment agreement", "Arbeitsvertrag", []),
     "t_payslip": ("2026-11-30_gehaltsabrechnung_november.pdf", "2026-11-30", "Payslip November",
                   "Entgeltabrechnung", []),
@@ -56,7 +63,7 @@ def test_links_and_cards():
     assert pay["slots"]["payee"] == "Beitragsservice" and pay["slots"]["iban"] == "DE72 0909 0027 0049 2718 30"
     checks = {c["name"]: c for c in pay["checks"]}
     assert checks["iban_mod97"]["ok"] and checks["sum_matches"]["note"] == "8,00 + 55,08 = 63,08"
-    assert "qr" in pay["outputs"]
+    assert "epc" in pay["outputs"]
     assert not any(c["item_id"] == "t_first" and c["skill"] == "pay-invoice"
                    for c in drafts.list_drafts("open")["drafts"])  # superseded bill: no second card
 
@@ -66,6 +73,16 @@ def test_links_and_cards():
                       "Arbeitsvertrag": "have", "die letzten drei Gehaltsabrechnungen": "partial"}
     assert ch["slots"]["place"] == "Raum 214, Musterufer 24, 13353 Berlin" and ch["due"] == "2027-01-12"
     assert ch["title"] == "Appointment 12.01.2027: 1 of 4 documents ready"
+
+    letter = cards["reply-letter"]  # filled template, no model: blocked while the photo is missing
+    assert letter["item_id"] == "t_request" and letter["status"] == "blocked" and letter["due"] == "2026-12-18"
+    assert [x["state"] for x in letter["checklist"]] == ["have", "missing"]
+    for part in ("Priya Nair", "Krankenkasse Spree", "Versichertennummer: N184402917", "Bitte um Unterlagen",
+                 "Ihr Schreiben vom 01.12.2026", "- aktuelle Gehaltsabrechnung", "- Passfoto"):
+        assert part in letter["body"], part
+    assert "Invitation Blue Card" in letter["why"]  # the other letter that needs a photo
+    m = proactive.case_memory("t_reminder", TODAY)
+    assert [x["id"] for x in m["linked"]][:1] == ["t_first"] and all(d["date"] >= "2026-12-11" for d in m["deadlines"])
 
     # a user edit survives a rebuild; an approved card is never reopened
     drafts.save({**pay, "slots": {**pay["slots"], "reference": "mine"}}, inputs_hash="x")

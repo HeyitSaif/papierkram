@@ -26,6 +26,23 @@ async function brain<T = unknown>(path: string, params: Record<string, string | 
   return (await r.json()) as T;
 }
 
+async function brainSend<T = unknown>(method: "POST" | "PATCH", path: string, body: unknown): Promise<T> {
+  const r = await fetch(`${BRAIN}${path}`, { method, cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(`brain ${path}: ${r.status} ${(await r.text()).slice(0, 200)}`);
+  return (await r.json()) as T;
+}
+
+type Draft = {
+  draft_id: string; item_id: string; skill: string; status: string; title: string; why: string; due: string | null;
+  slots: Record<string, unknown>; body: string | null; gloss: string | null;
+  checklist: { label: string; state: string; note?: string }[] | null; checks: { name: string; ok: boolean; note?: string }[];
+};
+const draftText = (c: Draft, full = false) =>
+  `- ${c.draft_id} [${c.skill}, ${c.status}${c.due ? `, due ${c.due}` : ""}] ${c.title}. ${c.why}` +
+  (full ? (c.checklist?.length ? "\n  Checklist: " + c.checklist.map((x) => `${x.label}: ${x.state}${x.note ? ` (${x.note})` : ""}`).join("; ") : "") +
+    (c.checks.some((k) => !k.ok) ? "\n  Not ready: " + c.checks.filter((k) => !k.ok).map((k) => k.note || k.name).join("; ") : "") +
+    (c.gloss ? `\n  What the letter does: ${c.gloss}` : "") : "");
+
 type DueRow = { date: string; label: string; id: string; item: Card; money: string | null; days_left: number; also: { id: string; title: string }[] };
 type Card = {
   id: string; title: string; summary: string; kind: string; category: string; doc_date: string | null;
@@ -37,6 +54,7 @@ type FileContext = {
   id: string; card: Card; title: string; kind: string; category: string; doc_date: string | null; summary: string;
   facts: Record<string, unknown>; text: string; text_is_whole: boolean;
   related: { id: string; title: string; category: string; doc_date: string | null; why?: string; passage?: string | null }[];
+  cards?: { draft_id: string; skill: string; status: string; title: string; why: string; due: string | null }[];
 };
 type ContextRes = { question: string; files: FileContext[]; missing: string[] };
 type SearchRes = { query: string; mode: "single" | "many" | "none"; reason?: string; results: Card[]; took_ms?: number;
@@ -72,7 +90,9 @@ function fmtFile(f: FileContext, maxText = 2500): string {
     `- ${r.id} "${r.title}"${r.why ? ` (${r.why})` : ""}${r.passage ? `: "${r.passage}"` : ""}`).join("\n") : "";
   return [`FILE ${f.id} "${f.title}" (${f.kind}, ${f.category}, ${f.doc_date ?? "no date"})`,
     f.summary ? `Summary: ${f.summary}` : "", facts ? `Facts:\n${facts}` : "",
-    `${f.text_is_whole ? "Full text" : "Most relevant passages"}:\n<<<\n${f.text.slice(0, maxText)}\n>>>`, rel]
+    `${f.text_is_whole ? "Full text" : "Most relevant passages"}:\n<<<\n${f.text.slice(0, maxText)}\n>>>`, rel,
+    f.cards?.length ? "Already prepared for this file (tell the user; the card is on the Today panel):\n" +
+      f.cards.map((c) => `- [${c.skill}, ${c.status}] ${c.title}. ${c.why}`).join("\n") : ""]
     .filter(Boolean).join("\n");
 }
 
@@ -303,6 +323,52 @@ function makeTools(ctx: Ctx) {
       },
     }),
 
+    get_case_memory: tool({
+      description: "Everything around ONE file: the files linked to it (same reference number, office, person or fact) with the " +
+        "line that proves each link, the open dates of all of them, and the prepared cards. Use it for 'what's going on with X', " +
+        "'is this connected to', 'what else belongs to this letter', after you have the file's id.",
+      inputSchema: z.object({ id: z.string().describe("file id from search_files or the open file") }),
+      execute: async ({ id }) => brain<{ item: Card; summary: string; linked: { id: string; title: string; why: string; passage: string | null }[];
+        deadlines: { id: string; date: string; what: string; days_left: number }[]; cards: Draft[] }>(`/items/${encodeURIComponent(id)}/memory`),
+      toModelOutput: ({ output }) => {
+        const m = output as { item: Card; summary: string; linked: { id: string; title: string; why: string; passage: string | null }[];
+          deadlines: { date: string; what: string; days_left: number }[]; cards: Draft[] };
+        return { type: "text", value: `${m.item.title}: ${m.summary ?? ""}\n` +
+          (m.linked.length ? "Linked files:\n" + m.linked.map((l) => `- ${l.id} "${l.title}" (${l.why})${l.passage ? `: "${l.passage}"` : ""}`).join("\n") : "No linked files.") +
+          (m.deadlines.length ? "\nOpen dates: " + m.deadlines.map((d) => `${d.date} ${d.what} (${d.days_left < 0 ? `overdue ${-d.days_left} days` : `in ${d.days_left} days`})`).join("; ") : "") +
+          (m.cards.length ? "\nPrepared cards:\n" + m.cards.map((c) => draftText(c)).join("\n") : "") +
+          `\nAnswer in ${ctx.lang}; name files by title, never by id.` };
+      },
+    }),
+
+    manage_draft: tool({
+      description: "Prepared cards (payments, appointment checklists, reply letters). list: the open cards. show: one card in full. " +
+        "create: prepare the cards one file supports (item_id). revise: change a card's letter text or slots (the user's edit is kept). " +
+        "You can never approve, send, pay or discard: the user does that with the card's buttons.",
+      inputSchema: z.object({
+        action: z.enum(["list", "show", "create", "revise"]),
+        id: z.string().optional().describe("draft_id for show / revise"),
+        item_id: z.string().optional().describe("file id for create"),
+        body: z.string().optional().describe("new letter text for revise"),
+        slots: z.record(z.string(), z.unknown()).optional().describe("changed fields for revise"),
+      }),
+      execute: async ({ action, id, item_id, body, slots }) => {
+        if (action === "list") return { drafts: (await brain<{ drafts: Draft[] }>("/drafts")).drafts };
+        if (action === "show" && id) return { drafts: [await brain<Draft>(`/drafts/${encodeURIComponent(id)}`)] };
+        if (action === "create" && item_id) return await brainSend<{ drafts: Draft[] }>("POST", "/drafts", { item_id })
+          .catch((e: Error) => ({ drafts: [] as Draft[], error: e.message.includes("422") ? "Nothing to prepare for this file." : e.message }));
+        if (action === "revise" && id) return { drafts: [await brainSend<Draft>("PATCH", `/drafts/${encodeURIComponent(id)}`, { body, slots })] };
+        return { drafts: [] as Draft[], error: `${action} needs ${action === "create" ? "item_id" : "id"}` };
+      },
+      toModelOutput: ({ output }) => {
+        const o = output as { drafts: Draft[]; error?: string };
+        if (o.error) return { type: "text", value: o.error };
+        if (!o.drafts.length) return { type: "text", value: "No open cards." };
+        return { type: "text", value: `${o.drafts.length} card(s), shown on the right:\n` + o.drafts.map((c) => draftText(c, o.drafts.length === 1)).join("\n") +
+          `\nAnswer in ${ctx.lang}: what is ready, what is missing, and which button the user presses (Approve / Edit / Dismiss). Never say it was sent or paid.` };
+      },
+    }),
+
     render_canvas: tool({
       description: "Only to compare files or draw an overview. Pass file ids from earlier results, never invented data. " +
         "Blocks: file_grid{ids}, file_list{ids}, viewer{id}, compare{ids, fields}, facts{id, keys?}, " +
@@ -358,7 +424,7 @@ How to work:
    - quote dates, amounts, names and ids exactly, and name the file each fact comes from (title in bold);
    - with several files, connect them (same matter, same deadline, what follows)${ctx.voice ? " in one sentence" : " in up to 5 short bullets"};
    - if the files do not say it, say so; never invent.
-4. SHOW: get_deadlines for "what's due"; render_canvas only to compare or for an overview, with ids from earlier results.
+4. SHOW: get_deadlines for "what's due"; manage_draft for "what should I do about this letter" or "what have you prepared"; get_case_memory for what belongs to one file; render_canvas only to compare or for an overview, with ids from earlier results.
 ${ctx.voice ? "Length: VOICE MODE, at most 2 short spoken sentences in plain text, even for overviews and lists." : "Length: 1-2 sentences when the user only wants files shown; up to 6 sentences or 5 bullets when they want to understand."}
 "This file", "this letter", "dieser Brief", "hier" mean the file open on the right (the note says which): use read_files with its id.
 Examples:
@@ -368,6 +434,9 @@ Examples:
 - "What's going on with my taxes?" -> search_files {"query":"Finanzamt Steuer tax"}, then read_files with the top 3 ids, then connect them.
 - "what do I have to do this month?" -> get_deadlines {"from":"${today().slice(0, 8)}01","to":"${monthEnd()}"}
 - "What do I have to pay before Christmas?" / "Is anything overdue?" -> get_deadlines {"to":"${today().slice(0, 4)}-12-24"} / get_deadlines {}
+- "What should I do about the Krankenkasse letter?" -> search_files {"query":"Krankenkasse letter"}, then manage_draft {"action":"create","item_id":"<its id>"} and explain the card.
+- "What have you prepared for me?" / "Was liegt an?" -> manage_draft {"action":"list"}
+- "What else belongs to this letter?" -> get_case_memory {"id":"<the file id>"}
 - "Compare my menus: which has vegan dishes under 12 euros?" -> search_files {"query":"food menus","category":"food"} (or reuse the ids already found), then render_canvas {"title":"Menus compared","blocks":[{"type":"compare","ids":[the ids],"fields":["items"]}]}, then answer from the files.`;
 
 const MAX_STEPS = 6;

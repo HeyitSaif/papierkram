@@ -6,6 +6,11 @@
     POST  /drafts/{id}/approve             status approved; marks the file's deadline on that date done
     POST  /drafts/{id}/dismiss             status dismissed
     GET   /drafts/{id}/ics                 one calendar event for the card's due date
+    POST  /drafts                          {item_id, skill?}  build the cards one file supports now
+    GET   /drafts/{id}/epc                 GiroCode (EPC QR) text of a payment card
+    GET   /drafts/{id}/letter              the letter of a reply-letter card as a .txt file
+    GET   /drafts/{id}/print               a printable page (Print -> Save as PDF)
+    GET   /items/{id}/memory               the file, its linked files (why + proof line), their open dates and cards
     POST  /drafts/mock/emit                sends the three mock cards as SSE `event: draft` (to test listeners)
 
 Every new or changed card goes out on /events as a NAMED event: `event: draft` + `data: <DraftCard JSON>`.
@@ -210,6 +215,77 @@ def approve(draft_id: str) -> dict:
 @router.post("/drafts/{draft_id}/dismiss")
 def dismiss(draft_id: str) -> dict:
     return _set_status(draft_id, "dismissed")
+
+
+class DraftCreate(BaseModel):
+    item_id: str
+    skill: str | None = None
+
+
+@router.post("/drafts")
+def create_draft(body: DraftCreate) -> dict:
+    """Build the cards one file supports now (all skills, or one). 422 when the file supports none."""
+    from . import proactive
+    if not store.get_file(body.item_id):
+        raise HTTPException(404, "no such file")
+    cards = proactive.build_for(body.item_id, body.skill)
+    if not cards:
+        raise HTTPException(422, "this file has nothing a card can do yet (no open payment, appointment list or request)")
+    return {"drafts": cards}
+
+
+@router.get("/items/{item_id}/memory")
+def item_memory(item_id: str) -> dict:
+    from . import proactive
+    m = proactive.case_memory(item_id)
+    if not m:
+        raise HTTPException(404, "no such file")
+    return m
+
+
+@router.get("/drafts/{draft_id}/epc")
+def draft_epc(draft_id: str) -> Response:
+    """GiroCode / EPC QR text (EPC069-12 v002) for a payment card: render it as a QR code, a banking app reads it."""
+    c = _card(_get(draft_id))
+    s = c.get("slots") or {}
+    iban = re.sub(r"\s", "", s.get("iban") or "")
+    if c.get("skill") != "pay-invoice" or not iban_ok(iban) or not s.get("amount"):
+        raise HTTPException(422, "only a payment card with a valid IBAN and an amount has a GiroCode")
+    txt = "\n".join(["BCD", "002", "1", "SCT", "", (s.get("payee") or "")[:70], iban, f"EUR{float(s['amount']):.2f}",
+                     "", "", (s.get("reference") or "")[:140], ""])
+    return Response(txt, media_type="text/plain; charset=utf-8")
+
+
+@router.get("/drafts/{draft_id}/letter")
+def draft_letter(draft_id: str) -> Response:
+    c = _card(_get(draft_id))
+    if not c.get("body"):
+        raise HTTPException(422, "this card has no letter")
+    return Response(c["body"], media_type="text/plain; charset=utf-8",
+                    headers={"content-disposition": f'attachment; filename="{draft_id}.txt"'})
+
+
+@router.get("/drafts/{draft_id}/print")
+def draft_print(draft_id: str) -> Response:
+    """A printable page for a card (browser: Print -> Save as PDF). Letters print as the letter alone."""
+    import html
+    c = _card(_get(draft_id))
+    e = html.escape
+    if c.get("body"):
+        main = f"<pre class='letter'>{e(c['body'])}</pre>"
+    else:
+        rows = "".join(f"<tr><th>{e(str(k))}</th><td>{e(str(val))}</td></tr>" for k, val in (c.get("slots") or {}).items() if val)
+        marks = {"have": "✓", "partial": "◐", "bring": "☐ bring", "missing": "✗"}
+        lst = "".join(f"<li><b>{e(marks.get(x.get('state'), ''))}</b> {e(x['label'])} <span>{e(x.get('note') or '')}</span></li>"
+                      for x in c.get("checklist") or [])
+        main = (f"<h1>{e(c.get('title') or '')}</h1><p>{e(c.get('why') or '')}</p><table>{rows}</table>" +
+                (f"<ul>{lst}</ul>" if lst else ""))
+    page = ("<!doctype html><meta charset='utf-8'><title>" + e(c.get("title") or "Papierkram") + "</title><style>"
+            "body{font:14px/1.5 -apple-system,Helvetica,Arial,sans-serif;max-width:720px;margin:40px auto;color:#111}"
+            "pre.letter{font:13px/1.6 Georgia,serif;white-space:pre-wrap}th{text-align:left;padding-right:16px;color:#555}"
+            "li{list-style:none;margin:4px 0}li span{color:#666}@media print{.np{display:none}}</style>"
+            "<p class='np'><button onclick='print()'>Print / save as PDF</button></p>" + main)
+    return Response(page, media_type="text/html; charset=utf-8")
 
 
 @router.get("/drafts/{draft_id}/ics")

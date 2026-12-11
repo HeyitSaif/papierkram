@@ -20,7 +20,7 @@ import logging
 import re
 import threading
 
-from . import drafts, memory, rules, store
+from . import drafts, memory, rules, skills, store
 
 log = logging.getLogger("papierkram.proactive")
 _lock = threading.Lock()
@@ -123,7 +123,7 @@ def _pay_card(f: dict, v: dict, today: dt.date) -> dict | None:
                   "amount": amount, "currency": "EUR", "reference": reference, "due": due.isoformat()},
         "body": None, "gloss": None, "checklist": None, "checks": checks,
         "sources": _sources(f["id"], f["title"], amount_line, "the payment request"),
-        "outputs": ["copy", "ics"] + (["qr"] if iban and drafts.iban_ok(iban) else []),
+        "outputs": ["copy", "ics"] + (["epc"] if iban and drafts.iban_ok(iban) else []),
     }
 
 
@@ -221,22 +221,125 @@ def _checklist_card(f: dict, v: dict, today: dt.date) -> dict | None:
                   "fee": fee.group(1) if fee else None},
         "body": None, "gloss": None, "checklist": checklist, "checks": checks,
         "sources": [{"item_id": f["id"], "title": f["title"], "why": "the invitation", "quote": m.group(0).strip()[:160]}],
-        "outputs": ["ics", "pdf"],
+        "outputs": ["ics", "print"],
+    }
+
+
+# ---------------------------------------------------------------- reply-letter
+REQUEST = re.compile(r"(?i)benötigen wir|bitte senden sie|bitte (?:schicken|übersenden|reichen) sie|reichen sie\b.{0,60}\bein\b|"
+                     r"fordern wir\b.{0,40}\ban|please send")
+REQ_DOCS = [  # (words in the request, German name for the letter, English name, words that find the file)
+    (r"gehaltsabrechnung|arbeitsentgelt|lohnabrechnung|einkommensnachweis|verdienstbescheinigung",
+     "aktuelle Gehaltsabrechnung", "your latest payslip", "gehaltsabrechnung"),
+    (r"passfoto|passbild|lichtbild", "Passfoto", "a passport photo", "passfoto"),
+    (r"mietvertrag|wohnungsgeberbest", "Wohnungsgeberbestätigung", "the landlord's confirmation", "wohnungsgeber"),
+    (r"meldebescheinigung|anmeldebest", "Anmeldebestätigung", "your registration certificate", "anmeldebestaetigung"),
+    (r"arbeitsvertrag", "Arbeitsvertrag", "your employment contract", "arbeitsvertrag"),
+    (r"entlassbrief|entlassungsbericht", "Entlassbrief", "the discharge letter", "entlassbrief"),
+    (r"laborbefund|befund", "Laborbefund", "the lab report", "laborbefund"),
+    (r"überweisung(?:sschein)?\b(?!.{0,20}euro)", "Überweisungsschein", "the referral", "ueberweisung"),
+    (r"kontoauszug", "Kontoauszug", "your bank statement", "kontoauszug"),
+]
+REF = re.compile(r"(?i)\b(Versichertennummer|Mitgliedsnummer|Beitragsnummer|Kundennummer|Aktenzeichen|Vorgangsnummer|"
+                 r"Steuernummer|Vertragsnummer|Az\.)\s*:?\s*([A-Z0-9][A-Za-z0-9./ -]{3,30}?)\s*$", re.M)
+ADDRESSEE = re.compile(r"^(?:Frau|Herrn?|Mr\.?|Ms\.?)\s+([^,\n]+),\s*([^\n]+\d{5}\s+\S+)", re.M)
+LETTER_DEFAULT = ("{from}\n{from_address}\n\n{to}\n{to_address}\n\n{city}, {today}\n\n{reference_label}: {reference}\n"
+                  "{subject} – Ihr Schreiben vom {their_date}\n\nSehr geehrte Damen und Herren,\n\nwie in Ihrem Schreiben "
+                  "vom {their_date} erbeten, sende ich Ihnen anbei die angeforderten Unterlagen:\n\n{enclosure_list}\n\n"
+                  "Mit freundlichen Grüßen\n\n\n{from}\n")
+
+
+def _clean_org(s: str) -> str:
+    return re.sub(r"(?i)\s*\((?:fiktive?\s*)?(?:demo)?\)", "", s or "").strip()
+
+
+def _letter_card(f: dict, v: dict, today: dt.date) -> dict | None:
+    text = f["full_text"] or ""
+    req = REQUEST.search(text)
+    if not req:
+        return None
+    due_rows = _open_due(f["id"], today)
+    due = next((dt.date.fromisoformat(d["due"]) for d in due_rows if d["due"] >= today.isoformat()), None)
+    if not due:
+        return None
+    asked = text[max(0, req.start() - 40):]
+    asked = asked[:asked.find("Bitte senden") + 400 if "Bitte senden" in asked else 600]
+    items, seen = [], set()
+    for rx, de, en, key in REQ_DOCS:
+        if re.search(rx, asked, re.I) and de not in seen:
+            seen.add(de)
+            docs = _find_docs(key, f["id"])
+            items.append({"label": de, "en": en, "state": "have" if docs else "missing",
+                          **({"item_id": docs[0]["id"], "note": docs[0]["title"]} if docs else {"note": "not in your brain"})})
+    if not items:
+        return None
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    org = _clean_org(lines[0]) if lines else (v.get("sender") or "")
+    org_addr = next((ln for ln in lines[1:4] if re.search(r"\b\d{5}\b", ln) and not ADDRESSEE.match(ln)), "")
+    who = ADDRESSEE.search(text)
+    name, addr = (who.group(1).strip(), who.group(2).strip()) if who else ("", "")
+    city = (re.search(r"\d{5}\s+(\S+)", addr) or re.search(r"\d{5}\s+(\S+)", org_addr) or [None, ""])[1]
+    ref = REF.search(text)
+    ref_label, ref_val = (ref.group(1), ref.group(2).strip()) if ref else ("Ihr Zeichen", "")
+    after_ref = text[ref.end():] if ref else text
+    subject = next((ln.strip() for ln in after_ref.splitlines()
+                    if 3 < len(ln.strip()) < 60 and not re.search(r"[\d:.,]", ln) and not ln.strip().startswith("Für")
+                    and not REQUEST.search(ln)),
+                   "Ihre Anfrage")
+    own = re.search(r"(?m)^\s*[A-ZÄÖÜ][a-zäöüß-]+,\s*(\d{1,2}\.\d{1,2}\.\d{4})\s*$", text)  # "Berlin, 01.12.2026"
+    their = own.group(1) if own else dt.date.fromisoformat(f["doc_date"]).strftime("%d.%m.%Y") if f.get("doc_date") else "–"
+    enclosure_list = "\n".join(f"- {x['label']}" for x in items)
+    slots = {"to": org, "to_address": org_addr, "from": name, "from_address": addr, "city": city or "",
+             "reference_label": ref_label, "reference": ref_val, "their_date": their, "subject": subject,
+             "today": today.strftime("%d.%m.%Y"), "enclosures": [x["label"] for x in items]}
+    tpl = skills.template("reply-letter", LETTER_DEFAULT)
+    body = tpl
+    for k, val in {**slots, "enclosure_list": enclosure_list}.items():
+        body = body.replace("{" + k + "}", val if isinstance(val, str) else ", ".join(val))
+    body = re.sub(r"\n{3,}", "\n\n", body.replace("\n\n\n\n", "\n\n\n")).strip() + "\n"
+    missing = [x for x in items if x["state"] == "missing"]
+    checks = [{"name": "reference_present", "ok": bool(ref_val), **({} if ref_val else {"note": "no reference number found"})},
+              {"name": "enclosures_found", "ok": not missing,
+               **({"note": "missing: " + ", ".join(x["en"] for x in missing)} if missing else {})},
+              {"name": "due_in_future", "ok": due >= today}]
+    other = None
+    for x in missing:  # does another card or letter need the same thing? (the photo for the Blue Card too)
+        o = store.q1("""SELECT f.title FROM files f JOIN deadlines d ON d.id=f.id AND d.done=0 AND d.due>=?
+                        WHERE f.id<>? AND f.full_text LIKE ? ORDER BY d.due LIMIT 1""",
+                     (today.isoformat(), f["id"], f"%{x['label'][:8]}%"))
+        if o:
+            other = f"\"{o['title']}\" needs {x['en']} too."
+    gloss = (f"A cover letter to {org} quoting your {ref_label} {ref_val}: you send " + ", ".join(x["en"] for x in items) +
+             f", as they asked on {their}. Send it by {due:%d.%m.%Y}" + (" by post or in their app." if re.search(r"(?i)\bapp\b", text) else "."))
+    why = (f"{org} asked on {their} for " + ", ".join(x["en"] for x in items) + f" by {due:%d.%m.%Y}. " +
+           (f"Still missing: {', '.join(x['en'] for x in missing)}. " if missing else "Everything is in your brain. ") +
+           (other or ""))
+    return {
+        "draft_id": f"d_{f['id']}_letter", "item_id": f["id"], "case_id": None, "skill": "reply-letter",
+        "status": "blocked" if missing else "ready",
+        "title": f"Letter to {org}: send " + " and ".join(re.sub(r"^(your|a|the) ", "", x["en"]) for x in items),
+        "why": why.strip(), "due": due.isoformat(), "urgency": "high" if (due - today).days <= 7 else "low",
+        "slots": slots, "body": body, "gloss": gloss, "checklist": items, "checks": checks,
+        "sources": [{"item_id": f["id"], "title": f["title"], "why": "the request", "quote": req.group(0) + text[req.end():req.end() + 100].split("\n")[0]}] +
+                   [{"item_id": x["item_id"], "title": x["note"], "why": f"enclosure: {x['label']}"} for x in items if x.get("item_id")],
+        "outputs": ["copy", "print", "txt"],
     }
 
 
 # ---------------------------------------------------------------- driver
-BUILDERS = (_pay_card, _checklist_card)
+BUILDERS = {"pay-invoice": _pay_card, "appointment-checklist": _checklist_card, "reply-letter": _letter_card}
 
 
-def _build(item_id: str, today: dt.date) -> int:
+def _build(item_id: str, today: dt.date, only: str | None = None) -> int:
     f = store.get_file(item_id)
     if not f or f["status"] not in ("ready", "needs_review"):
         return 0
     f = dict(f)
     v = store.verticals(f)
     n = 0
-    for b in BUILDERS:
+    for name, b in BUILDERS.items():
+        if not skills.enabled(name) or (only and name != only):
+            continue
         try:
             card = b(f, v, today)
         except Exception:
@@ -251,6 +354,34 @@ def _build(item_id: str, today: dt.date) -> int:
         drafts.save(card, inputs_hash=h)
         n += 1
     return n
+
+
+def build_for(item_id: str, skill: str | None = None, today: dt.date | None = None) -> list[dict]:
+    """POST /drafts and the chat's manage_draft create: the cards one file supports now (optionally one skill)."""
+    today = today or dt.date.today()
+    with _lock:
+        _build(item_id, today, skill)
+    return [c for c in drafts.for_item(item_id) if not skill or c["skill"] == skill]
+
+
+def case_memory(item_id: str, today: dt.date | None = None) -> dict:
+    """Everything the brain knows around one file: the file, its linked files with the reason and proof line,
+    the open dates of all of them, and their cards. GET /items/{id}/memory and the chat's get_case_memory."""
+    from . import search
+    today = today or dt.date.today()
+    f = store.get_file(item_id)
+    if not f:
+        return {}
+    linked = memory.linked(item_id, 8)
+    ids = [item_id] + [x["id"] for x in linked]
+    marks = ",".join("?" * len(ids))
+    dues = [{"id": d["id"], "date": d["due"], "what": d["what"], "days_left": (dt.date.fromisoformat(d["due"]) - today).days}
+            for d in store.q(f"SELECT id, due, what FROM deadlines WHERE done=0 AND id IN ({marks}) ORDER BY due", tuple(ids))
+            if d["due"] >= today.isoformat() or not memory.superseded(d["id"], (store.get_file(d["id"]) or {}).get("doc_date"), today)]
+    cards = [c for i in ids for c in drafts.for_item(i) if c["status"] in drafts.OPEN]
+    v = store.verticals(f)
+    return {"item": search.card(f), "summary": f.get("summary"), "facts": {k: v.get(k) for k in ("sender", "reference_ids", "money", "paid") if v.get(k)},
+            "linked": linked, "deadlines": dues, "cards": cards}
 
 
 def after_ingest(item_id: str, today: dt.date | None = None) -> int:
@@ -276,7 +407,38 @@ def after_ingest_quietly(item_id: str) -> None:
         log.exception("cards after %s failed", item_id)
 
 
+def backfill_rules(dry_run: bool = False) -> list[dict]:
+    """Apply the rules pass to files read in before rules.py existed: fix their doc_date, deadlines and amount due
+    without a model. Keeps a deadline's 'done' mark when the same date survives. Returns what changed."""
+    changes = []
+    for r in store.q("SELECT id, name, full_text, verticals_json FROM files WHERE status IN ('ready','needs_review')"):
+        v = store.verticals(dict(r))
+        if v.get("_rules") or not r["full_text"]:
+            continue
+        nv = rules.apply(v, r["full_text"], r["name"])
+        before = sorted((d["due"], d["what"]) for d in store.q("SELECT due, what FROM deadlines WHERE id=?", (r["id"],)))
+        after = sorted((d["date"], d.get("what", "")) for d in nv.get("deadlines") or [])
+        changes.append({"id": r["id"], "name": r["name"], "before": before, "after": after,
+                        "amount": next((m["amount"] for m in nv.get("money", []) if m.get("source") == "rule"), None)})
+        if dry_run:
+            continue
+        done = {x["due"] for x in store.q("SELECT due FROM deadlines WHERE id=? AND done=1", (r["id"],))}
+        stmts = [("UPDATE files SET verticals_json=?, doc_date=COALESCE(?, doc_date) WHERE id=?",
+                  (json.dumps(nv, ensure_ascii=False), nv.get("doc_date"), r["id"])),
+                 ("DELETE FROM deadlines WHERE id=?", (r["id"],))]
+        stmts += [("INSERT INTO deadlines VALUES (?,?,?,?,?)", (r["id"], d["date"], d.get("what", ""), nv.get("sender"),
+                                                                int(d["date"] in done))) for d in nv.get("deadlines") or []]
+        store.tx(stmts)
+    return changes
+
+
 def startup() -> None:
+    try:
+        n = len(backfill_rules())
+        if n:
+            log.info("rules pass applied to %d older files", n)
+    except Exception:
+        log.exception("rules backfill failed")
     memory.rebuild_quietly()
     try:
         log.info("cards: %d built at start", rebuild_all())
