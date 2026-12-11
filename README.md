@@ -24,6 +24,7 @@ A private, offline brain for your files: drop in letters, PDFs, menus, voice mem
 0a. [`Papierkram/plan/API_GUIDE.md`](Papierkram/plan/API_GUIDE.md): **frontend team, start here.** How to build against the models and brain on Saif's laptop through one shared URL (`scripts/share.sh`), every route with real responses, voice modes.
 0b. [`Papierkram/plan/POSITIONING.md`](Papierkram/plan/POSITIONING.md): who it is for (healthcare, law firms), competitors, pitch-deck outline. Owner: Gökhan.
 0b2. [`Papierkram/plan/EXAMPLES_SUMMARISE_FIND_ORGANISE.md`](Papierkram/plan/EXAMPLES_SUMMARISE_FIND_ORGANISE.md): **what it does today, tested**: summarise, find and organise examples with the exact call, the real answer, the timing, what's safe to claim and the gaps.
+0b3. [`Papierkram/plan/USE_CASES.md`](Papierkram/plan/USE_CASES.md): **four real-life stories** (Priya's Blue Card appointment, household bills, a GP practice, a law firm): steps in the web app, the bird and the API, real answers and timings, gaps.
 0c. [`Papierkram/plan/DEMO_PLUS.md`](Papierkram/plan/DEMO_PLUS.md): the wider test set (invoices, patient file, court case) and the due-soon check. Test files only, never personal data.
 1. [`Papierkram/plan/FULL_PLAN.md`](Papierkram/plan/FULL_PLAN.md): the day: what, who, when, the demo.
 2. [`Papierkram/plan/RUNBOOK.md`](Papierkram/plan/RUNBOOK.md): start, check, reset, change, fix.
