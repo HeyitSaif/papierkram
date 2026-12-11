@@ -86,8 +86,8 @@ to 6 steps per question.
 | `browse_folder {path}` | `/browse` | folder | ✅ |
 | `get_deadlines {from?, to?}` | `/deadlines` → v2: `/due-soon` (grouped, done ones hidden) | timeline | ✅ / 🔨 switch |
 | `render_canvas {title, blocks[]}` | — (ids from earlier results only) | generated view (`DESIGN.md` §6) | ✅ |
-| `get_case_memory {case_or_query}` | v2 case memory | case sheet | 🔨 v2 plan |
-| `manage_draft {action, …}` | v2 drafts and skills | draft card with Approve / Edit / Discard | 🔨 v2 plan |
+| `get_case_memory {case_or_query}` | v2 case memory | case sheet | 🔨 after the hackathon (row 8d) |
+| `manage_draft {action: list\|show\|create\|revise, …}` | v2 drafts (never approve / send / discard: those are buttons) | draft card with Approve / Edit / Discard | 🔨 after the hackathon (row 8d) |
 
 **Not tools, on purpose:**
 - **Screen context** (§6) is passed *into* the request as context, so the model doesn't spend a step on it.
@@ -195,8 +195,12 @@ while we build, never in the product (there, everything is on one machine).
 | 5 | Web type-ahead on `/search`, due-soon panel, facts editing (PATCH), trash/restore | Lily / Matteo | 2 | ✅ backend |
 | 6 | Floating assistant MVP: bubble, hotkey, panel with `useChat`, drop target, badge | floating-app builder | 3 | 3, 4 |
 | 7 | Floating assistant: "What's this?" screen flow, voice hold-to-talk | floating-app builder | 2 | 2, 3 |
-| 8 | v2 proactive: case memory, drafts, skills, `manage_draft` / `get_case_memory` tools | v2 plan (Saif + agents) | see v2 plan | 1 |
-| 9 | Demo script with the expat story: drop → nudge → screen "what's this" → draft | Gökhan | 1 | 4, 6, 7 |
+| 8a | v2 rules pass: relative deadlines, weekdays, amounts, IBAN + payee, paid markers ([V2_PLAN.md](V2_PLAN.md) §3) | Saif | 0.5 | — |
+| 8b | v2 links: same reference id → case, same fact, linked passages in `/context` | Saif | 0.6 | 8a |
+| 8c | v2 `drafts` table, `after_ingest`, 3 cards (payment, checklist, send-documents letter), `/drafts` + SSE `draft` | Saif | 0.7 | 8a, 8b |
+| 8d | v2 chat tools `get_case_memory`, `manage_draft` (list / show / create / revise only); **after the hackathon** | Saif | — | 8c |
+| 8e | Card UI in the web app: `DraftCard` variants (payment, checklist, letter), Approve / Dismiss, Today panel, live `draft` events | Lily + Matteo | 2 | mock `/drafts`, then 8c |
+| 9 | Demo script with the expat story: the **draft is the centre** and runs in the web app alone (drop → card → letter); "What's this?" in the bubble is an optional 15-second beat | Gökhan | 1 | 4, 8c (start now on the mock) |
 
 Every contract change goes into `API_GUIDE.md` (routes) or `ARCHITECTURE.md` (tools, `ItemCard`) **before** the code
 (`AGENTS.md` rule 2). Test with `demo-data-expat/` on a second brain (`:8766`) before touching the shared one.
