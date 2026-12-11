@@ -3,6 +3,7 @@
 **Read this if you build a client** (the web app, the floating assistant, a script) or if you are its AI agent.
 Owner: Saif (backend and models). Routes with real responses: [API_GUIDE.md](API_GUIDE.md). Proactive v2 (drafts,
 case memory, skills): `notes/v2-brainstorm-2026-12-11/` → v2 plan. Demo stories: [DEMO_EXPAT.md](DEMO_EXPAT.md), [DEMO_PLUS.md](DEMO_PLUS.md).
+**What it can do today, tested with real answers and timings:** [EXAMPLES_SUMMARISE_FIND_ORGANISE.md](EXAMPLES_SUMMARISE_FIND_ORGANISE.md) (summarise, find, organise; honest claims; gaps).
 Status: plan, 11 Dec 2026. ✅ = works today, 🔨 = to build (owner and hours in §8).
 
 ## 1. One brain, many clients
