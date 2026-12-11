@@ -12,12 +12,12 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
 endobj
 5 0 obj
-<< /Length 1480 >>
+<< /Length 1478 >>
 stream
 BT
 /F1 15 Tf 1 0 0 1 60 790 Tm (Nordlicht Software GmbH) Tj
 /F1 14 Tf 1 0 0 1 60 768 Tm (Entgeltabrechnung November 2026) Tj
-/F1 11 Tf 1 0 0 1 60 737 Tm (Mitarbeiterin: Priya Nair    Personalnummer: 1047    Eintritt: 01.09.2026) Tj
+/F1 11 Tf 1 0 0 1 60 737 Tm (Mitarbeiter: Tom Mathew    Personalnummer: 1047    Eintritt: 01.09.2026) Tj
 /F1 11 Tf 1 0 0 1 60 721 Tm (Steuer-ID: 81 234 567 890    Steuerklasse: 1    Konfession: rk) Tj
 /F1 11 Tf 1 0 0 1 60 705 Tm (Krankenkasse: Krankenkasse Spree \(fiktiv\)    SV-Nummer: 65 140393 N 004 \(Demo\)) Tj
 /F1 11 Tf 1 0 0 1 60 679 Tm (Bruttogehalt                                   6.000,00 EUR) Tj
@@ -45,5 +45,5 @@ xref
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-1870
+1868
 %%EOF

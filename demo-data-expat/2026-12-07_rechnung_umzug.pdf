@@ -12,14 +12,14 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
 endobj
 5 0 obj
-<< /Length 1066 >>
+<< /Length 1065 >>
 stream
 BT
 /F1 15 Tf 1 0 0 1 60 790 Tm (Blitz Umzüge & Transporte \(Demo\)) Tj
 /F1 11 Tf 1 0 0 1 60 768 Tm (Revaler Straße 2, 10245 Berlin) Tj
 /F1 14 Tf 1 0 0 1 60 742 Tm (Rechnung Nr. U-2026-0913) Tj
 /F1 11 Tf 1 0 0 1 60 721 Tm (Rechnungsdatum: 07.12.2026) Tj
-/F1 11 Tf 1 0 0 1 60 705 Tm (Kundin: Priya Nair, Gärtnerstraße 18, 2. OG links, 10245 Berlin) Tj
+/F1 11 Tf 1 0 0 1 60 705 Tm (Kunde: Tom Mathew, Gärtnerstraße 18, 2. OG links, 10245 Berlin) Tj
 /F1 11 Tf 1 0 0 1 60 679 Tm (Leistung: Umzug Flughafen BER / Lager -> Gärtnerstraße 18 am 02.09.2026) Tj
 /F1 11 Tf 1 0 0 1 60 663 Tm (2 Möbelpacker, 5 Stunden à 78,00 EUR                 780,00 EUR) Tj
 /F1 11 Tf 1 0 0 1 60 647 Tm (Transporter 7,5 t inkl. Kilometer                      260,00 EUR) Tj
@@ -41,5 +41,5 @@ xref
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-1456
+1455
 %%EOF

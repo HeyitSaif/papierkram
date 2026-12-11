@@ -22,11 +22,11 @@
 - Hard cuts on the beat.
 - Each shot is the screen already settled, so there is no wait to cut.
 - A short zoom (1.0 → 1.08) on the spotlit card.
-- The brain's story name sits small in the corner ("Priya · newcomer", "Erika · household", "Dr. Krüger's practice", "Kanzlei Hartmann") so the four lives read at a glance.
+- The brain's story name sits small in the corner ("Tom · newcomer", "Erika · household", "Dr. Krüger's practice", "Kanzlei Hartmann") so the four lives read at a glance.
 
 **For the 2-minute master:**
 - This cut replaces the 0:00–0:15 hook in [PITCH_V2.md](PITCH_V2.md).
-- Then the long Priya story follows.
+- Then the long Tom story follows.
 - The "same engine, other lives" beat later can shrink to 5 s, because the opening already showed the other three.
 
 ## Check before recording

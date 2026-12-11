@@ -6,7 +6,7 @@ Four stories, each on **its own brain**, so one person's facts never show up in 
 
 | # | Who | What they need | Brain |
 |---|---|---|---|
-| 1 | **Priya**, new in Berlin | getting ready for her Blue Card appointment at the Landesamt für Einwanderung | `expat` (16 files) |
+| 1 | **Tom**, new in Berlin | getting ready for her Blue Card appointment at the Landesamt für Einwanderung | `expat` (16 files) |
 | 2 | **Erika**, running a household | bills: one paid, one overdue, one received twice, a sticky note | `household` (10 files, 1 a duplicate) |
 | 3 | **Dr. Krüger's practice**, patient Max Mustermann | timeline, medication, follow-up deadlines, the insurer's request | `patient` (5 files) |
 | 4 | **Kanzlei Hartmann**, case Schneider ./. Baufix (12 O 345/26) | court deadline, opposing counsel, a scanned expert report, the client call | `lawyer` (7 files) |
@@ -34,7 +34,7 @@ Legend: ✅ works and is right · ⚠️ works, part of it wrong or missing · �
 The same thing on the live API, for a recording (this needs Saif's go-ahead, because `use` restarts `:8765`):
 ```bash
 ./scripts/demo_brain.sh build all      # one brain per story in data/brains/<story> (temp API on :8771)
-./scripts/demo_brain.sh use expat      # :8765 now serves Priya's brain; cards and links rebuilt at start
+./scripts/demo_brain.sh use expat      # :8765 now serves Tom's brain; cards and links rebuilt at start
 ./scripts/demo_brain.sh today 2026-12-11   # cards as if today were the hackathon day
 ./scripts/demo_brain.sh use main       # back to the normal demo brain
 ```
@@ -46,13 +46,13 @@ The same thing on the live API, for a recording (this needs Saif's go-ahead, bec
 
 ---
 
-## 1. Priya: Blue Card appointment at the Landesamt für Einwanderung
+## 1. Tom: Blue Card appointment at the Landesamt für Einwanderung
 
 **Who and why local:**
-- Priya Nair is a software engineer who moved to Berlin on 01.09.2026. She doesn't read German well.
-- Her folder holds her tax ID, insurance number, IBAN, payslip, religion entry and the Ausländerbehörde invitation.
-- Pasting that into a cloud chatbot sends her whole identity abroad.
-- Papierkram reads it on her laptop and **sends 0 bytes out**. Digests mask the Steuer-ID, Versichertennummer and IBAN to the last 4 characters.
+- Tom Mathew is a software engineer who moved to Berlin on 01.09.2026. He doesn't read German well.
+- His folder holds his tax ID, insurance number, IBAN, payslip, religion entry and the Ausländerbehörde invitation.
+- Pasting that into a cloud chatbot sends his whole identity abroad.
+- Papierkram reads it on his laptop and **sends 0 bytes out**. Digests mask the Steuer-ID, Versichertennummer and IBAN to the last 4 characters.
 
 **Files:** all 16 in `demo-data-expat/`. The table with the facts is in [DEMO_EXPAT.md](DEMO_EXPAT.md). The key ones:
 - `2026-10-20_auslaenderbehoerde_einladung_foto.jpg`: the invitation, a phone photo. 12.01.2027 09:30, Raum 214, 7 documents, 100 €.
@@ -64,14 +64,14 @@ The same thing on the live API, for a recording (this needs Saif's go-ahead, bec
 
 ### Step by step
 
-| # | Priya does | Where | API | What she sees (real) |
+| # | Tom does | Where | API | What he sees (real) |
 |---|---|---|---|---|
 | 1 | Drops the 16 files (or the folder) | web drop zone / bird / `~/Papierkram Inbox` | `POST /ingest` (or `/ingest/path` on the laptop) + SSE `/events` | each file: Received → Reading → Filed. Findable by its words in about 1 s |
 | 2 | Opens the dashboard the next morning | web overview | `GET /due-soon?days=14`, `GET /drafts` | the cards below, plus 15.12 key handover, 16.12 plumber, 18.12 insurer |
 | 3 | Clicks the Blue Card card | web card → canvas viewer | `GET /drafts/{id}`, `GET /items/{id}` | checklist, the invitation photo, the "why" line |
 | 4 | Asks "what do I still need?" | web chat or bird | `POST /api/chat` (bird: `client:"bubble"`) → `/ask` context | answer with the files used |
-| 5 | Calendar → adds 12.01 | card button | `GET /drafts/{id}/ics` | an `.ics` file for her calendar |
-| 6 | Prints the letter to the Krankenkasse once she has the photo | card | `GET /drafts/{id}/letter` / `print` | German letter with an English gloss |
+| 5 | Calendar → adds 12.01 | card button | `GET /drafts/{id}/ics` | an `.ics` file for his calendar |
+| 6 | Prints the letter to the Krankenkasse once he has the photo | card | `GET /drafts/{id}/letter` / `print` | German letter with an English gloss |
 
 ### The cards ("Prepared for you", built by code, no model text) ✅
 
@@ -92,7 +92,7 @@ The two letters that both want a photo are connected **by code**: the Blue Card 
 | When and where is my appointment at the Landesamt für Einwanderung, and what does it cost? | 2.2 s | Tue 12.01.2027, 09:30, Room 214, Friedrich-Krause-Ufer 24, 100 € (EC-Karte) | ✅ |
 | How many payslips do I have, and how many does the Ausländerbehörde want? | 6.3 s | "1 payslip… I can't find how many the Ausländerbehörde wants" | ❌ the invitation says three; the card knows (1 of 3), `/ask` doesn't use the card |
 | Which other letter also asks me for a passport photo, and by when? | 5.2 s | Krankenkasse Spree, 18.12.2026, with income proof | ✅ |
-| What do I have to do before Christmas? | 8.1 s | 15.12 pay 63,08 €; 15.12 key to the Hausverwaltung; 16.12 heating repair; 18.12 insurer | ⚠️ right list, but it doesn't say she is away at the offsite on 16.12 (the clash) |
+| What do I have to do before Christmas? | 8.1 s | 15.12 pay 63,08 €; 15.12 key to the Hausverwaltung; 16.12 heating repair; 18.12 insurer | ⚠️ right list, but it doesn't say he is away at the offsite on 16.12 (the clash) |
 | Did I pay the Rundfunkbeitrag? | 7.1 s | No: the 10.11 reminder, 63,08 € (55,08 + 8,00), by 15.12, enforcement threatened | ✅ (but it doesn't cite the bank statement; the card does) |
 | Why do I pay church tax, and how can I stop it? | 0.9 s | "I can't find information…" | ❌ the payslip (114,44 €), the registration (rk) and the colleague's tip are all in the brain, and linked |
 
@@ -103,7 +103,7 @@ The two letters that both want a photo are connected **by code**: the Blue Card 
 
 ### Find (by meaning, `GET /search`, no model) ✅
 
-| She types | Top 3 | Time |
+| He types | Top 3 | Time |
 |---|---|---|
 | the letter about my flat key | voice memo (landlord) · to-do memo · **Hausverwaltung notice** | 20 ms ⚠️ the notice is 3rd |
 | my tax ID letter | **tax ID letter** · to-do memo · registration | 19 ms ✅ |
@@ -354,7 +354,7 @@ The due list also labelled the hearing "**Mental hearing**", a mistranslation of
 ## What works today, and what's still being built
 
 **Safe to show on stage:**
-1. Priya's three cards: appointment 4 of 7, pay 63,08 €, insurer letter blocked on the photo. Each shows its checks and its "why".
+1. Tom's three cards: appointment 4 of 7, pay 63,08 €, insurer letter blocked on the photo. Each shows its checks and its "why".
 2. Dates computed by code: court 09.12 + 2 weeks = 23.12, referral + 4 weeks = 02.01, "by Monday" = 14.12.
 3. Find by meaning, in 9–115 ms with no model: 15 of 16 queries put the right file first.
 4. One-letter summaries in English from German letters (2–8 s).

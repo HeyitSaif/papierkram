@@ -1,7 +1,7 @@
-"""Write the expat story into demo-data-expat/: Priya Nair, a software engineer, moves to Berlin on a Blue Card.
+"""Write the expat story into demo-data-expat/: Tom Mathew, a software engineer from Bengaluru, moves to Berlin on a Blue Card.
 
 The demo for v2's proactive brain (Papierkram/plan/DEMO_EXPAT.md): 16 files that arrive over Sept-Dec 2026, in German
-she can't read well. Files refer to each other (Beitragsnummer, Versichertennummer, appointment checklist, bank
+he can't read well. Files refer to each other (Beitragsnummer, Versichertennummer, appointment checklist, bank
 statement), so the brain can connect them, notice what's missing and have drafts ready. Everything is invented:
 people, firms, numbers (IBANs pass the checksum but use bank codes starting with 0, which no German bank has; IDs with a fake check digit). Every file says "Demo – fiktiv".
 Dates are fixed around the hackathon day, Fri 11 Dec 2026.
@@ -28,7 +28,7 @@ exec(compile(ast.Module(body=_keep, type_ignores=[]), "make_demo_plus_helpers", 
 _ns["OUT"] = OUT  # helpers write into this folder
 page_image, photo, fax, save_png, pdf, voice, T = (_ns[k] for k in ("page_image", "photo", "fax", "save_png", "pdf", "voice", "T"))
 
-NAME, ADDR, PLZ = "Priya Nair", "Gärtnerstraße 18, 2. OG links", "10245 Berlin"
+NAME, ADDR, PLZ = "Tom Mathew", "Gärtnerstraße 18, 2. OG links", "10245 Berlin"
 STEUER_ID = "81 234 567 890"      # invented
 KV_NR = "N184402917"              # invented
 BEITRAG_NR = "492 718 305"        # invented
@@ -41,7 +41,7 @@ HV = "Hausverwaltung Spreeblick GmbH"
 pdf("2026-09-01_arbeitsvertrag_auszug.pdf", [[
     (16, "Arbeitsvertrag (Auszug)"), (10, ""),
     (11, f"zwischen {EMPLOYER}, Holzmarktstraße 9, 10243 Berlin (Arbeitgeber)"),
-    (11, f"und {NAME}, derzeit wohnhaft in Bengaluru, Indien (Arbeitnehmerin)"), (10, ""),
+    (11, f"und {NAME}, derzeit wohnhaft in Bengaluru, Indien (Arbeitnehmer)"), (10, ""),
     (11, "§ 1 Beginn: Das Arbeitsverhältnis beginnt am 01.09.2026. Position: Senior Software Engineer."),
     (11, "§ 2 Probezeit: Die ersten sechs Monate gelten als Probezeit (bis 28.02.2027)."),
     (11, "§ 3 Vergütung: Bruttojahresgehalt 72.000 EUR, zahlbar in 12 Monatsraten zum Monatsende."),
@@ -82,7 +82,7 @@ save_png("2026-09-22_brief_steuer_id_foto.jpg", photo(page_image(T(
     "# Mitteilung Ihrer steuerlichen Identifikationsnummer",
     "",
     "Bundeszentralamt für Steuern (fiktive Demo)",
-    f"Frau {NAME}, {ADDR}, {PLZ}",
+    f"Herr {NAME}, {ADDR}, {PLZ}",
     "",
     f"Ihre Identifikationsnummer lautet: {STEUER_ID}",
     "",
@@ -94,7 +94,7 @@ save_png("2026-09-22_brief_steuer_id_foto.jpg", photo(page_image(T(
 
 pdf("2026-09-25_krankenkasse_mitgliedsbescheinigung.pdf", [[
     (15, KASSE), (14, "Mitgliedsbescheinigung zur Vorlage beim Arbeitgeber"), (10, ""),
-    (11, f"Versicherte: {NAME}, geb. 14.03.1993"), (11, f"Versichertennummer: {KV_NR}"),
+    (11, f"Versicherter: {NAME}, geb. 14.03.1993"), (11, f"Versichertennummer: {KV_NR}"),
     (11, "Mitglied seit: 01.09.2026      Versicherungsart: versicherungspflichtig beschäftigt"),
     (11, "Beitragssatz: allgemeiner Beitragssatz 14,6 % + Zusatzbeitrag 1,9 %"), (10, ""),
     (11, "Ihre elektronische Gesundheitskarte (eGK) senden wir Ihnen nach Eingang Ihres Passfotos zu."),
@@ -107,10 +107,10 @@ save_png("2026-10-05_rundfunkbeitrag_anmeldung.png", page_image(T(
     "# Rundfunkbeitrag: Anmeldung Ihrer Wohnung",
     "Beitragsservice (fiktive Demo), 50656 Köln",
     "",
-    f"Frau {NAME}, {ADDR}, {PLZ}",
+    f"Herr {NAME}, {ADDR}, {PLZ}",
     f"Beitragsnummer: {BEITRAG_NR}",
     "",
-    "Sie sind ab 01.09.2026 als Beitragszahlerin für Ihre Wohnung angemeldet.",
+    "Sie sind ab 01.09.2026 als Beitragszahler für Ihre Wohnung angemeldet.",
     "Der Rundfunkbeitrag beträgt 18,36 Euro im Monat.",
     "Zahlungsweise: vierteljährlich, 55,08 Euro, fällig zur Mitte des Quartals.",
     "Erste Zahlung: 55,08 Euro für September bis November, fällig am 15.10.2026.",
@@ -125,7 +125,7 @@ save_png("2026-10-20_auslaenderbehoerde_einladung_foto.jpg", photo(page_image(T(
     "# Landesamt für Einwanderung Berlin (fiktive Demo)",
     "Einladung zur Vorsprache – Blaue Karte EU (§ 18g AufenthG)",
     "",
-    f"Frau {NAME}, {ADDR}, {PLZ}",
+    f"Herr {NAME}, {ADDR}, {PLZ}",
     "Vorgangsnummer: LEA-2026-0471-BK",
     "",
     "Termin: Dienstag, 12.01.2027, 09:30 Uhr, Raum 214",
@@ -156,7 +156,7 @@ voice("2026-10-28_voice_memo_call_with_landlord.m4a", [
 # ------------------------------------------------------------------ November
 pdf("2026-11-10_rundfunkbeitrag_zahlungserinnerung.pdf", [[
     (15, "Beitragsservice (fiktive Demo)"), (14, "Zahlungserinnerung"), (10, ""),
-    (11, f"Beitragsnummer: {BEITRAG_NR}"), (11, f"Frau {NAME}, {ADDR}, {PLZ}"), (10, ""),
+    (11, f"Beitragsnummer: {BEITRAG_NR}"), (11, f"Herr {NAME}, {ADDR}, {PLZ}"), (10, ""),
     (11, "Leider haben wir Ihre Zahlung für den Zeitraum 09.2026 bis 11.2026 noch nicht erhalten."),
     (11, "Offener Betrag: 55,08 Euro"), (11, "Säumniszuschlag: 8,00 Euro"),
     (12, "Bitte überweisen Sie 63,08 Euro bis spätestens 15.12.2026."), (10, ""),
@@ -169,7 +169,7 @@ pdf("2026-11-10_rundfunkbeitrag_zahlungserinnerung.pdf", [[
 
 pdf("2026-11-30_gehaltsabrechnung_november.pdf", [[
     (15, f"{EMPLOYER}"), (14, "Entgeltabrechnung November 2026"), (10, ""),
-    (11, f"Mitarbeiterin: {NAME}    Personalnummer: 1047    Eintritt: 01.09.2026"),
+    (11, f"Mitarbeiter: {NAME}    Personalnummer: 1047    Eintritt: 01.09.2026"),
     (11, f"Steuer-ID: {STEUER_ID}    Steuerklasse: 1    Konfession: rk"),
     (11, f"Krankenkasse: {KASSE}    SV-Nummer: 65 140393 N 004 (Demo)"), (10, ""),
     (11, "Bruttogehalt                                   6.000,00 EUR"),
@@ -188,12 +188,12 @@ save_png("2026-11-26_hausverwaltung_handwerkertermin.png", page_image(T(
     f"# {HV}",
     "Warschauer Platz 3, 10245 Berlin",
     "",
-    f"Frau {NAME}, {ADDR}, {PLZ}",
+    f"Herr {NAME}, {ADDR}, {PLZ}",
     "Berlin, 26.11.2026",
     "",
     "# Ankündigung: Reparatur der Heizung und Prüfung der Wasserleitung",
     "",
-    "Sehr geehrte Frau Nair,",
+    "Sehr geehrter Herr Mathew,",
     "die Firma Wärmetechnik Ost (Demo) kommt am",
     "Mittwoch, 16.12.2026, zwischen 08:00 und 12:00 Uhr in Ihre Wohnung.",
     "Bitte ermöglichen Sie den Zugang oder geben Sie den Schlüssel",
@@ -209,7 +209,7 @@ save_png("2026-12-02_krankenkasse_anforderung_einkommen_foto.jpg", photo(page_im
     f"# {KASSE}",
     "Postfach 10 20 30, 10115 Berlin",
     "",
-    f"Frau {NAME}, {ADDR}, {PLZ}",
+    f"Herr {NAME}, {ADDR}, {PLZ}",
     f"Versichertennummer: {KV_NR}",
     "",
     "# Bitte um Unterlagen",
@@ -225,22 +225,22 @@ save_png("2026-12-02_krankenkasse_anforderung_einkommen_foto.jpg", photo(page_im
     "Berlin, 01.12.2026",
 )), rotate=-1.1, blur=0.8, dark=0.95).convert("RGB"))
 
-(OUT / "2026-12-05_chat_export_colleague_tips.txt").write_text("""WhatsApp chat export (demo, invented) - Priya Nair & Lukas (colleague)
+(OUT / "2026-12-05_chat_export_colleague_tips.txt").write_text("""WhatsApp chat export (demo, invented) - Tom Mathew & Lukas (colleague)
 
 [05.12.26, 18:02] Lukas: did you do your Anmeldung already? you need it for everything
-[05.12.26, 18:03] Priya: yes in September! but the letters keep coming, all in German :(
+[05.12.26, 18:03] Tom: yes in September! but the letters keep coming, all in German :(
 [05.12.26, 18:04] Lukas: haha welcome. tip: keep the invoice from your moving company. you can deduct moving costs in your Steuererklärung 2026 because you moved for the job
 [05.12.26, 18:05] Lukas: deadline for a voluntary tax return is 31.07.2027, but if you do it you usually get money back
-[05.12.26, 18:06] Priya: ok. also why is there Kirchensteuer on my payslip?? I'm not religious
+[05.12.26, 18:06] Tom: ok. also why is there Kirchensteuer on my payslip?? I'm not religious
 [05.12.26, 18:08] Lukas: did you write a religion at the Bürgeramt? then you pay 9% church tax. you can leave the church at the Amtsgericht, it costs about 30 euros
-[05.12.26, 18:09] Priya: I think I wrote catholic because my family is... ok will check
+[05.12.26, 18:09] Tom: I think I wrote catholic because my family is... ok will check
 [05.12.26, 18:10] Lukas: and the Rundfunkbeitrag, everybody has to pay that, even without a TV. don't ignore the letters
 Demo – fiktiv. Alle Namen sind erfunden.
 """, encoding="utf-8")
 
 pdf("2026-12-07_rechnung_umzug.pdf", [[
     (15, "Blitz Umzüge & Transporte (Demo)"), (11, "Revaler Straße 2, 10245 Berlin"), (10, ""),
-    (14, "Rechnung Nr. U-2026-0913"), (11, "Rechnungsdatum: 07.12.2026"), (11, f"Kundin: {NAME}, {ADDR}, {PLZ}"),
+    (14, "Rechnung Nr. U-2026-0913"), (11, "Rechnungsdatum: 07.12.2026"), (11, f"Kunde: {NAME}, {ADDR}, {PLZ}"),
     (10, ""),
     (11, "Leistung: Umzug Flughafen BER / Lager -> Gärtnerstraße 18 am 02.09.2026"),
     (11, "2 Möbelpacker, 5 Stunden à 78,00 EUR                 780,00 EUR"),
@@ -251,7 +251,7 @@ pdf("2026-12-07_rechnung_umzug.pdf", [[
 ]])
 
 pdf("2026-12-09_kontoauszug_november.pdf", [[
-    (15, "Spreebank (Demo) – Kontoauszug 11/2026"), (11, f"Kontoinhaberin: {NAME}    IBAN: {IBAN}"), (10, ""),
+    (15, "Spreebank (Demo) – Kontoauszug 11/2026"), (11, f"Kontoinhaber: {NAME}    IBAN: {IBAN}"), (10, ""),
     (11, "Datum       Buchung                                         Betrag"),
     (11, "01.11.2026  Miete Spreeblick GmbH Gärtnerstr. 18            -1.150,00"),
     (11, "03.11.2026  BVG Deutschlandticket                              -63,00"),
