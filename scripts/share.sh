@@ -45,6 +45,7 @@ curl -s http://127.0.0.1:8765/stats | python3 -c 'import sys,json; d=json.load(s
 echo "== 4/4 ngrok tunnel"
 if ! curl -s -m 1 http://127.0.0.1:4040/api/tunnels | grep -q public_url; then
   args=(http 127.0.0.1:8765 --log stdout --log-format logfmt)
+  NGROK_URL=${NGROK_URL-heyitsaif.ngrok.io}   # Saif's reserved domain; NGROK_URL= for a random one
   [[ -n $NGROK_URL ]] && args+=(--url "$NGROK_URL")
   [[ -n $NGROK_BASIC_AUTH ]] && args+=(--basic-auth "$NGROK_BASIC_AUTH")
   nohup ngrok "${args[@]}" > $LOG 2>&1 &

@@ -9,7 +9,7 @@ through **one public URL** (an ngrok tunnel). There is **no login and no API key
 
 ## 1. Get the URL and check it
 
-Saif runs `./scripts/share.sh` and posts a URL like `https://xxxx.ngrok-free.app`. Below it is called **`$API`**.
+**`$API` = `https://heyitsaif.ngrok.io`** (Saif's reserved ngrok domain, so it doesn't change between restarts). Saif opens it with `NGROK_URL=heyitsaif.ngrok.io ./scripts/share.sh`. Below it is called **`$API`**.
 
 | Open | What you see |
 |---|---|
