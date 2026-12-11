@@ -142,6 +142,29 @@ For a PDF it returns `pages[]`, `text` and `text_layer` (empty for a pure scan).
 ### Embeddings: `POST /embed` `{"texts": ["Stromrechnung"], "as": "query"}`
 `{"dim": 768, "as": "query", "vectors": [[…768 floats…]]}`. Use `"as": "document"` for stored text. Search already does this; the route is for experiments.
 
+## 4b. More routes for the UI (`papierkram/manage.py`)
+
+All tested on a copy of the demo brain. Every one is in `$API/docs` with "Try it out".
+
+| Method + route | Body / params | Returns | For which screen |
+|---|---|---|---|
+| `GET /items` | `category, kind, status, q, from, to, sort=date\|date_asc\|added\|title, limit≤200, offset` | `{total, limit, offset, items: ItemCard[]}` | Tables, grids, paging, filters. `q` is a simple title filter; use `/search` for real search |
+| `PATCH /items/{id}` | JSON, any of `title, summary, category, doc_date, urgency (low\|medium\|high), deadlines: [{date, what}]` | `{changed, item}` | "Edit facts" in the facts drawer. A new category moves the file into that folder |
+| `DELETE /items/{id}` | | `{trashed: {id, name, title, …}}` | Delete button. Goes to `brain/.trash/`, **nothing is deleted for good** |
+| `GET /trash` | | `{items: [{id, title, name, trashed_at, …}]}` | Trash view |
+| `POST /trash/{id}/restore` | | `{restored: {id, status, …}}` | Undo. The file is read again and gets a **new id**; watch `/events` |
+| `POST /items/{id}/deadlines/done` | `{date, what?, done: true}` | `{id, deadlines: [{date, what, done}]}` | Tick off a deadline (`done: false` to undo). Done deadlines leave `/due-soon` and the calendar |
+| `GET /items/{id}/text` | | plain text | Copy text, the text tab of a viewer |
+| `GET /categories` | | `{categories: [{name, count, from, to, kinds, path}]}` | Sidebar, home tiles (all 15, empty ones with count 0) |
+| `GET /facets?facet=` | `sender\|people\|orgs\|places\|ref\|money`, `limit` | `{values: [{value, count, ids}]}` | Filter chips: "Finanzamt (2)", people, reference numbers |
+| `GET /due-soon` | `days=14, overdue_days=60, today=YYYY-MM-DD, advice=0\|1` | `{today, counts, groups: {overdue, today, next_7_days, later}, advice?}`. Each event: `date, label, who, id, urgency, money, refs, days_left, item` | "What needs doing" panel. `advice=1` adds ≤ 6 tips from the chat model (~5 s) |
+| `GET /deadlines.ics` | | iCalendar | "Add to calendar": subscribe to `$API/deadlines.ics` in Apple/Google/Outlook Calendar |
+| `POST /ask` | `{question, ids?, stream?, max_tokens?}` | `{answer, sources: ItemCard[], search, tokens_per_s}`; with `stream: true` an SSE stream: first `event: sources`, then OpenAI chunks | One-shot answer without the Next chat route: search widgets, quick-ask box, tests. Answers in the question's language and names the files |
+| `POST /describe` | multipart `file` (image) | `{text, width, height, info}` | "What is this?" on a photo before filing (~10 s). Nothing is filed |
+| `GET /export?ids=a,b` | ≤ 200 ids | ZIP: originals + digests under their brain paths + `index.json` | "Download selected", hand-off to an advisor |
+
+Live updates: `/events` also sends `status: "updated"` (after PATCH) and `status: "trashed"` (after DELETE). Refresh or remove that card.
+
 ## 5. Voice: live transcript, live chat, voice-only mode
 
 Product spec and the exact message contract: [VOICE.md](VOICE.md). Backend: done and tested (11 Dec, 13:55). UI: Lily and Matteo.

@@ -220,3 +220,8 @@ def stats() -> dict:
 from . import voice  # noqa: E402
 
 app.include_router(voice.router)
+
+# More UI routes (API_GUIDE.md §4b): list/filter, edit, trash, categories, facets, due-soon, .ics, ask, describe, export
+from . import manage  # noqa: E402
+
+app.include_router(manage.router)
