@@ -9,12 +9,18 @@ Engines (env STT_ENGINE):
 Routes:
     GET  /health      -> {"ok": true, "engine": ..., "loaded": [...], "load_s": ...}
     POST /transcribe  {"path": "/abs/file16k.wav", "lang": "de"|"en"|"auto"} -> {"lang": ..., "segments": [{start_s, end_s, text}]}
+  Live (moonshine only; the API's WebSocket /voice/live is the client):
+    POST /stream/start      {"lang": "de"|"en"} -> {"sid": ..., "lang": ..., "sample_rate": 16000}
+    POST /stream/<sid>/audio  raw 16 kHz mono PCM, Int16 little-endian -> {"events": [{type: partial|final, line, text, ...}]}
+    POST /stream/<sid>/end  -> {"events": [...], "lines": [{line, text, start_s, end_s}], "text": ..., "audio_s": ...}
 Standard library HTTP only: no new dependencies. One request at a time per model (a lock), which is what the
-ingest workers need.
+ingest workers need; a live stream shares that lock, so an upload and a live chat never run the model at once.
 """
 from __future__ import annotations
 
+import array
 import json
+import secrets
 import os
 import re
 import sys
@@ -93,6 +99,111 @@ def transcribe(path: str, lang: str) -> tuple[str, list[dict]]:
     return ("de", de) if _is_german(de) else ("en", _moonshine("en", path))
 
 
+# ---------------------------------------------------------------- live streams (Moonshine streaming API)
+STREAMS: dict[str, dict] = {}
+STREAMS_LOCK = threading.Lock()
+STREAM_IDLE_S = 120  # a stream nobody fed for 2 minutes is closed
+
+
+def _line(line, ids: dict) -> dict:
+    # Moonshine line ids are 64-bit; JavaScript numbers are not. Number the lines 0, 1, 2 ... per stream.
+    return {"line": ids.setdefault(int(line.line_id), len(ids)), "text": (line.text or "").strip(),
+            "start_s": round(float(line.start_time), 2), "end_s": round(float(line.start_time + line.duration), 2)}
+
+
+def _close(s: dict) -> None:
+    try:
+        with LOCKS[s["lang"]]:
+            s["stream"].close()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _expire() -> None:
+    now = time.time()
+    with STREAMS_LOCK:
+        old = [sid for sid, s in STREAMS.items() if now - s["t"] > STREAM_IDLE_S]
+        gone = [STREAMS.pop(sid) for sid in old]
+    for s in gone:
+        _close(s)
+
+
+def stream_start(lang: str) -> dict:
+    if ENGINE != "moonshine":
+        raise ValueError("live transcription needs STT_ENGINE=moonshine")
+    from moonshine_voice.transcriber import LineCompleted, LineTextChanged
+    lang = lang if lang in ("de", "en") else "de"
+    _expire()
+    events: list[dict] = []
+    ids: dict[int, int] = {}
+
+    def on_event(ev) -> None:
+        d = _line(ev.line, ids)
+        if not d["text"]:
+            return
+        if isinstance(ev, LineCompleted):
+            events.append({"type": "final", **d})
+        elif isinstance(ev, LineTextChanged):
+            events.append({"type": "partial", "line": d["line"], "text": d["text"]})
+
+    with LOCKS[lang]:
+        st = MODELS[lang].create_stream(update_interval=0.5)
+        st.add_listener(on_event)
+        st.start()
+    sid = secrets.token_hex(8)
+    with STREAMS_LOCK:
+        STREAMS[sid] = {"stream": st, "lang": lang, "events": events, "lock": threading.Lock(), "t": time.time(),
+                        "samples": 0, "ids": ids}
+    return {"sid": sid, "lang": lang, "sample_rate": 16000}
+
+
+def _get(sid: str) -> dict:
+    with STREAMS_LOCK:
+        s = STREAMS.get(sid)
+    if not s:
+        raise KeyError(f"no live stream {sid} (ended or idle for {STREAM_IDLE_S}s)")
+    return s
+
+
+def _take(s: dict) -> list[dict]:
+    out = list(s["events"])
+    del s["events"][:]  # the listener closes over this list: empty it in place
+    return out
+
+
+def stream_audio(sid: str, pcm: bytes) -> list[dict]:
+    s = _get(sid)
+    a = array.array("h")
+    a.frombytes(pcm[: len(pcm) // 2 * 2])
+    if sys.byteorder == "big":
+        a.byteswap()
+    samples = [x / 32768.0 for x in a]
+    with s["lock"]:
+        if samples:
+            with LOCKS[s["lang"]]:
+                s["stream"].add_audio(samples, 16000)
+            s["samples"] += len(samples)
+        s["t"] = time.time()
+        return _take(s)
+
+
+def stream_end(sid: str) -> dict:
+    s = _get(sid)
+    with STREAMS_LOCK:
+        STREAMS.pop(sid, None)
+    with s["lock"]:
+        with LOCKS[s["lang"]]:
+            tr = s["stream"].update_transcription()  # one last pass over everything heard
+            s["stream"].stop()
+        events = _take(s)
+    _close(s)
+    lines = [_line(ln, s["ids"]) for ln in tr.lines if (ln.text or "").strip()]
+    done = {e["line"] for e in events if e["type"] == "final"}
+    events += [{"type": "final", **ln} for ln in lines if ln["line"] not in done]  # at the end every line is final
+    return {"events": events, "lines": lines, "text": " ".join(ln["text"] for ln in lines),
+            "audio_s": round(s["samples"] / 16000, 2), "lang": s["lang"]}
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code: int, body: dict) -> None:
         data = json.dumps(body, ensure_ascii=False).encode()
@@ -104,11 +215,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         if self.path == "/health":
-            self._send(200, {"ok": True, "engine": ENGINE, "loaded": sorted(MODELS), "load_s": LOAD_S})
+            self._send(200, {"ok": True, "engine": ENGINE, "loaded": sorted(MODELS), "load_s": LOAD_S,
+                             "live": ENGINE == "moonshine", "streams": len(STREAMS)})
         else:
             self._send(404, {"error": "not found"})
 
     def do_POST(self) -> None:  # noqa: N802
+        if self.path.startswith("/stream/"):
+            return self._stream()
         if self.path != "/transcribe":
             return self._send(404, {"error": "not found"})
         try:
@@ -122,8 +236,27 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:  # report, keep serving
             self._send(500, {"error": f"{type(e).__name__}: {e}"})
 
+    def _stream(self) -> None:
+        body = self.rfile.read(int(self.headers.get("content-length", "0")))
+        parts = self.path.strip("/").split("/")  # stream/start | stream/<sid>/audio | stream/<sid>/end
+        try:
+            if parts == ["stream", "start"]:
+                return self._send(200, stream_start(str((json.loads(body or b"{}")).get("lang", "de"))))
+            if len(parts) == 3 and parts[2] == "audio":
+                return self._send(200, {"events": stream_audio(parts[1], body)})
+            if len(parts) == 3 and parts[2] == "end":
+                return self._send(200, stream_end(parts[1]))
+            return self._send(404, {"error": "not found"})
+        except KeyError as e:
+            self._send(404, {"error": str(e).strip("'\"")})
+        except ValueError as e:
+            self._send(501, {"error": str(e)})
+        except Exception as e:  # report, keep serving
+            self._send(500, {"error": f"{type(e).__name__}: {e}"})
+
     def log_message(self, fmt: str, *args) -> None:
-        sys.stderr.write("stt: " + fmt % args + "\n")
+        if "/audio" not in self.path:  # live audio posts several times a second: keep the log readable
+            sys.stderr.write("stt: " + fmt % args + "\n")
 
 
 if __name__ == "__main__":

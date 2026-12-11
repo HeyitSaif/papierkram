@@ -209,3 +209,9 @@ def stats() -> dict:
             "vectors": vec, "index_bytes": size, "queue": ingest.queue().qsize(), "embed_dim": config.EMBED_DIM,
             "models": {"chat": config.CHAT_URL, "extract": config.EXTRACT_URL, "embed": config.EMBED_URL},
             "embed_ok": embed.healthy()}
+
+
+# Voice routes (plan/VOICE.md): WS /voice/live, POST /voice/save, GET /voice/health
+from . import voice  # noqa: E402
+
+app.include_router(voice.router)
