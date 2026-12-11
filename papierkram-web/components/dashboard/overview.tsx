@@ -8,6 +8,12 @@ import { daysUntil, useBrain, type Section, type Stats } from "./use-brain";
 
 const open = (id: string) => useCanvas.getState().show({ type: "viewer", id });
 
+const CAT_COLORS: Record<string, string> = {
+  tax: "#0A84FF", bills: "#FF9F0A", letters: "#5E5CE6", food: "#30D158", home: "#BF5AF2", health: "#FF375F",
+  contracts: "#64D2FF", work: "#AC8E68", travel: "#40C8E0", receipts: "#FFD60A", inbox: "#8E8E93",
+};
+const catColor = (c: string) => CAT_COLORS[c] ?? "#8E8E93";
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function shortDate(iso: string) {
   const [, m, d] = iso.slice(0, 10).split("-").map(Number);
@@ -72,8 +78,8 @@ function Tiles({ stats, review }: { stats: Section<Stats | null>; review: ItemCa
           {cats.length === 0 && stats.state === "ok" ? <span className="dk-dim">Nothing filed yet.</span> : null}
           {cats.slice(0, 6).map(([c, n]) => (
             <div key={c} className="dk-bar-row">
-              <span className="dk-bar-name">{c}</span>
-              <span className="dk-bar-track"><span style={{ width: `${(n / max) * 100}%` }} /></span>
+              <span className="dk-bar-name"><i className="dk-swatch" style={{ background: catColor(c) }} />{c}</span>
+              <span className="dk-bar-track"><span style={{ width: `${(n / max) * 100}%`, background: catColor(c) }} /></span>
               <span className="dk-mono dk-bar-n">{n}</span>
             </div>
           ))}
@@ -107,7 +113,7 @@ function DeadlineRow({ e, today }: { e: DeadlineEvent; today: Date }) {
   return (
     <li>
       <button type="button" className="dk-dl" onClick={() => open(e.id)}>
-        <span className="dk-mono dk-dl-date">{shortDate(e.date)}</span>
+        <span className={`dk-cal ${hot ? "dk-cal-hot" : ""}`}><span className="dk-cal-m">{shortDate(e.date).split(" ")[1]}</span><span className="dk-cal-d">{shortDate(e.date).split(" ")[0]}</span></span>
         <span className="dk-dl-main">
           <span className="dk-dl-label">{e.label}</span>
           {e.who ? <span className="dk-dim">{e.who}</span> : null}
@@ -155,7 +161,7 @@ function Recent({ section }: { section: Section<ItemCard[]> }) {
               </span>
               <span className="dk-rec-main">
                 <span className="dk-rec-t">{it.title || it.name}</span>
-                <span className="dk-dim dk-rec-s">{it.category}{it.doc_date ? <> · <span className="dk-mono">{it.doc_date.slice(0, 10)}</span></> : null}</span>
+                <span className="dk-dim dk-rec-s"><i className="dk-swatch" style={{ background: catColor(it.category) }} />{it.category}{it.doc_date ? <> · <span className="dk-mono">{it.doc_date.slice(0, 10)}</span></> : null}</span>
               </span>
               {it.status === "needs_review" ? <span className="dk-chip dk-chip-hot">review</span> : it.status === "processing" || it.status === "reading" ? <span className="dk-chip">reading</span> : null}
             </button>
