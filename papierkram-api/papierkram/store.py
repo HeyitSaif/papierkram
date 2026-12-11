@@ -45,6 +45,9 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS drafts (draft_id TEXT PRIMARY KEY, item_id TEXT, case_id TEXT, skill TEXT, status TEXT,
   due TEXT, inputs_hash TEXT, user_edited INTEGER DEFAULT 0, card_json TEXT, created_at TEXT, updated_at TEXT);
 CREATE INDEX IF NOT EXISTS drafts_item ON drafts(item_id);
+-- links between files with the reason and the line that proves it (memory.py)
+CREATE TABLE IF NOT EXISTS links (src TEXT, dst TEXT, kind TEXT, why TEXT, weight REAL, passage TEXT, PRIMARY KEY (src, dst));
+CREATE INDEX IF NOT EXISTS links_src ON links(src);
 """
 
 _lock = threading.RLock()

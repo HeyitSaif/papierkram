@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from . import embed, search, store
+from . import embed, memory, search, store
 
 FACT_KEYS = ["doc_type", "sender", "doc_date", "deadlines", "money", "reference_ids", "actions", "decisions",
              "people", "orgs", "places", "items", "urgency"]
@@ -50,6 +50,8 @@ def _passages(text: str, question: str) -> list[str]:
 
 
 def _related(item_id: str) -> list[dict]:
+    if got := memory.linked(item_id, 5):  # links with the reason and the line that shows it (memory.py)
+        return got
     rows = store.q("""SELECT DISTINCT f2.id FROM facets f1 JOIN facets f2 ON f1.norm=f2.norm AND f2.id<>f1.id
                       WHERE f1.id=? AND f1.facet IN ('ref','orgs','people') AND length(f1.norm)>=4 LIMIT 6""", (item_id,))
     out = []

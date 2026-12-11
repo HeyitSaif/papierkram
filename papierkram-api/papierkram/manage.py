@@ -235,18 +235,79 @@ def facets(facet: str = Query("orgs", pattern="^(sender|people|orgs|places|ref|m
 
 
 def _open_deadlines(today: dt.date, days: int, overdue_days: int) -> list[dict]:
+    """Open deadlines, soonest first. Skips files that say they are already paid (rules.paid_marker), and merges the
+    same date mentioned by several files of one matter (same reference id or same label) into one row with `also`."""
     lo, hi = (today - dt.timedelta(days=overdue_days)).isoformat(), (today + dt.timedelta(days=days)).isoformat()
-    out = []
+    out: list[dict] = []
+    seen: dict[tuple, dict] = {}
     for d in store.q("SELECT id, due, what, who FROM deadlines WHERE done=0 AND due BETWEEN ? AND ? ORDER BY due", (lo, hi)):
         r = store.get_file(d["id"])
         if not r:
             continue
         v = store.verticals(r)
-        money = ", ".join(f"{m.get('amount')} {m.get('currency', '')}".strip() for m in v.get("money", [])[:2])
-        out.append({"date": d["due"], "label": d["what"], "who": d["who"], "id": d["id"], "urgency": v.get("urgency"),
-                    "money": money or None, "refs": v.get("reference_ids", [])[:3], "item": search.card(r),
-                    "days_left": (dt.date.fromisoformat(d["due"]) - today).days})
+        if v.get("paid"):
+            continue
+        rule_amt = next((m for m in v.get("money", []) if m.get("source") == "rule"), None)
+        money = (f"{rule_amt['amount']:.2f} EUR".replace(".", ",") if rule_amt else
+                 ", ".join(f"{m.get('amount')} {m.get('currency', '')}".strip() for m in v.get("money", [])[:2]))
+        refs = v.get("reference_ids", [])[:3]
+        days_left = (dt.date.fromisoformat(d["due"]) - today).days
+        if days_left < 0 and _superseded(d["id"], r["doc_date"], today):
+            continue  # an old due date of a matter that has a newer letter with an open date (reminder after the bill)
+        linked_ids = {x["dst"] for x in store.q("SELECT dst FROM links WHERE src=?", (d["id"],))}
+        keys = [(d["due"], ingest.norm_id(x)) for x in refs if len(ingest.norm_id(x)) >= 5] + \
+               [(d["due"], re.sub(r"\W+", "", (d["what"] or "").lower())[:30])] + [(d["due"], "file:" + d["id"])]
+        dup = next((seen[k] for k in keys if k in seen), None) or \
+            next((seen[(d["due"], "file:" + x)] for x in linked_ids if (d["due"], "file:" + x) in seen), None)
+        if dup:
+            if d["id"] != dup["id"] and d["id"] not in [a["id"] for a in dup["also"]]:
+                dup["also"].append({"id": d["id"], "title": r["title"]})
+            continue
+        e = {"date": d["due"], "label": d["what"], "who": d["who"], "id": d["id"], "urgency": v.get("urgency"),
+             "money": money or None, "refs": refs, "item": search.card(r), "also": [],
+             "days_left": days_left}
+        for k in keys:
+            seen[k] = e
+        out.append(e)
     return out
+
+
+def _superseded(item_id: str, doc_date: str | None, today: dt.date) -> bool:
+    """True if a file linked by the same reference number is newer and still has an open date from today on."""
+    for x in store.q("""SELECT f.id, f.doc_date FROM links l JOIN files f ON f.id=l.dst
+                        WHERE l.src=? AND l.kind='ref'""", (item_id,)):
+        if (x["doc_date"] or "") > (doc_date or "") and store.q1(
+                "SELECT 1 FROM deadlines WHERE id=? AND done=0 AND due>=?", (x["id"], today.isoformat())):
+            return True
+    return False
+
+
+DUE_Q = re.compile(r"(?i)\b(pay|paying|zahlen|bezahlen|überweisen|due|fällig|overdue|überfällig|deadlines?|fristen?|"
+                   r"what do i (?:have|need) to do|was muss ich|to-?dos?|before christmas|vor weihnachten|bis weihnachten|"
+                   r"this week|next week|diese woche|nächste woche|this month|diesen monat|next \d+ (?:days|weeks)|"
+                   r"nächsten \d+ (?:tage|wochen))\b")
+
+
+PAST_Q = re.compile(r"(?i)\b(did i|have i|habe ich|hab ich|was it|wurde|already|schon)\b")  # "did I pay X?" is a lookup
+
+
+def due_window(question: str, today: dt.date) -> int:
+    """How many days ahead a due-question looks: 'before Christmas' -> to 24.12, 'this month' -> month end, 'next 2 weeks'."""
+    q = question.lower()
+    if re.search(r"christmas|weihnachten", q):
+        xmas = dt.date(today.year, 12, 24)
+        return max(1, (xmas - today).days if xmas >= today else 14)
+    if m := re.search(r"next (\d+) (day|week)|nächsten (\d+) (tag|woche)", q):
+        n = int(m.group(1) or m.group(3))
+        return n * (7 if (m.group(2) or m.group(4)).startswith(("week", "woche")) else 1)
+    if re.search(r"this week|diese woche", q):
+        return 7 - today.weekday()
+    if re.search(r"next week|nächste woche", q):
+        return 14 - today.weekday()
+    if re.search(r"this month|diesen monat", q):
+        nxt = (today.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+        return (nxt - today).days
+    return 30
 
 
 @router.get("/due-soon")
@@ -316,15 +377,37 @@ async def ask(body: AskIn):
     stream=true returns the model's OpenAI-style SSE stream; the sources come first as `event: sources`."""
     ids = body.ids
     found = None
+    if not ids and DUE_Q.search(body.question) and not PAST_Q.search(body.question):
+        # "what do I have to pay / what's due / anything overdue": the answer is the due list, not a search
+        # (Fable review §2.2: search handed the model two voice memos instead of the five bills)
+        today = dt.date.today()
+        evs = await asyncio.to_thread(_open_deadlines, today, due_window(body.question, today), 60)
+        lines = [f"- {e['date']} ({'overdue by ' + str(-e['days_left']) + ' days' if e['days_left'] < 0 else 'in ' + str(e['days_left']) + ' days'}): "
+                 f"{e['label']}" + (f" | amount: {e['money']}" if e['money'] else "") + f" | file: {e['item']['title']}" +
+                 (f" (also in: {', '.join(a['title'] for a in e['also'])})" if e['also'] else "") for e in evs[:20]]
+        sources = [e["item"] for e in evs[:8]]
+        msgs = [{"role": "system", "content": ASK_SYSTEM},
+                {"role": "user", "content": f"Today is {today.isoformat()}. My open deadlines, from my own files "
+                 f"(dates and amounts were checked against the text):\n" + ("\n".join(lines) or "(none)") +
+                 f"\n\nQuestion: {body.question}"}]
+        return await _answer(body, msgs, sources, {"mode": "due", "reason": f"{len(evs)} open deadlines"})
     if not ids:
         found = await asyncio.to_thread(search.search, body.question, None, None, None, None, 5)
         ids = [r["id"] for r in found["results"][:3]]
     ctx = await asyncio.to_thread(understand.context, ids, body.question) if ids else {"files": []}
     sources = [f["card"] for f in ctx["files"]]
+    def linked(f: dict) -> str:  # the linked files with the reason and the line that proves it (memory.py)
+        rel = [r for r in f.get("related", []) if r.get("why")][:3]
+        return ("\nLinked files:\n" + "\n".join(f"- \"{r['title']}\" ({r['why']})" + (f": \"{r['passage']}\"" if r.get("passage") else "")
+                                             for r in rel)) if rel else ""
     docs = "\n\n".join(f"## {f['title']} ({f['category']}, {f.get('doc_date') or 'no date'}, id {f['id']})\n"
-                       f"Facts: {json.dumps(f['facts'], ensure_ascii=False)}\n{f['text'][:3000]}" for f in ctx["files"])
+                       f"Facts: {json.dumps(f['facts'], ensure_ascii=False)}\n{f['text'][:3000]}{linked(f)}" for f in ctx["files"])
     msgs = [{"role": "system", "content": ASK_SYSTEM},
             {"role": "user", "content": f"Files:\n{docs or '(no matching files)'}\n\nQuestion: {body.question}"}]
+    return await _answer(body, msgs, sources, {"mode": found["mode"], "reason": found["reason"]} if found else None)
+
+
+async def _answer(body, msgs: list[dict], sources: list[dict], how: dict | None):
     payload = {"messages": msgs, "max_tokens": body.max_tokens, "temperature": 0.2,
                "chat_template_kwargs": {"enable_thinking": False}}
     if body.stream:
@@ -342,7 +425,7 @@ async def ask(body: AskIn):
         raise HTTPException(502, f"chat model: {r.text[:200]}")
     d = r.json()
     return {"question": body.question, "answer": d["choices"][0]["message"]["content"].strip(), "sources": sources,
-            "search": {"mode": found["mode"], "reason": found["reason"]} if found else None,
+            "search": how,
             "tokens_per_s": round(d.get("timings", {}).get("predicted_per_second", 0), 1)}
 
 

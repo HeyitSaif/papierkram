@@ -26,6 +26,8 @@ async def lifespan(app: FastAPI):
     tasks = [asyncio.create_task(ingest.worker(n)) for n in range(config.WORKERS)]
     for i in ingest.requeue_unfinished():
         ingest.enqueue(i)
+    from . import memory
+    loop.run_in_executor(None, memory.rebuild_quietly)  # links for brains read in before memory.py existed
     log.info("brain at %s, %d vectors", config.BRAIN, store.VECS.count())
     yield
     for t in tasks:
@@ -103,8 +105,10 @@ def item(item_id: str) -> dict:
     r = _row(item_id)
     v = store.verticals(r)
     segs = [dict(c) for c in store.q("SELECT chunk, start_s, end_s, page, text FROM chunks WHERE id=? ORDER BY chunk", (item_id,))]
-    related = store.q("""SELECT DISTINCT f2.id FROM facets f1 JOIN facets f2 ON f1.norm=f2.norm AND f2.id<>f1.id
-                         WHERE f1.id=? AND f1.facet IN ('ref','orgs','people') AND length(f1.norm)>=4 LIMIT 10""", (item_id,))
+    from . import memory
+    related = [{"id": x["id"]} for x in memory.linked(item_id, 10)] or store.q(
+        """SELECT DISTINCT f2.id FROM facets f1 JOIN facets f2 ON f1.norm=f2.norm AND f2.id<>f1.id
+           WHERE f1.id=? AND f1.facet IN ('ref','orgs','people') AND length(f1.norm)>=4 LIMIT 10""", (item_id,))
     rel_cards = [search.card(dict(x)) for x in store.q(
         f"SELECT * FROM files WHERE id IN ({','.join('?' * len(related))})", tuple(x["id"] for x in related))] if related else []
     return {**search.card(r), "verticals": v, "full_text": r["full_text"] or "", "segments": segs,

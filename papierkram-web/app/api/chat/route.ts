@@ -26,6 +26,7 @@ async function brain<T = unknown>(path: string, params: Record<string, string | 
   return (await r.json()) as T;
 }
 
+type DueRow = { date: string; label: string; id: string; item: Card; money: string | null; days_left: number; also: { id: string; title: string }[] };
 type Card = {
   id: string; title: string; summary: string; kind: string; category: string; doc_date: string | null;
   why: string[]; hit?: { start_s?: number; page?: number; snippet?: string }; sensitivity?: string | null;
@@ -35,7 +36,7 @@ type Card = {
 type FileContext = {
   id: string; card: Card; title: string; kind: string; category: string; doc_date: string | null; summary: string;
   facts: Record<string, unknown>; text: string; text_is_whole: boolean;
-  related: { id: string; title: string; category: string; doc_date: string | null }[];
+  related: { id: string; title: string; category: string; doc_date: string | null; why?: string; passage?: string | null }[];
 };
 type ContextRes = { question: string; files: FileContext[]; missing: string[] };
 type SearchRes = { query: string; mode: "single" | "many" | "none"; reason?: string; results: Card[]; took_ms?: number;
@@ -67,7 +68,8 @@ function fmtFact(k: string, v: unknown): string {
 /** One file as the model reads it: facts first, then the text, then the linked files. */
 function fmtFile(f: FileContext, maxText = 2500): string {
   const facts = Object.entries(f.facts).map(([k, v]) => `  ${k}: ${fmtFact(k, v)}`).join("\n");
-  const rel = f.related.length ? `Linked files (same people, offices or ids): ${f.related.map((r) => `${r.id} "${r.title}"`).join(", ")}` : "";
+  const rel = f.related.length ? "Linked files (read these to connect the dots):\n" + f.related.map((r) =>
+    `- ${r.id} "${r.title}"${r.why ? ` (${r.why})` : ""}${r.passage ? `: "${r.passage}"` : ""}`).join("\n") : "";
   return [`FILE ${f.id} "${f.title}" (${f.kind}, ${f.category}, ${f.doc_date ?? "no date"})`,
     f.summary ? `Summary: ${f.summary}` : "", facts ? `Facts:\n${facts}` : "",
     `${f.text_is_whole ? "Full text" : "Most relevant passages"}:\n<<<\n${f.text.slice(0, maxText)}\n>>>`, rel]
@@ -279,15 +281,25 @@ function makeTools(ctx: Ctx) {
     }),
 
     get_deadlines: tool({
-      description: "List deadlines and due dates across all files ('what's due', 'what do I have to do this month').",
+      description: "Open deadlines and payments across all files: 'what's due', 'what do I have to pay', 'anything overdue', " +
+        "'what do I have to do this month / before Christmas'. Dates and amounts are checked against the files; paid bills are left out.",
       inputSchema: z.object({ from: z.string().optional().describe("ISO date"), to: z.string().optional().describe("ISO date") }),
-      execute: async ({ from, to }) => brain<{ events: { date: string; label: string; id: string; item: Card }[] }>("/deadlines", { from, to }),
+      // Reads /due-soon (Fable review §2.5): open rows only, overdue included, one row per matter, amount from the bill
+      execute: async ({ from, to }) => {
+        const t0 = today();
+        const days = to ? Math.max(1, Math.round((Date.parse(to) - Date.parse(t0)) / 86400000)) : 30;
+        const d = await brain<{ groups: Record<string, DueRow[]> }>("/due-soon", { days: Math.min(days, 365), overdue_days: 60 });
+        const rows = Object.values(d.groups).flat().filter((e) => !from || from <= t0 || e.date >= from)
+          .sort((a, b) => a.date.localeCompare(b.date));
+        return { events: rows };
+      },
       toModelOutput: ({ output }) => {
-        const o = output as { events: { date: string; label: string; id: string; item: Card }[] };
-        if (!o.events.length) return { type: "text", value: "No deadlines found." };
-        return { type: "text", value: `${o.events.length} deadlines, shown as a timeline on the right:\n` +
-          o.events.slice(0, 15).map((e) => `- ${e.date}: ${e.label} (${e.item.title}, ${e.id})`).join("\n") +
-          `\nAnswer in ${ctx.lang}. List the most important first; name each file by its title, never by its id.` };
+        const o = output as { events: DueRow[] };
+        if (!o.events.length) return { type: "text", value: "Nothing open in that time." };
+        return { type: "text", value: `${o.events.length} open, shown as a timeline on the right (today is ${today()}):\n` +
+          o.events.slice(0, 15).map((e) => `- ${e.date} (${e.days_left < 0 ? `OVERDUE by ${-e.days_left} days` : `in ${e.days_left} days`}): ` +
+            `${e.label}${e.money ? `, amount ${e.money}` : ""} (${e.item.title}, ${e.id})`).join("\n") +
+          `\nAnswer in ${ctx.lang}. Overdue first, then by date; give each amount; name each file by its title, never by its id.` };
       },
     }),
 
@@ -355,6 +367,7 @@ Examples:
 - "What does the Finanzamt letter want from me?" -> search_files {"query":"Finanzamt letter"}, then explain: what, by when, what happens if not.
 - "What's going on with my taxes?" -> search_files {"query":"Finanzamt Steuer tax"}, then read_files with the top 3 ids, then connect them.
 - "what do I have to do this month?" -> get_deadlines {"from":"${today().slice(0, 8)}01","to":"${monthEnd()}"}
+- "What do I have to pay before Christmas?" / "Is anything overdue?" -> get_deadlines {"to":"${today().slice(0, 4)}-12-24"} / get_deadlines {}
 - "Compare my menus: which has vegan dishes under 12 euros?" -> search_files {"query":"food menus","category":"food"} (or reuse the ids already found), then render_canvas {"title":"Menus compared","blocks":[{"type":"compare","ids":[the ids],"fields":["items"]}]}, then answer from the files.`;
 
 const MAX_STEPS = 6;

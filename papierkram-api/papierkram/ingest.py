@@ -20,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import config, embed, events, extract, media, store
+from . import config, embed, events, extract, media, memory, rules, store
 
 log = logging.getLogger("papierkram.ingest")
 
@@ -272,6 +272,8 @@ def process(item_id: str) -> None:
     status = info["status"]
     if not v.get("title"):
         v["title"] = row["title"]
+    # step 5b: rules pass (rules.py): code checks the model's dates and amounts against the text, no model (V2_PLAN §3)
+    v = rules.apply(v, plain, name)
 
     # step 6: brain path
     t = time.time()
@@ -349,6 +351,7 @@ def process(item_id: str) -> None:
     store.x("UPDATE files SET timings_json=? WHERE id=?", (json.dumps(tm), item_id))
 
     # step 9
+    memory.rebuild_quietly()  # links to the files already there (memory.py), before the UI hears 'ready'
     events.publish({"id": item_id, "status": status, "title": v["title"], "category": category, "kind": kind,
                     "summary": v["summary"], "path": rel(dest)})
 
