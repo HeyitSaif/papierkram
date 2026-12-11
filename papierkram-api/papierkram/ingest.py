@@ -54,7 +54,13 @@ def rel(p: Path) -> str:
 
 
 def abspath(relpath: str) -> Path:
-    return (config.BRAIN.parent / relpath).resolve()
+    p = (config.BRAIN.parent / relpath).resolve()
+    if not p.exists() and len(parts := Path(relpath).parts) > 1:
+        # stored paths start with the brain folder's name ("lawyer/work/..."): a copied or renamed brain still finds its files
+        q = (config.BRAIN / Path(*parts[1:])).resolve()
+        if q.exists():
+            return q
+    return p
 
 
 def humanize(name: str) -> str:
