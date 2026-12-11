@@ -190,14 +190,14 @@ while we build, never in the product (there, everything is on one machine).
 |---|---|---|---|---|
 | 1 | ✅ `POST /ingest/path`, `/watch` (+ local-only guard, allowed roots) | Saif | done | — |
 | 2 | ✅ `POST /screen/context` (OCR + image vector + facets, `screen_id` cache) | Saif | done | — |
-| 3 | ✅ `/api/chat`: `client: "bubble"`, `screen` context · 🔨 `get_deadlines` → `/due-soon` | Saif | 0.5 left | 2 |
+| 3 | ✅ `/api/chat`: `client: "bubble"`, `screen` context (`4f900de`) · `get_deadlines` → `/due-soon` (`d8be1f9`) | Saif | done | 2 |
 | 4 | Web drop zone: window overlay, folder walk, upload queue, SSE progress chips, duplicate state, due toast | Lily / Matteo | 2 | ✅ backend |
 | 5 | Web type-ahead on `/search`, due-soon panel, facts editing (PATCH), trash/restore | Lily / Matteo | 2 | ✅ backend |
 | 6 | Floating assistant MVP: bubble, hotkey, panel with `useChat`, drop target, badge | floating-app builder | 3 | 3, 4 |
 | 7 | Floating assistant: "What's this?" screen flow, voice hold-to-talk | floating-app builder | 2 | 2, 3 |
-| 8a | v2 rules pass: relative deadlines, weekdays, amounts, IBAN + payee, paid markers ([V2_PLAN.md](V2_PLAN.md) §3) | Saif | 0.5 | — |
-| 8b | v2 links: same reference id → case, same fact, linked passages in `/context` | Saif | 0.6 | 8a |
-| 8c | v2 `drafts` table, `after_ingest`, 3 cards (payment, checklist, send-documents letter), `/drafts` + SSE `draft` | Saif | 0.7 | 8a, 8b |
+| 8a | ✅ v2 rules pass: relative deadlines, weekdays, amounts, IBAN + payee, paid markers ([V2_PLAN.md](V2_PLAN.md) §3; `rules.py`, `d8be1f9`) | Saif | done | — |
+| 8b | ✅ v2 links: same reference id, same fact, org, person, term; reason + linked passage in `/context` (`memory.py`, `d8be1f9`). Links only: no `case_id` yet | Saif | done | 8a |
+| 8c | ✅ v2 `drafts` table, `/drafts` + SSE `draft` (`de39b65`); `after_ingest`, real payment and checklist cards, `POST /drafts/rebuild` (`proactive.py`, `25803c8`, tests `5ea2614`). The send-documents letter is mock only | Saif | done | 8a, 8b |
 | 8d | v2 chat tools `get_case_memory`, `manage_draft` (list / show / create / revise only); **after the hackathon** | Saif | — | 8c |
 | 8e | Card UI in the web app: `DraftCard` variants (payment, checklist, letter), Approve / Dismiss, Today panel, live `draft` events | Lily + Matteo | 2 | mock `/drafts`, then 8c |
 | 9 | Demo script with the expat story: the **draft is the centre** and runs in the web app alone (drop → card → letter); "What's this?" in the bubble is an optional 15-second beat | Gökhan | 1 | 4, 8c (start now on the mock) |
