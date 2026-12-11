@@ -220,6 +220,14 @@ def rebuild() -> int:
             merged[find(k)] |= ent["org"][k]
             disp.setdefault(("org", find(k)), disp.get(("org", k), " ".join(k)))
         ent["org"] = merged
+        # the brain's owner (the person the letters are addressed to) is in most files: never a link
+        owner = collections.Counter()
+        for f in files.values():
+            for m in re.finditer(r"(?m)^\s*(?:Frau|Herrn?|Mr\.?|Mrs\.?|Ms\.?|Kontoinhaber(?:in)?:)\s+([^,\n]{3,40})", f["full_text"] or ""):
+                if k := _person_key(m.group(1)):
+                    owner[k[0]] += 1
+        for k in [k for k in ent["person"] if owner[k[0]] >= 2]:
+            del ent["person"][k]
         pk = list(ent["person"])
         pparent = {k: k for k in pk}
 
