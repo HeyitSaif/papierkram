@@ -132,6 +132,20 @@ def _looks_org(s: str) -> bool:
     return bool(re.search(r"(?i)\b(gmbh|ug|ag|kanzlei|design|labs|versicherung|bank|praxis)\b", s or ""))
 
 
+_STREET = re.compile(r"(?i)\b[\wäöüß.-]*(?:straße|strasse|str\.|weg|allee|platz|ufer|damm|ring|gasse|chaussee)\s+\d+|\b\d{5}\s+[A-ZÄÖÜ][\wäöüß-]+")
+
+
+def _address_blocks(text: str) -> str:
+    """The lines of a text that belong to an address block or letterhead: a line with a street or a postcode, and the two
+    non-empty lines above it (name, company). Normalised and space-padded, for whole-word tests."""
+    lines = [ln for ln in text.splitlines() if ln.strip()][:60]
+    keep: set[int] = set()
+    for i, ln in enumerate(lines):
+        if _STREET.search(ln):
+            keep |= {i, i - 1, i - 2}
+    return " " + _ntext(" \n ".join(lines[i] for i in sorted(keep) if i >= 0)) + " "
+
+
 def _distinctive(k: tuple) -> set[str]:
     return {t for t in k if len(t) >= 5 and t not in GENERIC}
 
@@ -223,10 +237,38 @@ def rebuild() -> int:
         # the brain's owner (the person the letters are addressed to) is in most files: never a link
         owner = collections.Counter()
         for f in files.values():
+            seen = set()
             for m in re.finditer(r"(?m)^\s*(?:Frau|Herrn?|Mr\.?|Mrs\.?|Ms\.?|Kontoinhaber(?:in)?:)\s+([^,\n]{3,40})", f["full_text"] or ""):
                 if k := _person_key(m.group(1)):
-                    owner[k[0]] += 1
+                    seen.add(k[0])
+            # "Erika Beispiel, Lindenallee 7, 10405 Musterstadt" or the name on the line above the street: an addressee
+            lines = [ln.strip() for ln in (f["full_text"] or "").splitlines() if ln.strip()][:40]
+            for i, ln in enumerate(lines):
+                name = re.match(r"^(?:Frau |Herrn? )?([A-ZÄÖÜ][a-zäöüß]+(?: [A-ZÄÖÜ][a-zäöüß-]+){1,2})(?:,|$)", ln)
+                if name and (_STREET.search(ln) or any(_STREET.search(x) for x in lines[i + 1:i + 3])) and not _looks_org(ln):
+                    if k := _person_key(name.group(1)):
+                        seen.add(k[0])
+            for s in seen:
+                owner[s] += 1
         for k in [k for k in ent["person"] if owner[k[0]] >= 2]:
+            del ent["person"][k]
+        # the brain's own office (the firm or practice whose files these are) stands in the address block or letterhead of
+        # most files, as the addressee or as a party: like the owner's name it would link everything to everything
+        # (USE_CASES G12: "same org Kanzlei Hartmann" tied the IT contract and the lease to the court case). The other side
+        # has an address block only in its own letters.
+        blocks = {fid: _address_blocks(f["full_text"] or "") for fid, f in files.items()}
+        padded = {fid: " " + _ntext(f["full_text"] or "") + " " for fid, f in files.items()}
+        selfwords: set[str] = set()
+        for k in list(ent["org"]):
+            d = _distinctive(k)
+            if not d:
+                continue
+            in_blocks = sum(1 for b in blocks.values() if any(f" {t} " in b for t in d))
+            present = len(ent["org"][k] | {fid for fid, x in padded.items() if any(f" {t} " in x for t in d)})
+            if in_blocks >= 2 and present >= max(3, 0.5 * n):
+                selfwords |= d
+                del ent["org"][k]
+        for k in [k for k in ent["person"] if k[0] in selfwords]:
             del ent["person"][k]
         pk = list(ent["person"])
         pparent = {k: k for k in pk}
