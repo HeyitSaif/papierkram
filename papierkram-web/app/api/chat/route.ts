@@ -40,6 +40,8 @@ type Draft = {
 const draftText = (c: Draft, full = false) =>
   `- ${c.draft_id} [${c.skill}, ${c.status}${c.due ? `, due ${c.due}` : ""}] ${c.title}. ${c.why}` +
   (c.status === "blocked" && c.checks.some((k) => !k.ok) ? " Blocked because: " + c.checks.filter((k) => !k.ok).map((k) => k.note || k.name).join("; ") + "." : "") +
+  (!full && c.checklist?.length ? ` Found: ${c.checklist.filter((x) => x.state === "have").map((x) => x.label).join(", ") || "none"}.` +
+    (c.checklist.some((x) => x.state !== "have") ? ` Still to get: ${c.checklist.filter((x) => x.state !== "have").map((x) => `${x.label} (${x.state})`).join(", ")}.` : " Nothing missing.") : "") +
   (full ? (c.checklist?.length ? "\n  Checklist: " + c.checklist.map((x) => `${x.label}: ${x.state}${x.note ? ` (${x.note})` : ""}`).join("; ") : "") +
     (c.status !== "blocked" && c.checks.some((k) => !k.ok) ? "\n  To check: " + c.checks.filter((k) => !k.ok).map((k) => k.note || k.name).join("; ") : "") +
     (c.gloss ? `\n  What the letter does: ${c.gloss}` : "") : "");
@@ -91,16 +93,28 @@ function fmtFact(k: string, v: unknown): string {
   return typeof v === "object" && v ? JSON.stringify(v) : String(v);
 }
 
-/** One file as the model reads it: facts first, then the text, then the linked files. */
-function fmtFile(f: FileContext, maxText = 2500): string {
-  const facts = Object.entries(f.facts).map(([k, v]) => `  ${k}: ${fmtFact(k, v)}`).join("\n");
-  const rel = f.related.length ? "Linked files (read these to connect the dots):\n" + f.related.map((r) =>
-    `- ${r.id} "${r.title}"${r.why ? ` (${r.why})` : ""}${r.passage ? `: "${r.passage}"` : ""}`).join("\n") : "";
-  return [`FILE ${f.id} "${f.title}" (${f.kind}, ${f.category}, ${f.doc_date ?? "no date"})`,
-    f.summary ? `Summary: ${f.summary}` : "", facts ? `Facts:\n${facts}` : "",
-    `${f.kind === "audio" ? "Transcript (speakers are not labelled: work out who says \"I\" and \"we\" before you attribute anything)" : f.text_is_whole ? "Full text" : "Most relevant passages"}:\n<<<\n${f.text.slice(0, maxText)}\n>>>`, rel,
-    f.cards?.length ? "Already prepared for this file (tell the user; the card is on the Today panel):\n" +
-      f.cards.map((c) => `- [${c.skill}, ${c.status}] ${c.title}. ${c.why}`).join("\n") : ""]
+/** One file as the model reads it (Fable review 11 Dec: half the tokens, fewer party mix-ups). With the whole text in the
+ *  prompt only the checked dates go on top of it; the 2B summary and actions repeat the text and are sometimes wrong.
+ *  `shown` = ids already in this result, so they are not listed again as linked files. */
+function fmtFile(f: FileContext, maxText = 2500, shown: string[] = []): string {
+  const fa = f.facts as Record<string, unknown>;
+  const whole = f.text_is_whole;
+  const dl = (fa.deadlines as { date?: string; what?: string }[] | undefined) ?? [];
+  const rows = [dl.length ? "Dates to act on (checked): " + dl.map((d) => `${d.date} ${d.what ?? ""}`).join("; ") : ""];
+  if (Array.isArray(fa.items) && ["food", "bills", "receipts"].includes(f.category)) rows.push(`Items: ${fmtFact("items", fa.items)}`);
+  if (!whole) {
+    if (f.summary) rows.push(`Summary: ${f.summary}`);
+    if (fa.money) rows.push(`Amounts: ${fmtFact("money", fa.money)}`);
+    if (fa.reference_ids) rows.push(`Reference numbers: ${fmtFact("reference_ids", fa.reference_ids)}`);
+    for (const k of ["actions", "decisions"]) if (fa[k]) rows.push(`${k}: ${fmtFact(k, fa[k])}`);
+  }
+  const rel = f.related.filter((r) => !shown.includes(r.id)).slice(0, 3);
+  const label = f.kind === "audio" ? "Transcript (speakers are not labelled: work out who says \"I\" and \"we\" before you attribute anything)"
+    : whole ? "Full text" : "Most relevant passages";
+  return [`FILE "${f.title}" (id ${f.id}): ${f.kind}, ${f.category}, ${f.doc_date ?? "no date"}${fa.sender && f.kind !== "audio" ? `, from ${fa.sender}` : ""}`,
+    ...rows, `${label}:\n<<<\n${f.text.slice(0, maxText).trim()}\n>>>`,
+    rel.length ? "Linked files:\n" + rel.map((r) => `- "${r.title}" (id ${r.id}${r.why ? `; ${r.why}` : ""})${r.passage ? `: "${r.passage.slice(0, 220)}"` : ""}`).join("\n") : "",
+    f.cards?.length ? "Already prepared (tell the user; the card is on the Today panel):\n" + f.cards.map((c) => `- [${c.skill}, ${c.status}] ${c.title}. ${c.why}`).join("\n") : ""]
     .filter(Boolean).join("\n");
 }
 
@@ -124,11 +138,10 @@ function checkedItems(files: FileContext[], question: string): string {
 // Tool outputs must not depend on the current turn: the AI SDK re-renders every earlier tool result on each request, so
 // anything turn-specific here (language, voice, the question) would rewrite history and void llama-server's prompt cache
 // (agy review 11 Dec). Language and length come from the note on the user's message instead.
-const ANSWER_RULE = "Answer in the language the note on the user's message names, from these files only. Explain in plain words what it " +
-  "means for the user and what to do by when; quote dates, amounts, names and reference numbers exactly and name the file title (never an " +
-  "id like f_ab12c) for each fact. Copy dates from the Facts lines or the text, never compute or invent one. Keep the parties apart: who " +
-  "wrote, who asks for what, who refuses, who speaks in a recording. Voice-memo transcripts have speech-recognition errors: skip words that " +
-  "make no sense and prefer numbers printed in letters. If the files do not say it, say so. Keep to the length the note asks for.";
+const ANSWER_RULE = "Answer in the language the note on the user's message names, from these files only: what it means for the user and what to do by when. " +
+  "Copy dates, amounts, names and reference numbers exactly. Never work out a date or a sum yourself: use the \"Dates to act on\" lines, and leave a vague date (\"Ende Februar\") as written. " +
+  "Say who writes, says or wants each thing (the \"from\" of its file) and keep the two sides of a dispute apart; in a letter \"wir/unsere\" is the sender, \"Sie/Ihre\" the recipient. " +
+  "Name files by title, never by id. Recordings have speech-recognition errors: skip words that make no sense. If the files do not say it, say so. Keep to the length the note asks for.";
 
 type Screen = { screen_id: string; app: string; title: string; screen_text: string; matches: Card[]; hints: string[] };
 type Ctx = {
@@ -242,8 +255,8 @@ function makeTools(ctx: Ctx) {
         }
         if (o.context && o.context.length > 1) {
           return { type: "text", value: `${o.context.length} related files, shown on the right. Do not search again.\n\n` +
-            `${o.context.map((f) => fmtFile(f, 900)).join("\n\n")}\n${o.checked ?? ""}\n${ANSWER_RULE}` +
-            " Connect the files: what is going on, what follows from what, and what the user has to do by when (up to 5 short bullets, each naming its file, unless the note asks for less)." };
+            `${o.context.map((f) => fmtFile(f, 900, o.context!.map((x) => x.id))).join("\n\n")}\n${o.checked ?? ""}\n${ANSWER_RULE}` +
+            " Connect the files in at most 5 bullets of one sentence, one per file that matters, each starting with the file's title in bold; no headings and no extra to-do list (fewer if the note asks for less)." };
         }
         if (o.mode === "single") {
           const top = o.results[0];
@@ -273,8 +286,8 @@ function makeTools(ctx: Ctx) {
         if (!o.ok) return { type: "text", value: `These ids do not exist: ${o.missing.join(", ")}. Call search_files first and use the ids it returns.` };
         const per = o.files.length > 2 ? 1200 : 2500;
         const miss = o.missing.length ? `\n(Unknown ids skipped: ${o.missing.join(", ")})` : "";
-        return { type: "text", value: `${o.files.map((f) => fmtFile(f, per)).join("\n\n")}${miss}\n${o.checked ?? ""}\n${ANSWER_RULE}` +
-          (o.files.length > 1 ? " Connect the files: same matter, same deadline, what follows from what (up to 5 short bullets unless the note asks for less)." : "") };
+        return { type: "text", value: `${o.files.map((f) => fmtFile(f, per, o.files.length > 1 ? o.files.map((x) => x.id) : [])).join("\n\n")}${miss}\n${o.checked ?? ""}\n${ANSWER_RULE}` +
+          (o.files.length > 1 ? " Connect the files in at most 5 bullets of one sentence, one per file that matters, each starting with the file's title in bold; no headings and no extra to-do list (fewer if the note asks for less)." : "") };
       },
     }),
 
@@ -319,10 +332,15 @@ function makeTools(ctx: Ctx) {
       toModelOutput: ({ output }) => {
         const o = output as { events: DueRow[]; today?: string };
         if (!o.events.length) return { type: "text", value: "Nothing open in that time." };
+        const paid = o.events.slice(0, 15).filter((e) => e.money);
+        const total = paid.length > 1 ? `\nSum of the ${paid.length} amounts (added by code, copy it): ` +
+          paid.reduce((s, e) => s + parseFloat(e.money!.replace(/[^\d,]/g, "").replace(",", ".")), 0)
+            .toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " EUR" : "";
         return { type: "text", value: `${o.events.length} open, shown as a timeline on the right (today is ${o.today ?? ""}):\n` +
           o.events.slice(0, 15).map((e) => `- ${e.date} (${e.days_left < 0 ? `OVERDUE by ${-e.days_left} days` : `in ${e.days_left} days`}): ` +
-            `${e.label}${e.money ? `, amount ${e.money}` : ""} (${e.item.title}, ${e.id})`).join("\n") +
-          "\nAnswer in the language the note names. Overdue first, then by date; give each amount; name each file by its title, never by its id." };
+            `${e.label}${e.money ? `, amount ${e.money}` : ", no amount"} (file "${e.item.title}", id ${e.id})`).join("\n") + total +
+          "\nAnswer in the language the note names: overdue first, then by date, one short line each with date, what, amount and the file's title. " +
+          "If the user asked what to pay, list only the lines with an amount. Add nothing that is not in the list." };
       },
     }),
 
@@ -421,18 +439,18 @@ const monthEnd = () => { const d = new Date(); return new Date(d.getFullYear(), 
 const SYSTEM = () => `You are Papierkram, a private assistant that knows the user's own files: letters, bills, menus, voice memos, meeting notes, photos. Everything runs offline on this laptop. Today is ${today()}.
 Answer in the language of the user's last message (the note at its end says which), even when the files are in another language.
 
-How to work:
+How to work (call a tool first, with no text before the call; never answer from your own knowledge):
 1. FIND with search_files, using the user's key words (names, numbers, places, things). Pass kind or category only when the user names a type of file ("my menus", "the voice memo"); never guess a category.
 2. UNDERSTAND: when the user asks what a file says or means, what they have to do, who said what, how much, by when, or wants files explained or connected, use read_files with the ids and the question. A search with "One clear match" already includes the file's content: answer from it directly, without another tool.
 3. ANSWER only from what the tools returned:
    - explain in plain words what it is, what it means for the user, and what to do by when;
-   - quote dates, amounts, names and ids exactly, and name the file each fact comes from (title in bold);
+   - quote dates, amounts, names and reference numbers exactly, and name the file each fact comes from by its title in bold, never by an id like f_ab12c;
    - with several files, connect them (same matter, same deadline, what follows);
    - copy dates exactly from the Facts or the text; never compute or invent a date;
    - keep the parties apart: who wrote each letter, who asks for what, who refuses, who speaks in a recording (client vs. the other side);
    - if the files do not say it, say so; never invent;
    - never answer "I can't access that": anything the user owns (a note, a photo, a memo) is a file, so search_files for it first.
-4. SHOW: get_deadlines for "what's due"; manage_draft for "what should I do about this letter" or "what have you prepared"; get_case_memory for what belongs to one file; render_canvas only to compare or for an overview, with ids from earlier results.
+4. SHOW: get_deadlines for "what's due"; manage_draft for "what have you prepared" or to change a prepared letter; get_case_memory for what belongs to one file; render_canvas only to compare or for an overview, with ids from earlier results.
 Length: 1-2 sentences when the user only wants files shown; up to 6 sentences or 5 bullets when they want to understand.
 If the note says "Floating bubble": at most 3 short sentences, no list; lead with what to do and by when.
 If the note says "Voice mode": at most 2 short spoken sentences, plain text (no lists, bold, links or ids); dates and amounts as words ("15. Januar", "168 Euro").
@@ -442,10 +460,10 @@ Examples:
 - "bring me my food menus" -> search_files {"query":"food menus","category":"food"}, then one sentence.
 - "Was hat Frau Schneider am Telefon gesagt?" -> search_files {"query":"Frau Schneider Telefon"}, then answer from the match.
 - "What does the Finanzamt letter want from me?" -> search_files {"query":"Finanzamt letter"}, then explain: what, by when, what happens if not.
-- "What's going on with my taxes?" -> search_files {"query":"Finanzamt Steuer tax"}, then read_files with the top 3 ids, then connect them.
+- "What's going on with my taxes?" -> search_files {"query":"Finanzamt Steuer tax"}, then connect the files it returns.
 - "what do I have to do this month?" -> get_deadlines {"from":"${today().slice(0, 8)}01","to":"${monthEnd()}"}
 - "What do I have to pay before Christmas?" / "Is anything overdue?" -> get_deadlines {"to":"${today().slice(0, 4)}-12-24"} / get_deadlines {}
-- "What should I do about the Krankenkasse letter?" -> search_files {"query":"Krankenkasse letter"}, then manage_draft {"action":"create","item_id":"<its id>"} and explain the card.
+- "What should I do about the Krankenkasse letter?" -> search_files {"query":"Krankenkasse letter"}, then explain: what, by when, and what is already prepared.
 - "What have you prepared for me?" / "Was liegt an?" -> manage_draft {"action":"list"}
 - "Was heißt Säumniszuschlag?" -> search_files {"query":"Säumniszuschlag"}, then: what the word means and what it is in their letter.
 - "What else belongs to this letter?" -> get_case_memory {"id":"<the file id>"}

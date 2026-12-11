@@ -354,9 +354,27 @@ def deadlines_ics() -> Response:
 
 
 # ---------------------------------------------------------------- answers
+# Fable review 11 Dec: dates and sums never worked out by the model, the two sides of a dispute kept apart, and the
+# language rule LAST, in the user turn (first, next to German file text, an English question got a German answer).
 ASK_SYSTEM = ("You are Papierkram, a private assistant for the user's own files. Answer only from the files below. "
-              "Be short and concrete: dates, amounts, names, what to do. Name the file you used by its title. "
-              "If the files don't say it, say you can't find it. Answer in the language of the question.")
+              "Be short and concrete: dates, amounts, names, what to do. Copy dates from the \"Dates to act on\" lines and never work out a date or a sum yourself. "
+              "Say who writes, says or wants each thing (the \"from\" of its file) and keep the two sides of a dispute apart. "
+              "Name the file you used by its title. If the files don't say it, say you can't find it.")
+ASK_TAIL = "\n(Answer in the language of the question, in at most 8 short lines.)"
+
+
+def _sum_line(evs: list[dict]) -> str:
+    """The total of the amounts in a due list, added by code (the 4B wrote 8.928,14 for amounts that add up to 9.028,22)."""
+    vals = []
+    for e in evs:
+        m = re.search(r"\d[\d.]*,\d{2}|\d+(?:\.\d{2})?", e.get("money") or "")
+        if m:
+            s = m.group(0)
+            vals.append(float(s.replace(".", "").replace(",", ".")) if "," in s else float(s))
+    if len(vals) < 2:
+        return ""
+    total = f"{sum(vals):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return f"\nSum of the {len(vals)} amounts (added by code, copy it): {total} EUR"
 
 
 class AskIn(BaseModel):
@@ -384,21 +402,28 @@ async def ask(body: AskIn):
         msgs = [{"role": "system", "content": ASK_SYSTEM},
                 {"role": "user", "content": f"Today is {today.isoformat()}. My open deadlines, from my own files "
                  f"(dates and amounts were checked against the text):\n" + ("\n".join(lines) or "(none)") +
-                 f"\n\nQuestion: {body.question}"}]
+                 _sum_line(evs[:20]) + f"\n\nQuestion: {body.question}{ASK_TAIL}"}]
         return await _answer(body, msgs, sources, {"mode": "due", "reason": f"{len(evs)} open deadlines"})
     if not ids:
         found = await asyncio.to_thread(search.search, body.question, None, None, None, None, 5)
         ids = [r["id"] for r in found["results"][:3]]
     ctx = await asyncio.to_thread(understand.context, ids, body.question) if ids else {"files": []}
     sources = [f["card"] for f in ctx["files"]]
-    def linked(f: dict) -> str:  # the linked files with the reason and the line that proves it (memory.py)
-        rel = [r for r in f.get("related", []) if r.get("why")][:3]
-        return ("\nLinked files:\n" + "\n".join(f"- \"{r['title']}\" ({r['why']})" + (f": \"{r['passage']}\"" if r.get("passage") else "")
-                                             for r in rel)) if rel else ""
-    docs = "\n\n".join(f"## {f['title']} ({f['category']}, {f.get('doc_date') or 'no date'}, id {f['id']})\n"
-                       f"Facts: {json.dumps(f['facts'], ensure_ascii=False)}\n{f['text'][:3000]}{linked(f)}" for f in ctx["files"])
+    shown = [f["id"] for f in ctx["files"]]
+
+    def doc(f: dict) -> str:  # one file: who it is from, the checked dates, the text, the linked files with their reason
+        fa = f["facts"]
+        head = f"## \"{f['title']}\": {f['kind']}, {f['category']}, {f.get('doc_date') or 'no date'}" + (f", from {fa['sender']}" if fa.get("sender") else "")
+        dates = ("Dates to act on (checked): " + "; ".join(f"{d.get('date')} {d.get('what', '')}" for d in fa["deadlines"])) if fa.get("deadlines") else ""
+        label = ("Transcript of a recording (speech recognition, speakers not marked)" if f["kind"] in ("audio", "video")
+                 else "Full text" if f["text_is_whole"] else "Most relevant passages")
+        rel = [r for r in f.get("related", []) if r.get("why") and r["id"] not in shown][:3]
+        linked = ("Linked files:\n" + "\n".join(f"- \"{r['title']}\" ({r['why']})" + (f": \"{r['passage'][:220]}\"" if r.get("passage") else "")
+                                               for r in rel)) if rel else ""
+        return "\n".join(x for x in (head, dates, f"{label}:\n<<<\n{f['text'][:3000].strip()}\n>>>", linked) if x)
+    docs = "\n\n".join(doc(f) for f in ctx["files"])
     msgs = [{"role": "system", "content": ASK_SYSTEM},
-            {"role": "user", "content": f"Files:\n{docs or '(no matching files)'}\n\nQuestion: {body.question}"}]
+            {"role": "user", "content": f"Files:\n{docs or '(no matching files)'}\n\nQuestion: {body.question}{ASK_TAIL}"}]
     return await _answer(body, msgs, sources, {"mode": found["mode"], "reason": found["reason"]} if found else None)
 
 
