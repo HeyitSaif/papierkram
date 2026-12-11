@@ -27,7 +27,7 @@ main            demo-ready. Merges only with Saif's OK.
 ```
 
 - Start: `git switch frontend && git pull && git switch -c frontend-<yourname>`.
-- **Commits:** small, every 30–45 min.
+- **Commits:** small, at least every 30 min, pushed right after; pull before each task; stage only your own files. Same rule for AI agents on every laptop (`AGENTS.md` §Git).
 - **Staying current:** `git pull origin main` into your branch now and then.
 - **Merging:** `frontend` → `main`, and `backend` → `main`, with Saif's OK at the checkpoints (13:00, 14:00, 15:00, 16:00).
 - **Never:** force-push or `--no-verify`.

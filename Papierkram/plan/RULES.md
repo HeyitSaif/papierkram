@@ -22,7 +22,7 @@ Every person and every coding agent on the team reads this page first. `AGENTS.m
 ## Code rules
 11. Two languages only: **Python** (API, ingest, search) and **TypeScript** (web). No third.
 12. Shared contracts live in `ARCHITECTURE.md` (`ItemCard`, routes) and `DESIGN.md` (`Block`). Change them there first, tell the team, then change code.
-13. Small commits to `main` every 30–45 min, message says what works now. No force-push. Before pushing: `git pull --rebase`.
+13. Small pulls and pushes from every computer, for people and agents alike: pull before each task, commit each working step (at least every 30 min), stage only your own files, push right after each commit, nothing unpushed when you stop. No force-push. Full rule: `AGENTS.md` §Git.
 14. Each person owns their folder (see `FULL_PLAN.md` §5); touching someone else's folder → ask first.
 15. A feature counts as done only when it works in the running app with the demo data, not in a unit test only.
 16. Pin versions; no new dependency after 15:00.
