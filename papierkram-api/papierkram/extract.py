@@ -13,6 +13,7 @@ import datetime as dt
 import json
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 
@@ -218,14 +219,17 @@ def normalize(v: dict) -> dict:
 
 
 def verticals(kind: str, name: str, text: str, base: str, on_card=None) -> tuple[dict, dict]:
-    """Two-call extraction. Returns (normalised verticals, info incl. timings and status)."""
+    """Two-call extraction, both calls at once on the server's two slots (agy, 11 Dec: 8.9 s -> 4.2 s per file, same
+    checks). The card still arrives first and fires on_card. Returns (normalised verticals, info incl. timings and status)."""
     info: dict = {"server": base}
-    card, ci = _call(base, kind, name, text, CARD_KEYS, 700)
-    info["card"] = ci
-    merged = dict(card or {})
-    if card and on_card:
-        on_card(normalize(merged))
-    details, di = _call(base, kind, name, text, DETAIL_KEYS, 1500)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        later = pool.submit(_call, base, kind, name, text, DETAIL_KEYS, 1500)
+        card, ci = _call(base, kind, name, text, CARD_KEYS, 700)
+        info["card"] = ci
+        merged = dict(card or {})
+        if card and on_card:
+            on_card(normalize(merged))
+        details, di = later.result()
     info["details"] = di
     merged.update(details or {})
     info["status"] = "ready" if card and details else "needs_review"

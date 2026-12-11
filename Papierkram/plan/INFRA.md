@@ -11,14 +11,14 @@
 
 | Port | Process | Model (loaded once) | Start script | RAM | Speed |
 |---|---|---|---|---|---|
-| 8080 | llama-server: **chat, tools, vision** | Qwen3.5-4B Q4_K_M with MTP draft heads + mmproj F16, 2 slots × 16k, q8 KV, thinking off | `papierkram-models/start_llm_chat.sh` | 4.1 GB | 51 tok/s prose, 65 tok/s tool calls; reads a letter photo in 7–13 s |
-| 8081 | llama-server: **extraction** (20 verticals) | Qwen3.5-2B Q4_K_M with MTP + mmproj, 2 slots × 16k | `papierkram-models/start_llm_extract.sh` | 2.3 GB | 95 tok/s; 20 fields in 9–21 s (two calls) |
-| 8090 | llama-server: **embeddings** | EmbeddingGemma 2 UD-Q4_K_XL + mmproj Q8 (text, image, audio in one 768-d space) | `papierkram-models/start_embed.sh` | 0.6 GB | text ~5 ms each in batches of 64, image ~140 ms, audio ~130 ms |
+| 8080 | llama-server: **chat, tools, vision** | Qwen3.5-4B Q4_K_M with MTP draft heads (draft 4) + mmproj F16, 2 slots sharing 24k, q4 KV, prompt cache capped at 1 GB, thinking off | `papierkram-models/start_llm_chat.sh` | 1.5–2.4 GB | 74–109 tok/s; median answer 6.6 s; reads a letter scan in 3.6 s |
+| 8081 | llama-server: **extraction** (20 verticals) | Qwen3.5-2B Q4_K_M with MTP (draft 3), text only (no mmproj), 2 slots sharing 16k, q4 KV | `papierkram-models/start_llm_extract.sh` | 0.5–0.9 GB | 20 fields in 3–7 s (two calls at once) |
+| 8090 | llama-server: **embeddings** | EmbeddingGemma 2 UD-Q4_K_XL + mmproj Q8 (text, image, audio in one 768-d space) | `papierkram-models/start_embed.sh` | 0.7–0.9 GB | text ~5 ms each in batches of 64; image 0.6 s (was 1.6 s) |
 | 8091 | Python: **speech-to-text** | Moonshine small-streaming-de + medium-streaming-en, both held in memory (`STT_ENGINE=parakeet` → Parakeet TDT 0.6B v3, DE+EN in one model, ~2.4 GB) | `papierkram-models/start_stt.sh` → `stt_server.py` | 0.9 GB | load 1.2 s once; 0.6 s for a 6 s clip, 1.4 s for a 20 s meeting clip |
 | 8765 | FastAPI: **brain API** | none (calls the four above); SQLite FTS5 + numpy vectors in memory | `scripts/start_all.sh` | 0.1 GB | search 13–125 ms |
 | 3000 | Next.js: **web** (assistant-ui chat + canvas) | none (chat route streams from :8080) | `scripts/start_all.sh` | 0.1 GB | — |
 
-**Total ≈ 8 GB**; with everything up, ~11 GB of memory stays free on the 48 GB Mac. Weights live in `~/Models/hackathon` (≈30 GB, reached through the `models/` symlink), are memory-mapped by llama-server and stay resident once warmed.
+**Total ≈ 3.5–4.5 GB** for the four models since the 11 Dec 15:00 flag change (was 13.9 GB: the chat server's default 8 GB prompt cache grew without bound). Measured flags and trade-offs: [`../../notes/agy-optimisation-2026-12-11/REPORT.md`](../../notes/agy-optimisation-2026-12-11/REPORT.md). Before the change, with everything up, ~11 GB of memory stays free on the 48 GB Mac. Weights live in `~/Models/hackathon` (≈30 GB, reached through the `models/` symlink), are memory-mapped by llama-server and stay resident once warmed.
 
 Kept on disk, **not** started (see `papierkram-models/MODELS_READY.md`): Qwen3.5-9B (`start_llm_chat_9b.sh`, smarter, 33 tok/s), Ora Qwen4-35B-A3B (`start_llm_chat_qwen4.sh`; pushed the Mac into swap next to the other servers).
 
