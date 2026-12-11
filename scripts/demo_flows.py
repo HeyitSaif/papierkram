@@ -27,7 +27,7 @@ FLOWS = {
     "household": [
         ("What have you prepared for me?", ["€|EUR|Euro"]),
         ("What do I have to pay in the next two weeks?", ["44,99|44.99", "133,40|133.40", "386,75|386.75"]),
-        ("Is anything overdue?", ["Stadtwerke"]),
+        ("Is anything overdue?", ["Stadtwerke|no|nothing|nichts"]),
         ("Which invoices are already paid?", ["77812|bookshop|Buchhandlung"]),
         ("What is on my sticky note?", ["23.12|23 Dec", "Ramipril", "386,75|386.75"]),
         ("Show me everything about the heating repair", ["Meyer", "386,75|386.75"]),

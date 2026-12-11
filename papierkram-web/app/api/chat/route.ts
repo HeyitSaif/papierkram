@@ -39,8 +39,9 @@ type Draft = {
 };
 const draftText = (c: Draft, full = false) =>
   `- ${c.draft_id} [${c.skill}, ${c.status}${c.due ? `, due ${c.due}` : ""}] ${c.title}. ${c.why}` +
+  (c.status === "blocked" && c.checks.some((k) => !k.ok) ? " Blocked because: " + c.checks.filter((k) => !k.ok).map((k) => k.note || k.name).join("; ") + "." : "") +
   (full ? (c.checklist?.length ? "\n  Checklist: " + c.checklist.map((x) => `${x.label}: ${x.state}${x.note ? ` (${x.note})` : ""}`).join("; ") : "") +
-    (c.checks.some((k) => !k.ok) ? "\n  Not ready: " + c.checks.filter((k) => !k.ok).map((k) => k.note || k.name).join("; ") : "") +
+    (c.status !== "blocked" && c.checks.some((k) => !k.ok) ? "\n  To check: " + c.checks.filter((k) => !k.ok).map((k) => k.note || k.name).join("; ") : "") +
     (c.gloss ? `\n  What the letter does: ${c.gloss}` : "") : "");
 
 type DueRow = { date: string; label: string; id: string; item: Card; money: string | null; days_left: number; also: { id: string; title: string }[] };
@@ -58,7 +59,7 @@ type FileContext = {
 };
 type ContextRes = { question: string; files: FileContext[]; missing: string[] };
 type SearchRes = { query: string; mode: "single" | "many" | "none"; reason?: string; results: Card[]; took_ms?: number;
-  context?: FileContext[]; rescued?: boolean };
+  context?: FileContext[]; rescued?: boolean; checked?: string };
 
 const CATEGORIES = ["letters", "bills", "contracts", "ids", "health", "tax", "work", "meetings", "food", "travel", "home",
   "receipts", "photos", "notes", "other"] as const;
@@ -77,6 +78,13 @@ const line = (c: Card) =>
   (c.hit?.start_s != null ? ` | at ${c.hit.start_s}s` : "") + (c.summary ? ` | ${c.summary.slice(0, 180)}` : "");
 
 function fmtFact(k: string, v: unknown): string {
+  if (Array.isArray(v) && (k === "deadlines" || k === "money")) {
+    return v.slice(0, 20).map((x) => {
+      const o = (x ?? {}) as Record<string, unknown>;
+      if (k === "deadlines") return `${o.date ?? "?"}: ${o.what ?? o.label ?? ""}${o.basis ? ` (${o.basis})` : ""}`;
+      return `${o.amount ?? "?"} ${o.currency ?? ""}${o.what ? ` (${o.what})` : ""}`.replace(/ +/g, " ");
+    }).join("; ");
+  }
   if (Array.isArray(v)) {
     return v.slice(0, 30).map((x) => (typeof x === "object" && x ? Object.values(x as object).filter((y) => y != null && y !== "").join(" ") : String(x))).join("; ");
   }
@@ -90,7 +98,7 @@ function fmtFile(f: FileContext, maxText = 2500): string {
     `- ${r.id} "${r.title}"${r.why ? ` (${r.why})` : ""}${r.passage ? `: "${r.passage}"` : ""}`).join("\n") : "";
   return [`FILE ${f.id} "${f.title}" (${f.kind}, ${f.category}, ${f.doc_date ?? "no date"})`,
     f.summary ? `Summary: ${f.summary}` : "", facts ? `Facts:\n${facts}` : "",
-    `${f.text_is_whole ? "Full text" : "Most relevant passages"}:\n<<<\n${f.text.slice(0, maxText)}\n>>>`, rel,
+    `${f.kind === "audio" ? "Transcript (speakers are not labelled: work out who says \"I\" and \"we\" before you attribute anything)" : f.text_is_whole ? "Full text" : "Most relevant passages"}:\n<<<\n${f.text.slice(0, maxText)}\n>>>`, rel,
     f.cards?.length ? "Already prepared for this file (tell the user; the card is on the Today panel):\n" +
       f.cards.map((c) => `- [${c.skill}, ${c.status}] ${c.title}. ${c.why}`).join("\n") : ""]
     .filter(Boolean).join("\n");
@@ -113,11 +121,14 @@ function checkedItems(files: FileContext[], question: string): string {
   return `\nItems that match (${what}), checked by code against the printed menus. Use exactly this list, add nothing:\n${rows.join("\n")}\n`;
 }
 
-const answerRule = (ctx: Ctx) => `Answer in ${ctx.lang}, from these files only. Explain in plain words what it means for the user ` +
-  "and what to do by when; quote dates, amounts, names and reference numbers exactly and name the file title (never an id like f_ab12c) " +
-  "for each fact. Take dates from the Facts lines (YYYY-MM-DD), never compute them. Voice-memo transcripts have speech-recognition " +
-  "errors: skip words that make no sense and prefer numbers printed in letters. If the files do not say it, say so." +
-  (ctx.voice ? " VOICE MODE: reply in at most 2 short spoken sentences, plain text only (no **, lists or ids), only facts the files state." : "");
+// Tool outputs must not depend on the current turn: the AI SDK re-renders every earlier tool result on each request, so
+// anything turn-specific here (language, voice, the question) would rewrite history and void llama-server's prompt cache
+// (agy review 11 Dec). Language and length come from the note on the user's message instead.
+const ANSWER_RULE = "Answer in the language the note on the user's message names, from these files only. Explain in plain words what it " +
+  "means for the user and what to do by when; quote dates, amounts, names and reference numbers exactly and name the file title (never an " +
+  "id like f_ab12c) for each fact. Copy dates from the Facts lines or the text, never compute or invent one. Keep the parties apart: who " +
+  "wrote, who asks for what, who refuses, who speaks in a recording. Voice-memo transcripts have speech-recognition errors: skip words that " +
+  "make no sense and prefer numbers printed in letters. If the files do not say it, say so. Keep to the length the note asks for.";
 
 type Screen = { screen_id: string; app: string; title: string; screen_text: string; matches: Card[]; hints: string[] };
 type Ctx = {
@@ -125,9 +136,6 @@ type Ctx = {
   client?: "web" | "bubble"; screen?: Screen | null;
 };
 
-// Floating assistant (BRAIN_HUB.md §6): a small panel, so short answers.
-const BUBBLE_RULES = `
-PANEL MODE: the answer shows in a small floating panel. At most 3 short sentences or 4 short bullets. Lead with what to do and by when.`;
 
 // What the user is looking at (POST /screen/context on the brain). It goes into the user's own turn, not the system prompt:
 // the system prompt stays the same between questions (llama-server reuses its cache) and the 4B follows notes in the user turn.
@@ -138,11 +146,6 @@ function screenNote(s: Screen): string {
     (files.length ? `\nMy files that match the screen:\n${files.join("\n")}\nUse read_files with these ids when the question is about what is on screen.` : "") + ")";
 }
 
-// Voice mode (plan/VOICE.md): the answer is read aloud by the browser, so it must sound like speech.
-const VOICE_RULES = (ctx: Ctx) => `
-VOICE MODE: your answer is spoken aloud. Answer in at most 2 short sentences, the way a person talks:
-no lists, tables, bold, headings, links or ids; say the file's title in words; dates as words ("15. Januar 2027" / "January 15, 2027"),
-amounts with the currency spoken ("168 Euro"). Still use the tools first, and never invent anything.`;
 
 // The 4B model follows a note in the user's own turn more than the system prompt, so voice mode adds one there.
 const VOICE_NOTE = "\n\n(Voice mode: answer in at most 2 short spoken sentences, plain text, no list.)";
@@ -225,7 +228,7 @@ function makeTools(ctx: Ctx) {
           const c = await readContext(top, raw).catch(() => null);
           const linked = (c?.files[0]?.related ?? []).map((r) => r.id).filter((id) => !top.includes(id)).slice(0, 2);
           const c2 = linked.length ? await readContext([...top, ...linked], raw).catch(() => null) : c;
-          if (c2?.files.length) res = { ...res, mode: c2.files.length > 1 ? "many" : res.mode, context: c2.files };
+          if (c2?.files.length) res = { ...res, mode: c2.files.length > 1 ? "many" : res.mode, context: c2.files, checked: checkedItems(c2.files, raw) };
         } else if (res.mode === "single" && res.results[0]) {
           const c = await readContext([res.results[0].id], raw || query).catch(() => null);
           if (c?.files.length) res.context = c.files;
@@ -239,14 +242,14 @@ function makeTools(ctx: Ctx) {
         }
         if (o.context && o.context.length > 1) {
           return { type: "text", value: `${o.context.length} related files, shown on the right. Do not search again.\n\n` +
-            `${o.context.map((f) => fmtFile(f, 900)).join("\n\n")}\n${checkedItems(o.context, ctx.userText)}\n${answerRule(ctx)}` + (ctx.voice ? " Connect the files in one spoken sentence: what is due by when." :
-            " Connect the files: what is going on, what follows from what, and what the user has to do by when. Up to 5 short bullets, each naming its file.") };
+            `${o.context.map((f) => fmtFile(f, 900)).join("\n\n")}\n${o.checked ?? ""}\n${ANSWER_RULE}` +
+            " Connect the files: what is going on, what follows from what, and what the user has to do by when (up to 5 short bullets, each naming its file, unless the note asks for less)." };
         }
         if (o.mode === "single") {
           const top = o.results[0];
           const passage = top.hit?.snippet ? `Matching passage${top.hit.start_s != null ? ` (at ${top.hit.start_s}s)` : ""}: ${unmark(top.hit.snippet)}\n` : "";
           const body = o.context?.length ? fmtFile(o.context[0]) : line(top);
-          return { type: "text", value: `One clear match, already open on the right. Do not search again.\n${passage}${body}\n${answerRule(ctx)}` };
+          return { type: "text", value: `One clear match, already open on the right. Do not search again.\n${passage}${body}\n${ANSWER_RULE}` };
         }
         return { type: "text", value: [`${o.results.length} files, shown on the right:`, ...o.results.slice(0, 8).map(line),
           "If the user asked about their content (what they say, what to do, how much, who said what), call read_files with the relevant ids. Otherwise answer in one sentence."].join("\n") };
@@ -263,15 +266,15 @@ function makeTools(ctx: Ctx) {
       }),
       execute: async ({ ids, question }) => {
         const c = await readContext(ids, question);
-        return { ok: c.files.length > 0, ...c };
+        return { ok: c.files.length > 0, ...c, checked: checkedItems(c.files, `${ctx.userText} ${question}`) };
       },
       toModelOutput: ({ output }) => {
-        const o = output as ContextRes & { ok: boolean };
+        const o = output as ContextRes & { ok: boolean; checked?: string };
         if (!o.ok) return { type: "text", value: `These ids do not exist: ${o.missing.join(", ")}. Call search_files first and use the ids it returns.` };
         const per = o.files.length > 2 ? 1200 : 2500;
         const miss = o.missing.length ? `\n(Unknown ids skipped: ${o.missing.join(", ")})` : "";
-        return { type: "text", value: `${o.files.map((f) => fmtFile(f, per)).join("\n\n")}${miss}\n${checkedItems(o.files, `${ctx.userText} ${o.question}`)}\n${answerRule(ctx)}` +
-          (o.files.length > 1 && !ctx.voice ? " Connect the files: same matter, same deadline, what follows from what. Up to 5 short bullets." : "") };
+        return { type: "text", value: `${o.files.map((f) => fmtFile(f, per)).join("\n\n")}${miss}\n${o.checked ?? ""}\n${ANSWER_RULE}` +
+          (o.files.length > 1 ? " Connect the files: same matter, same deadline, what follows from what (up to 5 short bullets unless the note asks for less)." : "") };
       },
     }),
 
@@ -286,7 +289,7 @@ function makeTools(ctx: Ctx) {
       toModelOutput: ({ output }) => {
         const o = output as { ok: boolean; id: string; context?: FileContext };
         if (!o.ok || !o.context) return { type: "text", value: `No file ${o.id}. Call search_files first.` };
-        return { type: "text", value: `Opened on the right.\n${fmtFile(o.context)}\n${answerRule(ctx)}` };
+        return { type: "text", value: `Opened on the right.\n${fmtFile(o.context)}\n${ANSWER_RULE}` };
       },
     }),
 
@@ -311,15 +314,15 @@ function makeTools(ctx: Ctx) {
         const d = await brain<{ groups: Record<string, DueRow[]> }>("/due-soon", { days: Math.min(days, 365), overdue_days: 60 });
         const rows = Object.values(d.groups).flat().filter((e) => !from || from <= t0 || e.date >= from)
           .sort((a, b) => a.date.localeCompare(b.date));
-        return { events: rows };
+        return { events: rows, today: t0 };
       },
       toModelOutput: ({ output }) => {
-        const o = output as { events: DueRow[] };
+        const o = output as { events: DueRow[]; today?: string };
         if (!o.events.length) return { type: "text", value: "Nothing open in that time." };
-        return { type: "text", value: `${o.events.length} open, shown as a timeline on the right (today is ${today()}):\n` +
+        return { type: "text", value: `${o.events.length} open, shown as a timeline on the right (today is ${o.today ?? ""}):\n` +
           o.events.slice(0, 15).map((e) => `- ${e.date} (${e.days_left < 0 ? `OVERDUE by ${-e.days_left} days` : `in ${e.days_left} days`}): ` +
             `${e.label}${e.money ? `, amount ${e.money}` : ""} (${e.item.title}, ${e.id})`).join("\n") +
-          `\nAnswer in ${ctx.lang}. Overdue first, then by date; give each amount; name each file by its title, never by its id.` };
+          "\nAnswer in the language the note names. Overdue first, then by date; give each amount; name each file by its title, never by its id." };
       },
     }),
 
@@ -337,7 +340,7 @@ function makeTools(ctx: Ctx) {
           (m.linked.length ? "Linked files:\n" + m.linked.map((l) => `- ${l.id} "${l.title}" (${l.why})${l.passage ? `: "${l.passage}"` : ""}`).join("\n") : "No linked files.") +
           (m.deadlines.length ? "\nOpen dates: " + m.deadlines.map((d) => `${d.date} ${d.what} (${d.days_left < 0 ? `overdue ${-d.days_left} days` : `in ${d.days_left} days`})`).join("; ") : "") +
           (m.cards.length ? "\nPrepared cards:\n" + m.cards.map((c) => draftText(c)).join("\n") : "") +
-          `\nAnswer in ${ctx.lang}; name files by title, never by id.` };
+          "\nAnswer in the language the note names; name files by title, never by id." };
       },
     }),
 
@@ -365,7 +368,8 @@ function makeTools(ctx: Ctx) {
         if (o.error) return { type: "text", value: o.error };
         if (!o.drafts.length) return { type: "text", value: "No open cards." };
         return { type: "text", value: `${o.drafts.length} card(s), shown on the right:\n` + o.drafts.map((c) => draftText(c, o.drafts.length === 1)).join("\n") +
-          `\nAnswer in ${ctx.lang}: what is ready, what is missing, and which button the user presses (Approve / Edit / Dismiss). Never say it was sent or paid.` };
+          "\nAnswer in the language the note names: what is ready, and for a blocked card exactly what is missing (the user gets that first). " +
+          "Buttons on each card: Copy, Calendar, Print, Edit (letters), Dismiss, and Mark paid / Done. Never say anything was sent or paid." };
       },
     }),
 
@@ -397,13 +401,13 @@ function makeTools(ctx: Ctx) {
         }
         const c = ids.size ? await readContext([...ids].slice(0, 5), ctx.userText).catch(() => null) : null;
         if (c && c.missing.length) return { ok: false as const, title: spec.title, blocks: [], unknown: c.missing };
-        return { ok: true as const, title: spec.title, layout: spec.layout, blocks, files: c?.files ?? [] };
+        return { ok: true as const, title: spec.title, layout: spec.layout, blocks, files: c?.files ?? [], checked: checkedItems(c?.files ?? [], ctx.userText) };
       },
       toModelOutput: ({ output }) => {
-        const o = output as { ok: boolean; title: string; blocks: unknown[]; unknown?: string[]; files?: FileContext[] };
+        const o = output as { ok: boolean; title: string; blocks: unknown[]; unknown?: string[]; files?: FileContext[]; checked?: string };
         if (!o.ok) return { type: "text", value: `Not drawn: these ids do not exist: ${o.unknown?.join(", ")}. Call search_files first and use the ids it returns.` };
         const files = (o.files ?? []).map((f) => fmtFile(f, 1500)).join("\n\n");
-        return { type: "text", value: `Drew "${o.title}" on the right.${files ? `\n\n${files}` : ""}\n${checkedItems(o.files ?? [], ctx.userText)}\n${answerRule(ctx)} ` +
+        return { type: "text", value: `Drew "${o.title}" on the right.${files ? `\n\n${files}` : ""}\n${o.checked ?? ""}\n${ANSWER_RULE} ` +
           "Go through every file, not only the first." };
       },
     }),
@@ -413,7 +417,8 @@ function makeTools(ctx: Ctx) {
 const today = () => new Date().toISOString().slice(0, 10);
 const monthEnd = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10); };
 
-const SYSTEM = (ctx: Ctx) => `You are Papierkram, a private assistant that knows the user's own files: letters, bills, menus, voice memos, meeting notes, photos. Everything runs offline on this laptop. Today is ${today()}.
+// One system prompt for web, bubble and voice, the same on every turn (prompt-cache prefix); the mode is in the note.
+const SYSTEM = () => `You are Papierkram, a private assistant that knows the user's own files: letters, bills, menus, voice memos, meeting notes, photos. Everything runs offline on this laptop. Today is ${today()}.
 Answer in the language of the user's last message (the note at its end says which), even when the files are in another language.
 
 How to work:
@@ -422,10 +427,16 @@ How to work:
 3. ANSWER only from what the tools returned:
    - explain in plain words what it is, what it means for the user, and what to do by when;
    - quote dates, amounts, names and ids exactly, and name the file each fact comes from (title in bold);
-   - with several files, connect them (same matter, same deadline, what follows)${ctx.voice ? " in one sentence" : " in up to 5 short bullets"};
-   - if the files do not say it, say so; never invent.
+   - with several files, connect them (same matter, same deadline, what follows);
+   - copy dates exactly from the Facts or the text; never compute or invent a date;
+   - keep the parties apart: who wrote each letter, who asks for what, who refuses, who speaks in a recording (client vs. the other side);
+   - if the files do not say it, say so; never invent;
+   - never answer "I can't access that": anything the user owns (a note, a photo, a memo) is a file, so search_files for it first.
 4. SHOW: get_deadlines for "what's due"; manage_draft for "what should I do about this letter" or "what have you prepared"; get_case_memory for what belongs to one file; render_canvas only to compare or for an overview, with ids from earlier results.
-${ctx.voice ? "Length: VOICE MODE, at most 2 short spoken sentences in plain text, even for overviews and lists." : "Length: 1-2 sentences when the user only wants files shown; up to 6 sentences or 5 bullets when they want to understand."}
+Length: 1-2 sentences when the user only wants files shown; up to 6 sentences or 5 bullets when they want to understand.
+If the note says "Floating bubble": at most 3 short sentences, no list; lead with what to do and by when.
+If the note says "Voice mode": at most 2 short spoken sentences, plain text (no lists, bold, links or ids); dates and amounts as words ("15. Januar", "168 Euro").
+A word or term from the user's papers ("Was heißt Säumniszuschlag?", "what is a Beitragsnummer?"): search_files for it first, then explain it with their own case (amount, date, which letter).
 "This file", "this letter", "dieser Brief", "hier" mean the file open on the right (the note says which): use read_files with its id.
 Examples:
 - "bring me my food menus" -> search_files {"query":"food menus","category":"food"}, then one sentence.
@@ -436,17 +447,32 @@ Examples:
 - "What do I have to pay before Christmas?" / "Is anything overdue?" -> get_deadlines {"to":"${today().slice(0, 4)}-12-24"} / get_deadlines {}
 - "What should I do about the Krankenkasse letter?" -> search_files {"query":"Krankenkasse letter"}, then manage_draft {"action":"create","item_id":"<its id>"} and explain the card.
 - "What have you prepared for me?" / "Was liegt an?" -> manage_draft {"action":"list"}
+- "Was heißt Säumniszuschlag?" -> search_files {"query":"Säumniszuschlag"}, then: what the word means and what it is in their letter.
 - "What else belongs to this letter?" -> get_case_memory {"id":"<the file id>"}
 - "Compare my menus: which has vegan dishes under 12 euros?" -> search_files {"query":"food menus","category":"food"} (or reuse the ids already found), then render_canvas {"title":"Menus compared","blocks":[{"type":"compare","ids":[the ids],"fields":["items"]}]}, then answer from the files.`;
 
 const MAX_STEPS = 6;
 
-// Adds a note (voice mode, screen context) to the last user message only (the UI keeps showing what the user said).
-function withNote(messages: UIMessage[], note: string): UIMessage[] {
-  const i = messages.map((m) => m.role).lastIndexOf("user");
-  if (i < 0 || !note) return messages;
-  const m = messages[i];
-  return [...messages.slice(0, i), { ...m, parts: [...m.parts, { type: "text" as const, text: note }] }, ...messages.slice(i + 1)];
+// Adds the per-turn note (language, open file, mode, screen) to the user's messages; the UI keeps showing what they said.
+// Earlier user messages get back the exact note they had when they were asked: the client does not keep it, and a
+// message that changes between requests voids llama-server's cached prefix from that point on (agy review 11 Dec).
+const noteCache = new Map<string, string>();
+const msgText = (m: UIMessage) => m.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim();
+const langNote = (lang: string) => `\n\n(Answer in ${lang}, even when the files are in another language.`;
+function withNotes(messages: UIMessage[], note: string): UIMessage[] {
+  const last = messages.map((m) => m.role).lastIndexOf("user");
+  return messages.map((m, i) => {
+    if (m.role !== "user") return m;
+    const key = `${m.id}:${msgText(m).slice(0, 200)}`;
+    let n = note;
+    if (i === last) {
+      if (noteCache.size > 500) noteCache.delete(noteCache.keys().next().value as string);
+      noteCache.set(key, note);
+    } else {
+      n = noteCache.get(key) ?? langNote(detectLang(msgText(m))) + ")";
+    }
+    return n ? { ...m, parts: [...m.parts, { type: "text" as const, text: n }] } : m;
+  });
 }
 
 export async function POST(req: Request) {
@@ -470,21 +496,21 @@ export async function POST(req: Request) {
   }
   // per-turn facts go in the note on the last user message, not in the system prompt: a stable prompt prefix lets
   // llama-server reuse its cache when the user switches language or opens another file (13.3 s -> see demo_check)
-  const note = `\n\n(Answer in ${ctx.lang}, even when the files are in another language.` +
+  const note = langNote(ctx.lang) +
     (ctx.open ? ` The file open on the right is ${ctx.open.id}${ctx.open.title ? ` "${ctx.open.title}"` : ""}.` : "") + ")" +
-    (ctx.voice ? VOICE_NOTE : ctx.client === "bubble" ? "\n\n(Floating bubble: at most 3 short sentences.)" : "") +
+    (ctx.voice ? VOICE_NOTE : ctx.client === "bubble" ? "\n\n(Floating bubble: at most 3 short sentences, no list.)" : "") +
     (ctx.screen ? screenNote(ctx.screen) : "");
   const tools = makeTools(ctx);
   const result = streamText({
     model,
-    instructions: SYSTEM(ctx) + (ctx.voice ? VOICE_RULES(ctx) : "") + (ctx.client === "bubble" && !ctx.voice ? BUBBLE_RULES : ""),
-    messages: await convertToModelMessages(withNote(body.messages, note), { tools, ignoreIncompleteToolCalls: true }),
+    instructions: SYSTEM(),
+    messages: await convertToModelMessages(withNotes(body.messages, note), { tools, ignoreIncompleteToolCalls: true }),
     tools,
     stopWhen: isStepCount(MAX_STEPS),
     // the last step must be words, never another tool call (Fable review D1: 4 tool steps left no answer)
     prepareStep: ({ stepNumber }) => (stepNumber >= MAX_STEPS - 1 ? { toolChoice: "none" as const } : undefined),
     temperature: 0.2,
-    maxOutputTokens: ctx.voice ? 300 : ctx.client === "bubble" ? 500 : 900,
+    maxOutputTokens: ctx.voice ? 220 : ctx.client === "bubble" ? 300 : 900,
     ...(ctx.voice ? { experimental_transform: speakable<typeof tools>() } : {}),
   });
   return result.toUIMessageStreamResponse();

@@ -1,119 +1,91 @@
 # Demo flow check: expat
 
-Asked through the chat agent on :3003, 11.12.2026 15:35. Test data only.
+Asked through the chat agent on :3003, 11.12.2026 15:41. Test data only.
 
 ## PASS: What have you prepared for me?
 
-- time: 26.2 s (first words after 18.4 s)
+- time: 7.9 s (first words after 6.1 s)
 - tools: manage_draft({"action": "list"})
 - expected: 63,08|63.08, Krankenkasse, 12.01|12 Jan|January 12
 
-> You have three prepared cards:
+> You have three prepared items:
 > 
-> 1. **Pay-invoice (ready)**: Pay 63.08 € to Beitragsservice for the Broadcasting Fee reminder dated 10.11.2026. This is due on 2026-12-15.
-> 2. **Reply-letter (blocked)**: A letter to Krankenkasse Spree is ready but blocked. You need to send your latest payslip and a passport photo by 2026-12-18.
-> 3. **Appointment-checklist (ready)**: You have an appointment on 12.01.2027 with the Landesamt für Einwanderung Berlin. You have 4 of 7 documents ready, but you still need a passport photo and the last three payslips.
-> 
-> To proceed with the first card (payment), you would press the **Approve** button. For the second card (letter), you would need to **Edit** it to fill in the missing details before sending. The third card is already ready for your appointment.
+> 1.  **Ready to pay:** A broadcasting fee of 63.08 € is due on December 15th to Beitragsservice.
+> 2.  **Blocked letter:** You need to send a passport photo to the Krankenkasse Spree by December 18th; this is currently missing.
+> 3.  **Ready checklist:** You have four of seven documents prepared for your immigration appointment on January 12th, 2027, but you still need to get a passport photo and the last three pay slips.
 
-## CHECK: What do I have to do before Christmas?
+## PASS: What do I have to do before Christmas?
 
-- time: 13.6 s (first words after 7.0 s)
+- time: 2.8 s (first words after 1.2 s)
 - tools: get_deadlines({"to": "2026-12-24"})
-- expected: 63,08|63.08, 15.12|15 Dec|December 15; missing: 15.12|15 Dec|December 15
+- expected: 63,08|63.08, 15.12|15 Dec|Dec 15|December 15
 
-> You have six tasks due before Christmas:
+> Before Christmas, you have six tasks to complete:
 > 
-> - **Dec 15**: Pay 63.08 EUR broadcasting fee (**Payment Reminder: Broadcasting Fee**)
-> - **Dec 15**: Hand over the building management key (**Heating repair notice**)
-> - **Dec 16**: Complete heating repair and water pipe inspection (**Heating repair notice**)
-> - **Dec 16**: Schedule a plumber visit (**Voice memo: German letters before Christmas**)
-> - **Dec 18**: Submit income proof and passport photo (**Request for Income Proof**)
-> - **Dec 18**: Submit health insurance request (**Voice memo: German letters before Christmas**)
+> *   **By December 15th:** Pay a Broadcasting Fee of 63.08 EUR and provide a key to the building management.
+> *   **By December 16th:** Arrange for a heating repair and water pipe inspection, and schedule a visit from a plumber.
+> *   **By December 18th:** Send income proof and a passport photo, and submit a request to your health insurance.
 
 ## PASS: Did I pay the Rundfunkbeitrag?
 
-- time: 14.8 s (first words after 4.6 s)
-- tools: search_files({"query": "Rundfunkbeitrag", "category": "bills"})
+- time: 6.9 s (first words after 4.9 s)
+- tools: search_files({"query": "Rundfunkbeitrag"}), read_files({"ids": ["f_mcfi9", "f_zte4w"], "question": "Did I pay the Rundfunkbeitrag?"})
 - expected: no|not, 63,08|63.08
 
-> No, you have not paid the Rundfunkbeitrag yet.
-> 
-> According to the **Payment Reminder: Broadcasting Fee** (dated 2026-11-10), the Beitragsservice has not received your payment for the period from September to November 2026. They have added an 8 Euro surcharge, bringing the total due to **63.08 Euro**. You must make the payment by **December 15, 2026**.
-> 
-> Your November bank statement confirms no payment was received. A draft card is already prepared for you to pay the 63.08 Euro to the Beitragsservice.
+> No, you have not paid the Rundfunkbeitrag. The Beitragsservice sent a reminder on November 10th stating that the payment for September through November 2026 (55.08 Euro) has not been received. Because it is late, an 8 Euro surcharge was added, bringing the total due to 63.08 Euro. You must pay this amount by December 15th, 2026, or they will issue a formal demand notice and potentially take legal action. A draft payment card is already prepared for you on the Today panel.
 
 ## PASS: What do I need for my Blue Card appointment, and what's missing?
 
-- time: 15.9 s (first words after 6.5 s)
-- tools: search_files({"query": "Blue Card appointment"}), read_files({"ids": ["f_tqi43", "f_5m3wr"], "question": "What documents are needed for the B)
+- time: 7.9 s (first words after 5.2 s)
+- tools: search_files({"query": "Blue Card appointment"}), read_files({"ids": ["f_tqi43", "f_5m3wr"], "question": "What documents does the Blue Card i)
 - expected: photo, passport
 
-> For your Blue Card interview on **January 12, 2027**, the Berlin State Office for Migration requires you to bring these **7 original documents**:
+> For your Blue Card interview on January 12, 2027, the Berlin State Office for Migration requires seven original documents: a valid passport, a current biometric photo, your employment contract, your rental contract or landlord confirmation, your registration confirmation, proof of health insurance, and your last three payslips.
 > 
-> 1.  Valid passport
-> 2.  Current biometric passport photo
-> 3.  Employment contract
-> 4.  Rental contract or confirmation from the landlord
-> 5.  Registration confirmation (Anmeldebestätigung)
-> 6.  Proof of health insurance
-> 7.  The last three payslips
+> You currently have four of these ready. You still need to get: a current biometric photo and your last three payslips.
 > 
-> **What is missing:**
-> According to your voice memo and the prepared checklist, you are currently missing **the biometric passport photo** and **the last three payslips**. You have prepared a draft checklist for the appointment, but you still need to obtain the photo and the documents.
-> 
-> **Important Note:**
-> You also have a separate request from **Krankenkasse Spree** (Health Insurance). They need a **current payslip** and a **passport photo for your health card** by **December 18, 2026**. You have a draft letter prepared for them, but it is currently blocked because you still need to send the photo.
+> Also, your health insurer (Krankenkasse Spree) is asking for your latest payslip and a passport photo by December 18, 2026. You are missing the passport photo for this request as well.
 
 ## PASS: What should I do about the Krankenkasse letter?
 
-- time: 15.4 s (first words after 5.1 s)
-- tools: search_files({"query": "Krankenkasse letter"}), read_files({"ids": ["f_5m3wr", "f_mmhu7"], "question": "What should I do about the Krankenk)
+- time: 5.9 s (first words after 4.1 s)
+- tools: search_files({"query": "Krankenkasse letter"}), read_files({"ids": ["f_5m3wr"], "question": "What should I do about the Krankenkasse letter)
 - expected: payslip|Gehaltsabrechnung, photo|Passfoto
 
-> The **Krankenkasse Spree** letter (file: *Request for Income Proof*) is asking for two items to verify your health insurance status:
-> 
-> *   **Action:** Send your latest payslip (Nachweis Ihres aktuellen Arbeitsentgelts) and a passport photo (Passfoto für Ihre Gesundheitskarte).
-> *   **Deadline:** You must send these documents by **2026-12-18** via post or the app.
-> *   **Consequence:** If not received by the deadline, your insurance status will be reviewed, and your electronic health card (eGK) cannot be issued yet.
-> 
-> **What to do next:**
-> *   A reply letter draft is already prepared for you (blocked on the Today panel). You need to fill in the missing **passport photo** slot and send the letter.
-> *   Note: You also need this passport photo for the **EU Blue Card interview** invitation (file: *Invitation to Interview – EU Blue Card*).
+> The health insurance (Krankenkasse Spree) is asking for your latest payslip and a passport photo to verify your insurance status. You must send these by December 18, 2026, either by post or through their app. A draft reply letter is already prepared for you, but it is still missing the passport photo. Also, your EU Blue Card interview invitation requires the same passport photo, so it’s important to get it ready.
 
 ## PASS: Why is my net salary lower than my colleague's?
 
-- time: 15.6 s (first words after 9.9 s)
-- tools: search_files({"query": "net salary colleague salary comparison"}), read_files({"ids": ["f_mm959", "f_epvc5"], "question": "Why is Priya's net salary lower tha)
+- time: 8.3 s (first words after 5.7 s)
+- tools: search_files({"query": "net salary colleague salary comparison"}), read_files({"ids": ["f_mm959", "f_epvc5"], "question": "Why is Priya Nair's net salary lowe)
 - expected: church|Kirchensteuer, 114,44|114.44
 
-> Your net salary is lower than your colleague’s because you are in **Tax Class 1 (Steuerklasse 1)**, which is the highest tax bracket in Germany and applies to the first earner in a household or single individuals. Your pay slip shows that out of your gross salary of **6,000 EUR**, you had the following deductions:
+> Your net salary is lower because your gross monthly salary of 6,000 EUR is reduced by several mandatory deductions before payment. According to your November 2026 pay slip from Nordlicht Software GmbH, the deductions include:
 > 
-> - Income tax (Lohnsteuer): **-1,271.58 EUR**
-> - Church tax (Kirchensteuer): **-114.44 EUR**
-> - Health insurance: **-495.00 EUR**
-> - Nursing insurance: **-136.50 EUR**
-> - Pension insurance: **-558.00 EUR**
-> - Unemployment insurance: **-78.00 EUR**
+> *   Income tax (Lohnsteuer): -1,271.58 EUR
+> *   Church tax (Kirchensteuer): -114.44 EUR
+> *   Health insurance (Krankenversicherung): -495.00 EUR
+> *   Nursing insurance (Pflegeversicherung): -136.50 EUR
+> *   Pension insurance (Rentenversicherung): -558.00 EUR
+> *   Unemployment insurance (Arbeitslosenversicherung): -78.00 EUR
 > 
-> This results in a net pay of **3,346.48 EUR**.
-> 
-> In contrast, your colleague is likely in a lower tax class (e.g., Tax Class 3 or 4), which results in lower income tax deductions and thus a higher net salary.
-> 
-> To change your tax class, you would need to apply for a different one at the **Bürgeramt** (tax office), especially if you are married or have a partner who is also employed.
+> This leaves you with a net take-home pay of 3,346.48 EUR, which was deposited into your Spreebank account on November 30, 2026.
 
-## CHECK: Was heißt Säumniszuschlag?
+## PASS: Was heißt Säumniszuschlag?
 
-- time: 5.4 s (first words after 0.2 s)
-- tools: none
-- expected: 8,00|8.00|8 €|8 Euro; missing: 8,00|8.00|8 €|8 Euro
+- time: 14.9 s (first words after 2.4 s)
+- tools: search_files({"query": "Säumniszuschlag"})
+- expected: 8,00|8.00|8 €|8 Euro
 
-> "Säumniszuschlag" bedeutet **Verzögerungszuschlag** oder **Nachzahlungszuschlag**. Es ist eine zusätzliche Gebühr, die von Behörden, Banken oder anderen Institutionen erhoben wird, wenn eine Zahlung, ein Antrag oder eine Frist nicht zum vereinbarten Zeitpunkt erfüllt wurde.
+> **Säumniszuschlag** bedeutet „Verzugszuschlag“ oder „Fristverzugsurkunde“ – es ist eine zusätzliche Gebühr, die hinzugefügt wird, wenn eine Zahlung nicht fristgerecht erfolgt.
 > 
-> Der Begriff kommt aus dem Lateinischen:
-> *   **Säumnis** = Verzögerung, Verspätung
-> *   **Zuschlag** = Zuschlag, zusätzliche Gebühr
+> In Ihrem Fall hat der **Beitragsservice** (Sendungsbetrag) einen Säumniszuschlag von **8,00 Euro** auf Ihren offenen Betrag von 55,08 Euro aufgeschlagen. Das macht einen Gesamtbetrag von **63,08 Euro**.
 > 
-> Im Deutschen wird dieser Begriff oft verwendet, um zu beschreiben, dass eine Person oder Organisation eine Zahlung oder eine Frist nicht einhalten hat. In diesem Fall wird eine zusätzliche Gebühr berechnet, um die Verzögerung zu kompensieren.
+> Sie müssen diesen Betrag bis spätestens **15.12.2026** überweisen.
 > 
-> Möchten Sie wissen, ob Sie einen Säumniszuschlag haben müssen? Wenn ja, können ich Ihnen helfen, die relevanten Dokumente zu finden.
+> **Zu tun:**
+> - Überweisen Sie **63,08 Euro** an den Beitragsservice (IBAN: DE72 0909 0027 0049 2718 30)
+> - Verwendungszweck: **492718305**
+> - Frist: **15.12.2026**
+> 
+> Wenn die Zahlung nicht fristgerecht einläuft, wird ein Festsetzungsbescheid erstellt und der Betrag kann durch Zwangsvollstreckung eingezogen werden.

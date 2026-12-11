@@ -41,5 +41,10 @@ curl -s -m 5 http://127.0.0.1:8091/health; echo
 
 echo "== 3/4 brain API :8765 + 4/4 web :3000"
 "$ROOT/scripts/start_all.sh" || exit 1
+# warm the chat agent's prompt prefix (system prompt + 8 tools, ~1,900 tokens) so the first question on stage skips it (agy review)
+t=$EPOCHREALTIME
+curl -s -m 60 http://127.0.0.1:3000/api/chat -H 'content-type: application/json' \
+  -d '{"messages":[{"id":"warm","role":"user","parts":[{"type":"text","text":"What have you prepared for me?"}]}]}' >/dev/null \
+  && printf "chat agent warm (%.1f s)\n" $(( EPOCHREALTIME - t ))
 status
 echo "Open http://127.0.0.1:3000"

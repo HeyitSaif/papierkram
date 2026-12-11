@@ -57,7 +57,7 @@ breakfast frühstück|lunch mittagessen|dinner abendessen|drink getränk|soup su
 idea idee|shopping einkauf|shopping list einkaufsliste|groceries lebensmittel|electricity strom|heating heizung|utility nebenkosten|
 service charges betriebskosten|utility bill nebenkostenabrechnung|service charge statement betriebskostenabrechnung|
 nebenkosten betriebskosten|nebenkostenabrechnung betriebskostenabrechnung|key schlüssel|keys schlüssel|flat wohnung|
-handover übergabe|plumber klempner|plumber handwerker|craftsman handwerker|repair reparatur|church tax kirchensteuer|
+handover übergabe|sticky note notizzettel|sticky note zettel|post-it notizzettel|handwritten handschrift|handwritten note notizzettel|plumber klempner|plumber handwerker|craftsman handwerker|repair reparatur|church tax kirchensteuer|
 radio fee rundfunkbeitrag|licence fee rundfunkbeitrag|health insurance krankenkasse|payslip gehaltsabrechnung|
 payslip entgeltabrechnung|salary gehalt|residence permit aufenthaltstitel|blue card blaue karte|registration anmeldung|
 passport reisepass|passport photo passfoto|court gericht|lawyer anwalt|lawsuit klage|expert report gutachten|
