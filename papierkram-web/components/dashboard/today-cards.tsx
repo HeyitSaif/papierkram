@@ -65,7 +65,9 @@ function Card({ c, onChange }: { c: DraftCard; onChange: () => void }) {
               <li key={x.label} className={`tc-${x.state}`}>
                 <I size={14} strokeWidth={2} />
                 <span className="tc-label">{x.label}</span>
-                {x.item_id ? <button type="button" className="tc-link" onClick={() => open(x.item_id!)}>{x.note}</button> : <span className="dk-dim">{x.note}</span>}
+                {x.note ? (x.item_id
+                  ? <button type="button" className="tc-link tc-note" onClick={() => open(x.item_id!)}>{x.note}</button>
+                  : <span className="tc-note">{x.note}</span>) : null}
               </li>
             );
           })}
@@ -95,22 +97,26 @@ function Card({ c, onChange }: { c: DraftCard; onChange: () => void }) {
       </div>
 
       <footer className="tc-actions">
+        <div className="tc-row">
         {c.skill === "pay-invoice" ? (
           <button type="button" onClick={() => copy(`${s.payee}\nIBAN ${s.iban}\n${eur(s.amount)}\nVerwendungszweck: ${s.reference}`, flash)}><Copy size={13} /> Copy transfer</button>
         ) : null}
         {c.body ? (edit
           ? <button type="button" onClick={() => act(post(`/drafts/${c.draft_id}`, { body }, "PATCH"), "Saved").then(() => setEdit(false))}><Check size={13} /> Save</button>
           : <button type="button" onClick={() => { setShowLetter(true); setEdit(true); }}><FileText size={13} /> Edit</button>) : null}
-        {c.body ? <button type="button" onClick={() => copy(c.body!, flash)}><Copy size={13} /> Copy letter</button> : null}
+        {c.body ? <button type="button" onClick={() => copy(c.body!, flash)}><Copy size={13} /> Copy</button> : null}
         {c.due ? <a href={brainUrl(`/drafts/${c.draft_id}/ics`)}><CalendarPlus size={13} /> Calendar</a> : null}
         {c.skill !== "pay-invoice" ? <a href={brainUrl(`/drafts/${c.draft_id}/print`)} target="_blank" rel="noreferrer"><Printer size={13} /> Print</a> : null}
-        <span className="tc-grow" />
-        {msg ? <span className="dk-dim">{msg}</span> : null}
-        <button type="button" className="tc-quiet" onClick={() => act(post(`/drafts/${c.draft_id}/dismiss`), "Dismissed")}><X size={13} /> Dismiss</button>
-        <button type="button" className="tc-primary" disabled={blocked} title={blocked ? "Something is missing first" : ""}
-          onClick={() => act(post(`/drafts/${c.draft_id}/approve`), c.skill === "pay-invoice" ? "Marked as paid" : "Done")}>
-          <Check size={13} /> {c.skill === "pay-invoice" ? "Mark paid" : "Done"}
-        </button>
+        </div>
+        <div className="tc-row">
+          <button type="button" className="tc-quiet" onClick={() => act(post(`/drafts/${c.draft_id}/dismiss`), "Dismissed")}><X size={13} /> Dismiss</button>
+          <span className="tc-grow" />
+          {msg ? <span className="dk-dim">{msg}</span> : blocked ? <span className="dk-dim">Waiting for {failed.length === 1 ? "1 thing" : `${failed.length} things`}</span> : null}
+          <button type="button" className="tc-primary" disabled={blocked} title={blocked ? "Something is missing first" : ""}
+            onClick={() => act(post(`/drafts/${c.draft_id}/approve`), c.skill === "pay-invoice" ? "Marked as paid" : "Done")}>
+            <Check size={13} /> {c.skill === "pay-invoice" ? "Mark paid" : "Done"}
+          </button>
+        </div>
       </footer>
     </article>
   );

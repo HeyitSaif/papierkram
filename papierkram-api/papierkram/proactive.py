@@ -288,7 +288,8 @@ def _letter_card(f: dict, v: dict, today: dt.date) -> dict | None:
                    "Ihre Anfrage")
     own = re.search(r"(?m)^\s*[A-ZÄÖÜ][a-zäöüß-]+,\s*(\d{1,2}\.\d{1,2}\.\d{4})\s*$", text)  # "Berlin, 01.12.2026"
     their = own.group(1) if own else dt.date.fromisoformat(f["doc_date"]).strftime("%d.%m.%Y") if f.get("doc_date") else "–"
-    enclosure_list = "\n".join(f"- {x['label']}" for x in items)
+    # a missing document is promised, not claimed as enclosed ("wird nachgereicht"), so the letter stays true either way
+    enclosure_list = "\n".join(f"- {x['label']}" + (" (wird nachgereicht)" if x["state"] == "missing" else "") for x in items)
     slots = {"to": org, "to_address": org_addr, "from": name, "from_address": addr, "city": city or "",
              "reference_label": ref_label, "reference": ref_val, "their_date": their, "subject": subject,
              "today": today.strftime("%d.%m.%Y"), "enclosures": [x["label"] for x in items]}
