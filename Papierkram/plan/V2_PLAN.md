@@ -95,13 +95,15 @@ No file takes more than 30 s. A chat answer with case context costs at most 1 s 
 
 ## 5. Today (14:35 → freeze 16:30, record and hand in by 17:15)
 
-| Until | Saif (backend) | Lily | Matteo | Floating-app builder | Gökhan |
-|---|---|---|---|---|---|
-| 14:45, everyone | Agree the `DraftCard` JSON + SSE `draft` event (FABLE §2.4); commit a mock `GET /drafts` with three expat cards. Decide the agy flags. | | | | |
-| 15:15 | **Rules pass** + tests on 6 demo texts | Drop zone (BRAIN_HUB row 4) | `DraftCard`: payment variant | Bubble + panel, badge from `/drafts` | Test brain on :8766 with Priya #1–#8; fix the demo data issues (decision 5) |
-| 15:50 | **Links** + linked passages in `/context` and `fmtFile()` | Today panel + live `draft` events | Checklist + letter variants, Approve/Dismiss | "What's this?" via `/screen/context` | Script + slides; re-run the 9 questions |
-| 16:30 | **`drafts` table, `after_ingest`, 3 cards** (payment, checklist, send-documents letter), `/drafts` routes | Wire to live `/drafts` | Copy + `.ics` hand-offs | Cards in the panel | Rehearse; fallback screenshots |
-| 17:00 | Freeze. **Tunnel off, Wi-Fi off.** | | | | Record the 2-min video, finish the PDF |
+| Until | Saif (backend) | Lily (web app: drop zone + cards) | Matteo (floating assistant) | Gökhan |
+|---|---|---|---|---|
+| 14:45, everyone | Agree the `DraftCard` JSON + SSE `draft` event (FABLE §2.4); commit a mock `GET /drafts` with three expat cards. Decide the agy flags. | | | |
+| 15:15 | **Rules pass** + tests on 6 demo texts | Drop zone (BRAIN_HUB row 4) + `DraftCard` payment variant from the mock | Bubble + panel, badge from `/drafts` | Test brain on :8766 with Priya #1–#8; fix the demo data issues (decision 5) |
+| 15:50 | **Links** + linked passages in `/context` and `fmtFile()` | Today panel, checklist + letter variants, Approve/Dismiss | "What's this?" via `/screen/context` | Script + slides; re-run the 9 questions |
+| 16:30 | **`drafts` table, `after_ingest`, 3 cards** (payment, checklist, send-documents letter), `/drafts` routes | Wire to live `/drafts` and `draft` events; copy + `.ics` hand-offs | Cards in the panel | Rehearse; fallback screenshots |
+| 17:00 | Freeze. **Tunnel off, Wi-Fi off.** | | | Record the 2-min video, finish the PDF |
+
+Matteo builds the floating assistant (his overlay is merged, 860202a), so the card UI in the web app is Lily's (BRAIN_HUB row 8e). If time is short, Lily builds the payment card first: it carries the demo's first beat.
 
 **If Saif's column slips, cut in this order:**
 1. model prose in letters (a full template is enough);
