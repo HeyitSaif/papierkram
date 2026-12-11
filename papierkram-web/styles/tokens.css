@@ -1,0 +1,111 @@
+/* Papierkram design tokens: the ONE place for colours, radii, type and motion.
+   Source of truth: Papierkram/design/TOKENS.md (canvas board "7 · Design system"), copied 11 Dec 2026.
+   Components use the short Tailwind names mapped in app/globals.css; the aliases at the end keep them working.
+   Fonts come from next/font (self-hosted at build time, so the app works with Wi-Fi off). */
+:root {
+  /* colour: paper */
+  --pk-desk:        #EFEAE0; /* canvas ground (with the Karo grid) */
+  --pk-paper:       #F7F4EE; /* chat column, headers, toolbars */
+  --pk-sheet:       #FFFDF8; /* cards, documents, inputs */
+  --pk-sunken:      #E9E2D5; /* chips, toggle track, file-kind boxes */
+  --pk-kraft:       #D8CCB6; /* photo ground, binder spines */
+  --pk-kraft-2:     #C9BBA2; /* darker kraft: photo backdrops, binder edge */
+  --pk-karo:        #E4DCCD; /* the 24px squared-paper lines */
+  /* colour: lines */
+  --pk-rule:        #DDD5C7; /* hairlines, card borders */
+  --pk-rule-strong: #BDB3A2; /* inputs, buttons, source chips, unplayed waveform */
+  --pk-hole:        #A59A87; /* binder ring hole */
+  /* colour: ink */
+  --pk-ink:         #1A1714; /* text, primary button, top bar, user bubble */
+  --pk-ink-2:       #4A433C; /* secondary text */
+  --pk-ink-3:       #6B6258; /* meta and labels; the lightest text colour allowed */
+  --pk-mute:        #9C9282; /* disabled icons only, never text */
+  --pk-on-ink-2:    #B8AE9F; /* secondary text on the ink top bar */
+  /* colour: the stamp */
+  --pk-stamp:       #ED1C24; /* marks only: local dot, playhead, red sticker, logo seal. Never text. */
+  --pk-stamp-ink:   #C4161C; /* red text; red fill under white text */
+  --pk-wash:        #FBE4E1; /* "needs you" ground: deadline sentence, now-playing line */
+
+  /* type */
+
+  --pk-type-display:     600 40px/48px var(--pk-font-serif); /* letter-spacing -0.015em */
+  --pk-type-title-l:     600 28px/36px var(--pk-font-serif); /* letter-spacing -0.01em; canvas h1, stat value */
+  --pk-type-title-m:     600 20px/28px var(--pk-font-serif); /* viewer title, drawer title */
+  --pk-type-title-s:     600 17px/24px var(--pk-font-serif); /* file card title (15/20 in rows) */
+  --pk-type-body:        400 15px/24px var(--pk-font-sans);  /* chat answers, paragraphs */
+  --pk-type-body-strong: 500 15px/22px var(--pk-font-sans);  /* row titles, deadlines */
+  --pk-type-panel:       600 15px/20px var(--pk-font-sans);  /* panel and column heads */
+  --pk-type-ui:          500 14px/20px var(--pk-font-sans);  /* buttons (toggles 13/20) */
+  --pk-type-small:       400 13px/20px var(--pk-font-sans);  /* secondary lines, chips */
+  --pk-type-meta:        400 12px/16px var(--pk-font-mono);  /* dates, paths, ids, tool calls */
+  --pk-type-label:       600 11px/16px var(--pk-font-mono);  /* + letter-spacing .08em, uppercase */
+  --pk-type-stamp:       600 13px/18px var(--pk-font-mono);  /* + letter-spacing .14em, uppercase, stamp-ink */
+
+  /* spacing: a 4/8 scale */
+  --pk-space-1: 4px;
+  --pk-space-2: 8px;
+  --pk-space-3: 12px;
+  --pk-space-4: 16px;
+  --pk-space-5: 24px;
+  --pk-space-6: 32px;
+  --pk-space-7: 48px;
+  --pk-space-8: 64px;
+
+  /* radii */
+  --pk-radius-xs: 2px;  /* bars inside thumbnails, letter highlight */
+  --pk-radius-s:  4px;  /* chips, tool chips, calendar leaf, stamps */
+  --pk-radius-m:  8px;  /* cards, buttons, inputs, panels */
+  --pk-radius-l:  12px; /* composer, viewer, facts drawer, ingest card */
+
+  /* shadows (ink-tinted, never grey) */
+  --pk-shadow-1: 0 1px 0 rgba(26,23,20,.04), 0 1px 3px rgba(26,23,20,.08);           /* resting cards */
+  --pk-shadow-2: 0 1px 2px rgba(26,23,20,.06), 0 10px 28px -14px rgba(26,23,20,.30); /* viewer, drawer */
+  --pk-shadow-3: 0 2px 4px rgba(26,23,20,.08), 0 18px 40px -18px rgba(26,23,20,.38); /* the document sheet */
+
+  /* layout */
+  --pk-topbar-h: 48px;
+  --pk-header-h: 64px;  /* chat head and canvas head */
+  --pk-target:   44px;  /* minimum touch target */
+  --pk-motion:   150ms ease-out;
+}
+
+/* the canvas desk */
+.pk-karo {
+  background-color: var(--pk-desk);
+  background-image: linear-gradient(var(--pk-karo) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--pk-karo) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+:focus-visible { outline: 2px solid var(--pk-ink); outline-offset: 2px; }
+input::placeholder { color: var(--pk-ink-3); opacity: 1; }
+
+:root {
+  /* fonts: next/font variables set in app/layout.tsx */
+  --pk-font-serif: var(--font-plex-serif), Georgia, "Times New Roman", serif;
+  --pk-font-sans:  var(--font-plex-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --pk-font-mono:  var(--font-plex-mono), ui-monospace, Menlo, Consolas, monospace;
+
+  /* aliases used by components (old names -> new look) */
+  --pk-bg: var(--pk-paper);
+  --pk-surface: var(--pk-sheet);
+  --pk-surface-2: var(--pk-paper);
+  --pk-muted: var(--pk-sunken);
+  --pk-border: var(--pk-rule);
+  --pk-fg: var(--pk-ink);
+  --pk-fg-muted: var(--pk-ink-2);
+  --pk-fg-subtle: var(--pk-ink-3);
+  --pk-accent: var(--pk-stamp-ink);   /* red: only what needs you */
+  --pk-accent-fg: #ffffff;
+  --pk-accent-soft: var(--pk-wash);
+  --pk-ok: #2F6B3F;
+  --pk-warn: #8A5A12;
+  --pk-danger: var(--pk-stamp-ink);
+  --pk-hit: var(--pk-wash);
+  --pk-radius-card: var(--pk-radius-m);
+  --pk-radius-control: var(--pk-radius-m);
+  --pk-radius-chip: var(--pk-radius-s);
+  --pk-shadow-card: var(--pk-shadow-1);
+  --pk-shadow-lift: var(--pk-shadow-2);
+  --pk-motion-fast: 150ms;
+  --pk-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

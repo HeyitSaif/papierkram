@@ -1,0 +1,111 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-11T03:20:00Z"
+ },
+ "title": "Papierkram — split-screen file brain",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "1 · Home: the brain at a glance",
+   "expand": "fill"
+  },
+  "Ingest.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "2 · Ingest: a letter is read, stamped and filed",
+   "expand": "fill"
+  },
+  "Hits.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "3 · Many hits: “bring me my food menus”",
+   "expand": "fill"
+  },
+  "Letter.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "title": "4 · One hit: the tax letter, deadline marked",
+   "expand": "fill"
+  },
+  "Audio.dc.html": {
+   "x": 1520,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "title": "5 · One hit: the voice memo plays from 0:42",
+   "expand": "fill"
+  },
+  "Generated.dc.html": {
+   "x": 3040,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "title": "6 · Generated view: compare, deadlines, stats",
+   "expand": "fill"
+  },
+  "System.dc.html": {
+   "x": 0,
+   "y": 2600,
+   "w": 1440,
+   "h": 5440,
+   "title": "7 · Design system: tokens and parts",
+   "expand": "fill"
+  },
+  "TopBar.dc.html": {
+   "x": 1520,
+   "y": 2600,
+   "w": 1440,
+   "h": 48,
+   "title": "8 · Component: TopBar (imported by 1–7)"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Ingest.dc.html",
+  "Hits.dc.html",
+  "Letter.dc.html",
+  "Audio.dc.html",
+  "Generated.dc.html",
+  "System.dc.html",
+  "TopBar.dc.html"
+ ],
+ "notes": {
+  "flow": {
+   "x": 0,
+   "y": -260,
+   "text": "Start, drop, find · screens 1–3",
+   "kind": "title1",
+   "maxW": 4480
+  },
+  "row2": {
+   "x": 0,
+   "y": 1040,
+   "text": "One hit, and views the model builds · screens 4–6",
+   "kind": "title1",
+   "maxW": 4480
+  },
+  "row3": {
+   "x": 0,
+   "y": 2340,
+   "text": "Design system · copy from here",
+   "kind": "title1",
+   "maxW": 2960
+  }
+ },
+ "designSystems": []
+}

@@ -1,0 +1,28 @@
+# Data and models never go to git
+/data/brain/**
+!/data/brain/README.md
+!/data/brain/INDEX.md
+!/data/brain/.brainignore
+/demo-data/
+/models
+
+# Secrets
+.env
+.env.*
+**/.env.local
+**/*.pem
+**/*.key
+
+# Build and deps
+node_modules/
+.next/
+**/.venv/
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+.vscode/tasks.json
+
+# Local demo snapshots (restore_demo.sh) and benchmark outputs stay on the demo Mac
+/data/snapshots/

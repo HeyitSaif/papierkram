@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Papierkram top bar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<header style="width: 100%; min-height: 48px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 24px; padding: 2px 20px; background: #1A1714; color: #F7F4EE; font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">
+<a href="#" aria-label="Papierkram, home" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #F7F4EE; text-decoration: none"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" style="flex: none"><path d="M7 4h10l5 5v15H7z" stroke="#F7F4EE" stroke-width="1.75" stroke-linejoin="round"></path><path d="M17 4v5h5" stroke="#F7F4EE" stroke-width="1.75" stroke-linejoin="round"></path><path d="M10.5 13h8M10.5 17h5" stroke="#F7F4EE" stroke-width="1.5" stroke-linecap="round"></path><circle cx="21" cy="21" r="4.5" fill="#ED1C24"></circle></svg><span style="font-family: 'IBM Plex Serif', Georgia, 'Times New Roman', serif; font-weight: 600; font-size: 19px; line-height: 24px; letter-spacing: -0.01em;">Papierkram</span></a>
+<ul aria-label="Running on this laptop" style="list-style: none; margin: 0; padding: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 20px; font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-weight: 400; font-size: 12px; line-height: 16px; color: #B8AE9F">
+<sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}"><li style="display: flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: #F7F4EE"><path d="M12 3a9 9 0 1 0 9 9"></path></svg><span style="color: #F7F4EE">reading 1 file</span></li></sc-if>
+<li style="display: flex; align-items: center; gap: 6px"><span style="display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 10px; box-sizing: border-box; border: 1px solid #4A433C; border-radius: 4px; color: #F7F4EE; font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-weight: 600; font-size: 11px; line-height: 16px; letter-spacing: 0.08em;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #ED1C24"></span>LOCAL ONLY<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: #B8AE9F"><path d="M3 3l18 18"></path><path d="M8.5 16.4a5 5 0 0 1 7 0"></path><path d="M5 12.9a10 10 0 0 1 4.3-2.5M14.7 10.4A10 10 0 0 1 19 12.9"></path><path d="M2 9.3a15 15 0 0 1 4.5-2.9M10.4 5.1A15 15 0 0 1 22 9.3"></path><path d="M12 20h.01"></path></svg>WI-FI OFF</span></li>
+<li style="display: flex; align-items: center; gap: 6px">Qwen3.5-4B <span style="color: #F7F4EE">54 tok/s</span></li>
+<li style="display: flex; align-items: center; gap: 6px">EmbeddingGemma 2</li>
+<li style="display: flex; align-items: center; gap: 6px">Moonshine</li>
+<li style="display: flex; align-items: center; gap: 6px">RAM <span style="color: #F7F4EE">3.1 GB</span></li>
+<li style="display: flex; align-items: center; gap: 6px"><span style="color: #F7F4EE">0 B</span> sent</li>
+<li style="display: flex; align-items: center; gap: 6px"><span style="color: #F7F4EE">{{ files }}</span></li>
+</ul>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"files":{"editor":"text","default":"25 files"},"busy":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":48}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { files: this.props.files ?? '25 files', busy: this.props.busy ?? false };
+  }
+}
+</script>
+</body>
+</html>

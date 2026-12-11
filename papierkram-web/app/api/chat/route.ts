@@ -1,0 +1,325 @@
+// Chat: AI SDK v7 streamText against the local llama-server (OpenAI-compatible) with six tools that call the
+// brain API on 127.0.0.1:8765. Tool results drive the canvas; the model gets a compact text version of each result
+// (toModelOutput). The model can FIND files (search_files) and UNDERSTAND them (read_files: facts + text + linked
+// files), so it can explain a file, answer questions about its content, and connect several files.
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { convertToModelMessages, isStepCount, streamText, tool, type UIMessage } from "ai";
+import { z } from "zod";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 120;
+
+const BRAIN = process.env.BRAIN_URL ?? "http://127.0.0.1:8765";
+const llama = createOpenAICompatible({
+  name: "llama-server",
+  baseURL: process.env.CHAT_BASE_URL ?? "http://127.0.0.1:8080/v1",
+  includeUsage: true,
+});
+const model = llama.chatModel(process.env.CHAT_MODEL ?? "qwen3.5-4b");
+
+async function brain<T = unknown>(path: string, params: Record<string, string | number | undefined> = {}): Promise<T> {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") qs.set(k, String(v));
+  const r = await fetch(`${BRAIN}${path}${qs.size ? `?${qs}` : ""}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`brain ${path}: ${r.status}`);
+  return (await r.json()) as T;
+}
+
+type Card = {
+  id: string; title: string; summary: string; kind: string; category: string; doc_date: string | null;
+  why: string[]; hit?: { start_s?: number; page?: number; snippet?: string }; sensitivity?: string | null;
+  status?: string; thumb_url?: string; file_url?: string; mime?: string; path?: string; score?: number; name?: string;
+  duration_s?: number | null; urgency?: string | null;
+};
+type FileContext = {
+  id: string; card: Card; title: string; kind: string; category: string; doc_date: string | null; summary: string;
+  facts: Record<string, unknown>; text: string; text_is_whole: boolean;
+  related: { id: string; title: string; category: string; doc_date: string | null }[];
+};
+type ContextRes = { question: string; files: FileContext[]; missing: string[] };
+type SearchRes = { query: string; mode: "single" | "many" | "none"; reason?: string; results: Card[]; took_ms?: number;
+  context?: FileContext[]; rescued?: boolean };
+
+const CATEGORIES = ["letters", "bills", "contracts", "ids", "health", "tax", "work", "meetings", "food", "travel", "home",
+  "receipts", "photos", "notes", "other"] as const;
+const VERTICALS = ["title", "summary", "category", "doc_type", "doc_date", "sender", "deadlines", "money", "urgency",
+  "sensitivity", "people", "orgs", "places", "reference_ids", "actions", "decisions", "items", "keywords", "language", "questions"];
+// words a small model uses for compare fields -> the stored vertical that holds them
+const FIELD_ALIASES: Record<string, string> = {
+  price: "items", prices: "items", cost: "items", costs: "items", dish: "items", dishes: "items", menu: "items",
+  vegan: "items", food: "items", amount: "money", amounts: "money", total: "money", totals: "money", due: "deadlines",
+  deadline: "deadlines", date: "doc_date", dates: "doc_date", from: "sender", who: "sender", todo: "actions", todos: "actions",
+};
+
+const unmark = (s?: string) => (s ?? "").replace(/[«»]/g, "");
+const line = (c: Card) =>
+  `- ${c.id} | ${c.title} | ${c.kind}/${c.category} | ${c.doc_date ?? "no date"}` +
+  (c.hit?.start_s != null ? ` | at ${c.hit.start_s}s` : "") + (c.summary ? ` | ${c.summary.slice(0, 180)}` : "");
+
+function fmtFact(k: string, v: unknown): string {
+  if (Array.isArray(v)) {
+    return v.slice(0, 30).map((x) => (typeof x === "object" && x ? Object.values(x as object).filter((y) => y != null && y !== "").join(" ") : String(x))).join("; ");
+  }
+  return typeof v === "object" && v ? JSON.stringify(v) : String(v);
+}
+
+/** One file as the model reads it: facts first, then the text, then the linked files. */
+function fmtFile(f: FileContext, maxText = 2500): string {
+  const facts = Object.entries(f.facts).map(([k, v]) => `  ${k}: ${fmtFact(k, v)}`).join("\n");
+  const rel = f.related.length ? `Linked files (same people, offices or ids): ${f.related.map((r) => `${r.id} "${r.title}"`).join(", ")}` : "";
+  return [`FILE ${f.id} "${f.title}" (${f.kind}, ${f.category}, ${f.doc_date ?? "no date"})`,
+    f.summary ? `Summary: ${f.summary}` : "", facts ? `Facts:\n${facts}` : "",
+    `${f.text_is_whole ? "Full text" : "Most relevant passages"}:\n<<<\n${f.text.slice(0, maxText)}\n>>>`, rel]
+    .filter(Boolean).join("\n");
+}
+
+/** "vegan dishes under 12 euros": filter the stored items in code, so the model reads out a checked list instead of
+ *  judging each dish itself (browser QA 11 Dec: the 4B model called Tom Kha Gai vegan). */
+function checkedItems(files: FileContext[], question: string): string {
+  const diet = /\bvegan/i.test(question) ? /vegan/i : /vegetari/i.test(question) ? /vegan|vegetari/i : null;
+  const m = question.match(/(?:under|below|less than|cheaper than|unter|weniger als|max(?:imal)?|<)\s*(\d+(?:[.,]\d+)?)/i);
+  const max = m ? parseFloat(m[1].replace(",", ".")) : null;
+  if (!diet && max == null) return "";
+  const rows = files.filter((f) => Array.isArray(f.facts.items) && (f.facts.items as unknown[]).length).map((f) => {
+    const hits = (f.facts.items as { name?: string; price?: number | null }[]).filter((it) =>
+      (!diet || diet.test(it.name ?? "")) && (max == null || (typeof it.price === "number" && it.price < max)));
+    return `- ${f.title}: ${hits.length ? hits.map((it) => `${it.name}${typeof it.price === "number" ? ` ${it.price.toFixed(2)} €` : ""}`).join("; ") : "none"}`;
+  });
+  if (!rows.length) return "";
+  const what = [diet ? (diet.source.includes("vegetari") ? "vegetarian" : "vegan") : "", max != null ? `under ${max} €` : ""].filter(Boolean).join(", ");
+  return `\nItems that match (${what}), checked by code against the printed menus. Use exactly this list, add nothing:\n${rows.join("\n")}\n`;
+}
+
+const answerRule = (ctx: Ctx) => `Answer in ${ctx.lang}, from these files only. Explain in plain words what it means for the user ` +
+  "and what to do by when; quote dates, amounts, names and reference numbers exactly and name the file title (never an id like f_ab12c) " +
+  "for each fact. Take dates from the Facts lines (YYYY-MM-DD), never compute them. Voice-memo transcripts have speech-recognition " +
+  "errors: skip words that make no sense and prefer numbers printed in letters. If the files do not say it, say so.";
+
+type Ctx = { userText: string; lang: "German" | "English"; open?: { id: string; title?: string } | null };
+
+// "What's going on with my flat?" wants several files read and connected, not one best match.
+const SYNTHESIS = /\b(going on|what'?s up with|everything (about|on)|all about|overview|status of|connect\w*|belong|related|was ist (los|mit)|wie steht|alles (über|zu)|überblick|zusammenhang)\b/i;
+
+const DE_WORDS = new Set(["was", "wer", "wie", "wann", "warum", "ich", "mir", "mich", "mein", "meine", "der", "die", "das", "den", "dem", "hat",
+  "habe", "ist", "sind", "und", "oder", "nicht", "zeig", "zeige", "bitte", "muss", "soll", "gesagt", "welche", "welcher", "für", "über", "dieser", "diese"]);
+function detectLang(text: string): "German" | "English" {
+  const w = text.toLowerCase().match(/[a-zäöüß]+/g) ?? [];
+  const de = w.filter((x) => DE_WORDS.has(x)).length;
+  return /[äöüß]/.test(text) || de / Math.max(w.length, 1) >= 0.2 ? "German" : "English";
+}
+
+function makeTools(ctx: Ctx) {
+  const readContext = (ids: string[], q: string) =>
+    brain<ContextRes>("/context", { ids: ids.join(","), q: q || ctx.userText });
+
+  return {
+    search_files: tool({
+      description: "Find the user's files (letters, bills, menus, voice memos, meeting notes, photos). Use for 'bring me / " +
+        "show / find / did I / who said' questions. The right pane shows the results. A single clear match comes with " +
+        "its content, so you can answer from it directly.",
+      inputSchema: z.object({
+        query: z.string().describe("The user's key words: names, numbers, places, things (German or English)"),
+        kind: z.enum(["image", "pdf", "audio", "text"]).optional().describe("Only when the user names a file type"),
+        category: z.enum(CATEGORIES).optional().describe("Only when the user names a kind of file, e.g. 'my menus'. Never guess."),
+        from: z.string().optional().describe("ISO date YYYY-MM-DD"),
+        to: z.string().optional().describe("ISO date YYYY-MM-DD"),
+      }),
+      execute: async ({ query, kind, category, from, to }): Promise<SearchRes> => {
+        let res = await brain<SearchRes>("/search", { q: query, kind, category, from, to, limit: 20 });
+        // Small models shorten questions and guess filters ("Telefonat", category "meetings"). Search the user's own
+        // words too, WITHOUT the model's filters; a clear single hit there wins (Fable review D1, QA 11 Dec).
+        const raw = ctx.userText;
+        if (raw && raw.toLowerCase() !== query.trim().toLowerCase()) {
+          const own = await brain<SearchRes>("/search", { q: raw, limit: 20 }).catch(() => null);
+          if (own && own.mode === "single" && (res.mode !== "single" || res.results[0]?.id !== own.results[0]?.id)) {
+            res = { ...own, rescued: true };
+          } else if (own && res.mode === "none" && own.mode !== "none") {
+            res = { ...own, rescued: true };
+          }
+        }
+        if (SYNTHESIS.test(raw) && res.results.length) {
+          // read the top files plus the files linked to the best one, so the answer can connect them
+          const top = res.results.slice(0, 3).map((r) => r.id);
+          const c = await readContext(top, raw).catch(() => null);
+          const linked = (c?.files[0]?.related ?? []).map((r) => r.id).filter((id) => !top.includes(id)).slice(0, 2);
+          const c2 = linked.length ? await readContext([...top, ...linked], raw).catch(() => null) : c;
+          if (c2?.files.length) res = { ...res, mode: c2.files.length > 1 ? "many" : res.mode, context: c2.files };
+        } else if (res.mode === "single" && res.results[0]) {
+          const c = await readContext([res.results[0].id], raw || query).catch(() => null);
+          if (c?.files.length) res.context = c.files;
+        }
+        return res;
+      },
+      toModelOutput: ({ output }) => {
+        const o = output as SearchRes;
+        if (o.mode === "none" || !o.results.length) {
+          return { type: "text", value: `No files found for "${o.query}". Say so and suggest 2 other searches.` };
+        }
+        if (o.context && o.context.length > 1) {
+          return { type: "text", value: `${o.context.length} related files, shown on the right. Do not search again.\n\n` +
+            `${o.context.map((f) => fmtFile(f, 900)).join("\n\n")}\n${checkedItems(o.context, ctx.userText)}\n${answerRule(ctx)} Connect the files: what is going on, ` +
+            "what follows from what, and what the user has to do by when. Up to 5 short bullets, each naming its file." };
+        }
+        if (o.mode === "single") {
+          const top = o.results[0];
+          const passage = top.hit?.snippet ? `Matching passage${top.hit.start_s != null ? ` (at ${top.hit.start_s}s)` : ""}: ${unmark(top.hit.snippet)}\n` : "";
+          const body = o.context?.length ? fmtFile(o.context[0]) : line(top);
+          return { type: "text", value: `One clear match, already open on the right. Do not search again.\n${passage}${body}\n${answerRule(ctx)}` };
+        }
+        return { type: "text", value: [`${o.results.length} files, shown on the right:`, ...o.results.slice(0, 8).map(line),
+          "If the user asked about their content (what they say, what to do, how much, who said what), call read_files with the relevant ids. Otherwise answer in one sentence."].join("\n") };
+      },
+    }),
+
+    read_files: tool({
+      description: "Read 1-5 files to understand them: their facts (sender, deadlines, money, actions, decisions, items), " +
+        "their text, and the files linked to them. Use it to explain what a file says or means, what the user has to do, " +
+        "to answer any question about content, or to connect several files ('what is going on with my taxes?').",
+      inputSchema: z.object({
+        ids: z.array(z.string()).min(1).max(5).describe("File ids from earlier results, e.g. f_ab12c"),
+        question: z.string().describe("The user's question, in their words"),
+      }),
+      execute: async ({ ids, question }) => {
+        const c = await readContext(ids, question);
+        return { ok: c.files.length > 0, ...c };
+      },
+      toModelOutput: ({ output }) => {
+        const o = output as ContextRes & { ok: boolean };
+        if (!o.ok) return { type: "text", value: `These ids do not exist: ${o.missing.join(", ")}. Call search_files first and use the ids it returns.` };
+        const per = o.files.length > 2 ? 1200 : 2500;
+        const miss = o.missing.length ? `\n(Unknown ids skipped: ${o.missing.join(", ")})` : "";
+        return { type: "text", value: `${o.files.map((f) => fmtFile(f, per)).join("\n\n")}${miss}\n${checkedItems(o.files, `${ctx.userText} ${o.question}`)}\n${answerRule(ctx)}` +
+          (o.files.length > 1 ? " Connect the files: same matter, same deadline, what follows from what. Up to 5 short bullets." : "") };
+      },
+    }),
+
+    open_file: tool({
+      description: "Show one file by id in the right pane (viewer + facts). Use when the user points at a file ('open the second one').",
+      inputSchema: z.object({ id: z.string().describe("Item id like f_ab12c") }),
+      execute: async ({ id }) => {
+        const c = await readContext([id], ctx.userText);
+        if (!c.files.length) return { ok: false as const, id };
+        return { ok: true as const, id, title: c.files[0].title, start_s: c.files[0].card.hit?.start_s, context: c.files[0] };
+      },
+      toModelOutput: ({ output }) => {
+        const o = output as { ok: boolean; id: string; context?: FileContext };
+        if (!o.ok || !o.context) return { type: "text", value: `No file ${o.id}. Call search_files first.` };
+        return { type: "text", value: `Opened on the right.\n${fmtFile(o.context)}\n${answerRule(ctx)}` };
+      },
+    }),
+
+    browse_folder: tool({
+      description: "Show a folder of the brain, e.g. 'brain/food/2026-12' or 'brain/tax'.",
+      inputSchema: z.object({ path: z.string().describe("Folder path starting with brain/") }),
+      execute: async ({ path }) => brain<{ path: string; folders: { name: string; count: number }[]; items: Card[] }>("/browse", { path }),
+      toModelOutput: ({ output }) => {
+        const o = output as { path: string; folders: { name: string; count: number }[]; items: Card[] };
+        return { type: "text", value: `Folder ${o.path}: ${o.folders.map((f) => `${f.name} (${f.count})`).join(", ") || "no sub-folders"}; ${o.items.length} files.\n${o.items.slice(0, 8).map(line).join("\n")}` };
+      },
+    }),
+
+    get_deadlines: tool({
+      description: "List deadlines and due dates across all files ('what's due', 'what do I have to do this month').",
+      inputSchema: z.object({ from: z.string().optional().describe("ISO date"), to: z.string().optional().describe("ISO date") }),
+      execute: async ({ from, to }) => brain<{ events: { date: string; label: string; id: string; item: Card }[] }>("/deadlines", { from, to }),
+      toModelOutput: ({ output }) => {
+        const o = output as { events: { date: string; label: string; id: string; item: Card }[] };
+        if (!o.events.length) return { type: "text", value: "No deadlines found." };
+        return { type: "text", value: `${o.events.length} deadlines, shown as a timeline on the right:\n` +
+          o.events.slice(0, 15).map((e) => `- ${e.date}: ${e.label} (${e.item.title}, ${e.id})`).join("\n") +
+          `\nAnswer in ${ctx.lang}. List the most important first; name each file by its title, never by its id.` };
+      },
+    }),
+
+    render_canvas: tool({
+      description: "Only to compare files or draw an overview. Pass file ids from earlier results, never invented data. " +
+        "Blocks: file_grid{ids}, file_list{ids}, viewer{id}, compare{ids, fields}, facts{id, keys?}, " +
+        "timeline{events:[{date,label,id?}]}, stat{label,value}, markdown{text}. compare fields are stored facts such as " +
+        "items, money, deadlines, sender, doc_date.",
+      inputSchema: z.object({
+        title: z.string(),
+        layout: z.enum(["stack", "two-col"]).optional(),
+        blocks: z.array(z.record(z.string(), z.unknown())).max(8),
+      }),
+      // Blocks are validated with zod and drawn in the browser. Here we (1) normalise what a small model gets wrong
+      // (fields as a string, made-up field names), (2) refuse ids that do not exist (the model invented "f_abc123"),
+      // and (3) hand the model the compared files' facts and text so its answer comes from the files.
+      execute: async (spec) => {
+        const blocks = spec.blocks.map((b) => {
+          if (b.type !== "compare") return b;
+          const raw = Array.isArray(b.fields) ? b.fields : typeof b.fields === "string" ? b.fields.split(/[,;/]| and /) : [];
+          const fields = [...new Set((raw as unknown[]).map((f) => String(f).trim().toLowerCase())
+            .map((f) => FIELD_ALIASES[f] ?? f).filter((f) => VERTICALS.includes(f)))].slice(0, 6);
+          return { ...b, fields: fields.length ? fields : ["items"] };
+        });
+        const ids = new Set<string>();
+        for (const b of blocks) {
+          if (Array.isArray(b.ids)) (b.ids as unknown[]).forEach((x) => typeof x === "string" && ids.add(x));
+          if (typeof b.id === "string") ids.add(b.id);
+        }
+        const c = ids.size ? await readContext([...ids].slice(0, 5), ctx.userText).catch(() => null) : null;
+        if (c && c.missing.length) return { ok: false as const, title: spec.title, blocks: [], unknown: c.missing };
+        return { ok: true as const, title: spec.title, layout: spec.layout, blocks, files: c?.files ?? [] };
+      },
+      toModelOutput: ({ output }) => {
+        const o = output as { ok: boolean; title: string; blocks: unknown[]; unknown?: string[]; files?: FileContext[] };
+        if (!o.ok) return { type: "text", value: `Not drawn: these ids do not exist: ${o.unknown?.join(", ")}. Call search_files first and use the ids it returns.` };
+        const files = (o.files ?? []).map((f) => fmtFile(f, 1500)).join("\n\n");
+        return { type: "text", value: `Drew "${o.title}" on the right.${files ? `\n\n${files}` : ""}\n${checkedItems(o.files ?? [], ctx.userText)}\n${answerRule(ctx)} ` +
+          "Go through every file, not only the first." };
+      },
+    }),
+  };
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+const monthEnd = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10); };
+
+const SYSTEM = (ctx: Ctx) => `You are Papierkram, a private assistant that knows the user's own files: letters, bills, menus, voice memos, meeting notes, photos. Everything runs offline on this laptop. Today is ${today()}.
+The user writes in ${ctx.lang}: answer in ${ctx.lang}, even when the files are in another language.
+
+How to work:
+1. FIND with search_files, using the user's key words (names, numbers, places, things). Pass kind or category only when the user names a type of file ("my menus", "the voice memo"); never guess a category.
+2. UNDERSTAND: when the user asks what a file says or means, what they have to do, who said what, how much, by when, or wants files explained or connected, use read_files with the ids and the question. A search with "One clear match" already includes the file's content: answer from it directly, without another tool.
+3. ANSWER only from what the tools returned:
+   - explain in plain words what it is, what it means for the user, and what to do by when;
+   - quote dates, amounts, names and ids exactly, and name the file each fact comes from (title in bold);
+   - with several files, connect them (same matter, same deadline, what follows) in up to 5 short bullets;
+   - if the files do not say it, say so; never invent.
+4. SHOW: get_deadlines for "what's due"; render_canvas only to compare or for an overview, with ids from earlier results.
+Length: 1-2 sentences when the user only wants files shown; up to 6 sentences or 5 bullets when they want to understand.
+${ctx.open ? `The file open on the right is ${ctx.open.id}${ctx.open.title ? ` "${ctx.open.title}"` : ""}. "This file", "this letter", "dieser Brief", "hier" mean that file: use read_files with its id.\n` : ""}
+Examples:
+- "bring me my food menus" -> search_files {"query":"food menus","category":"food"}, then one sentence.
+- "Was hat Frau Schneider am Telefon gesagt?" -> search_files {"query":"Frau Schneider Telefon"}, then answer from the match.
+- "What does the Finanzamt letter want from me?" -> search_files {"query":"Finanzamt letter"}, then explain: what, by when, what happens if not.
+- "What's going on with my taxes?" -> search_files {"query":"Finanzamt Steuer tax"}, then read_files with the top 3 ids, then connect them.
+- "what do I have to do this month?" -> get_deadlines {"from":"${today().slice(0, 8)}01","to":"${monthEnd()}"}
+- "Compare my menus: which has vegan dishes under 12 euros?" -> search_files {"query":"food menus","category":"food"} (or reuse the ids already found), then render_canvas {"title":"Menus compared","blocks":[{"type":"compare","ids":[the ids],"fields":["items"]}]}, then answer from the files.`;
+
+const MAX_STEPS = 6;
+
+export async function POST(req: Request) {
+  const body = (await req.json()) as { messages: UIMessage[]; open?: { id: string; title?: string } | null };
+  const lastUser = [...body.messages].reverse().find((m) => m.role === "user");
+  const ctx: Ctx = {
+    userText: (lastUser?.parts ?? []).map((p) => (p.type === "text" ? p.text : "")).join(" ").trim().slice(0, 300),
+    lang: "English",
+    open: body.open && typeof body.open.id === "string" ? body.open : null,
+  };
+  ctx.lang = detectLang(ctx.userText);
+  const tools = makeTools(ctx);
+  const result = streamText({
+    model,
+    instructions: SYSTEM(ctx),
+    messages: await convertToModelMessages(body.messages, { tools, ignoreIncompleteToolCalls: true }),
+    tools,
+    stopWhen: isStepCount(MAX_STEPS),
+    // the last step must be words, never another tool call (Fable review D1: 4 tool steps left no answer)
+    prepareStep: ({ stepNumber }) => (stepNumber >= MAX_STEPS - 1 ? { toolChoice: "none" as const } : undefined),
+    temperature: 0.2,
+    maxOutputTokens: 900,
+  });
+  return result.toUIMessageStreamResponse();
+}

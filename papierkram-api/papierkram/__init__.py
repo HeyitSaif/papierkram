@@ -1,0 +1,1 @@
+"""Papierkram brain API."""

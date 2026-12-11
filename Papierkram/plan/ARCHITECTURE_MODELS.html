@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papierkram: how it works, explained simply</title>
+<meta name="claude:search" content="A beginner's explainer of a local AI app that files and searches paperwork on one laptop. It shows an architecture map of the website, back office and four small AI models, then explains model quantisation, the llama.cpp engine, tool calls and a jargon word list. Styled like paper and ink, with an FAQ for teammates.">
+
+<style>
+:root {
+  --desk:#EFEAE0; --paper:#F7F4EE; --sheet:#FFFDF8; --sunken:#E9E2D5; --kraft:#D8CCB6;
+  --rule:#DDD5C7; --rule-strong:#BDB3A2; --ink:#1A1714; --ink-2:#4A433C; --ink-3:#6B6258;
+  --on-ink-2:#B8AE9F; --stamp:#ED1C24; --stamp-ink:#C4161C; --wash:#FBE4E1;
+  --serif:'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+  --sans:'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono:'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--desk); color:var(--ink); font:400 16px/26px var(--sans);
+  background-image:linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size:24px 24px; }
+header { background:var(--ink); color:var(--sheet); padding:14px 32px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; position:sticky; top:0; z-index:2; }
+header .brand { font:600 20px/28px var(--serif); }
+header .brand span { color:var(--on-ink-2); font:400 14px/20px var(--sans); margin-left:12px; }
+.seal { font:600 11px/16px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--on-ink-2); display:flex; align-items:center; gap:8px; }
+.seal i { width:8px; height:8px; border-radius:50%; background:var(--stamp); display:inline-block; }
+nav { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 24px; }
+nav a { font:500 13px/20px var(--sans); color:var(--ink-2); text-decoration:none; background:var(--sheet); border:1px solid var(--rule-strong); border-radius:999px; padding:4px 12px; }
+nav a:hover { border-color:var(--ink); color:var(--ink); }
+main { max-width:1040px; margin:0 auto; padding:32px 24px 64px; }
+.sheet { background:var(--sheet); border:1px solid var(--rule); border-radius:8px; padding:28px 32px; margin-bottom:24px; scroll-margin-top:80px; }
+h1 { font:600 32px/40px var(--serif); letter-spacing:-.015em; margin:0 0 12px; }
+h2 { font:600 24px/32px var(--serif); letter-spacing:-.01em; margin:0 0 8px; }
+h3 { font:600 17px/24px var(--serif); margin:0 0 4px; }
+p { margin:0 0 12px; color:var(--ink-2); max-width:780px; }
+.lede { font-size:18px; line-height:28px; }
+.label { font:600 11px/16px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); margin:0 0 8px; }
+code { font:400 13px/18px var(--mono); background:var(--sunken); padding:1px 5px; border-radius:4px; white-space:nowrap; color:var(--ink); }
+svg { width:100%; height:auto; display:block; margin-top:8px; }
+.think { background:var(--paper); border:1px solid var(--rule); border-radius:6px; padding:14px 18px; margin:16px 0 0; color:var(--ink-2); }
+.think b { color:var(--ink); }
+.cards { display:grid; grid-template-columns:repeat(2, 1fr); gap:16px; margin-top:16px; }
+.card { background:var(--paper); border:1px solid var(--rule); border-radius:8px; padding:18px 20px; border-top:6px solid var(--kraft); }
+.card .meta { font:400 12px/16px var(--mono); color:var(--ink-3); margin:0 0 10px; }
+.card p { font-size:15px; line-height:24px; margin:0 0 8px; }
+.card .like { font-style:italic; }
+.steps { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 0; padding:0; list-style:none; }
+.steps li { flex:1 1 150px; background:var(--paper); border:1px solid var(--rule); border-radius:6px; padding:10px 12px; font:400 14px/21px var(--sans); color:var(--ink-2); }
+.steps li b { display:block; font:500 15px/22px var(--sans); color:var(--ink); }
+.steps li em { display:block; font:400 12px/16px var(--mono); font-style:normal; color:var(--ink-3); margin-top:4px; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+table { width:100%; border-collapse:collapse; font:400 15px/22px var(--sans); margin-top:12px; }
+th { text-align:left; font:600 11px/16px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); padding:8px 14px 8px 0; border-bottom:1px solid var(--rule-strong); }
+td { padding:10px 14px 10px 0; border-bottom:1px solid var(--rule); vertical-align:top; color:var(--ink-2); }
+td:first-child { color:var(--ink); }
+.bars { margin:16px 0 4px; }
+.bar { display:grid; grid-template-columns:150px 1fr 70px; align-items:center; gap:12px; margin:6px 0; font:400 14px/20px var(--sans); }
+.bar span.fill { display:block; height:18px; background:var(--kraft); border-radius:3px; }
+.bar span.fill.ours { background:var(--ink); }
+.bar .n { font:400 13px/20px var(--mono); color:var(--ink-3); text-align:right; }
+dl { margin:0; display:grid; grid-template-columns:200px 1fr; }
+dt { font:500 15px/24px var(--sans); color:var(--ink); padding:10px 16px 10px 0; border-bottom:1px solid var(--rule); }
+dd { margin:0; padding:10px 0; border-bottom:1px solid var(--rule); color:var(--ink-2); font-size:15px; line-height:24px; }
+details { border-bottom:1px solid var(--rule); padding:12px 0; }
+details summary { cursor:pointer; font:500 16px/24px var(--sans); color:var(--ink); }
+details p { margin:8px 0 0; }
+footer { font:400 12px/16px var(--mono); color:var(--ink-3); text-align:center; padding-top:8px; }
+@media (max-width:760px) { .grid2, .cards { grid-template-columns:1fr; } .sheet { padding:20px; } dl { grid-template-columns:1fr; } dt { border-bottom:0; padding-bottom:0; } .bar { grid-template-columns:110px 1fr 60px; } }
+@media print { header { position:static; } nav { display:none; } body { background:#fff; } .sheet { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Papierkram<span>How it works, explained simply</span></div>
+  <div class="seal"><i></i>Runs on this laptop · no internet needed</div>
+</header>
+<main>
+
+<nav>
+  <a href="#short">30-second version</a>
+  <a href="#map">The map</a>
+  <a href="#workers">The four AI workers</a>
+  <a href="#flows">What happens when…</a>
+  <a href="#quant">What is a quant?</a>
+  <a href="#engine">What is llama.cpp?</a>
+  <a href="#talk">How our code talks to them</a>
+  <a href="#words">Word list</a>
+  <a href="#faq">Teammate questions</a>
+</nav>
+
+<section class="sheet" id="short">
+  <p class="label">The 30-second version</p>
+  <h1>A filing clerk that lives inside your laptop</h1>
+  <p class="lede">You drop in a letter, a PDF, a photo or a voice memo. Papierkram reads it, files it in the right folder, and later finds it again when you ask in normal words, like <i>"What does the Finanzamt want from me?"</i></p>
+  <p class="lede">The "brain" is <b>four small AI models</b>, each with one job. All four run <b>on this Mac</b>. Nothing is sent to the internet, so it still works with the Wi-Fi switched off. That is the whole point: these are the documents you would never upload to ChatGPT.</p>
+  <div class="think"><b>Think of it like an office:</b> one person at the front desk talks to you (the chat model), one person reads every new letter and fills in a form about it (the extraction model), one librarian remembers what everything is <i>about</i> (the embedding model), and one typist writes down voice memos (the speech model). They all sit in the same room: your laptop.</div>
+</section>
+
+<section class="sheet" id="map">
+  <p class="label">The map</p>
+  <h2>Who talks to whom</h2>
+  <p>Read it from top to bottom. The dark box is the website you click on. The white box is our "back office" program. The four cards at the bottom are the AI models. Arrows mean "sends a request to". The numbers like <code>:8080</code> are <b>ports</b>: think of them as room numbers inside the same building (the laptop).</p>
+  <svg viewBox="0 0 960 480" role="img" aria-labelledby="dt dd">
+    <title id="dt">Papierkram architecture</title>
+    <desc id="dd">The web app on port 3000 sends chat to Qwen3.5-4B on 8080 and tool requests and uploads to the brain API on 8765. The brain API stores files on disk and calls Qwen3.5-2B on 8081, EmbeddingGemma 2 on 8090 and Moonshine on 8091.</desc>
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="#1A1714" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+    <rect x="10" y="10" width="940" height="460" rx="14" fill="none" stroke="#BDB3A2" stroke-dasharray="6 5"/>
+    <text x="30" y="34" font-family="IBM Plex Mono, Menlo, monospace" font-size="11" font-weight="600" letter-spacing="1" fill="#6B6258">THIS LAPTOP · 127.0.0.1 · NO INTERNET</text>
+
+    <rect x="40" y="50" width="880" height="64" rx="8" fill="#1A1714"/>
+    <text x="480" y="76" text-anchor="middle" font-family="IBM Plex Serif, Georgia, serif" font-size="17" font-weight="600" fill="#FFFDF8">The website you use  :3000</text>
+    <text x="480" y="98" text-anchor="middle" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="13" fill="#B8AE9F">Chat on the left, the "canvas" with your files on the right (Next.js)</text>
+
+    <line x1="141" y1="114" x2="141" y2="296" stroke="#1A1714" stroke-width="1.2" marker-end="url(#ar)"/>
+    <text x="152" y="146" font-family="IBM Plex Mono, Menlo, monospace" font-size="11" fill="#6B6258">your question</text>
+    <line x1="420" y1="114" x2="420" y2="166" stroke="#1A1714" stroke-width="1.2" marker-end="url(#ar)"/>
+    <text x="430" y="146" font-family="IBM Plex Mono, Menlo, monospace" font-size="11" fill="#6B6258">search · uploads</text>
+
+    <rect x="180" y="170" width="480" height="64" rx="8" fill="#FFFDF8" stroke="#1A1714"/>
+    <text x="420" y="196" text-anchor="middle" font-family="IBM Plex Serif, Georgia, serif" font-size="17" font-weight="600" fill="#1A1714">The back office (Brain API)  :8765</text>
+    <text x="420" y="218" text-anchor="middle" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="13" fill="#4A433C">Takes in files, files them, searches them (Python, FastAPI)</text>
+
+    <line x1="660" y1="202" x2="696" y2="202" stroke="#1A1714" stroke-width="1.2" marker-end="url(#ar)"/>
+    <rect x="700" y="170" width="220" height="64" rx="8" fill="#E9E2D5" stroke="#BDB3A2"/>
+    <text x="810" y="196" text-anchor="middle" font-family="IBM Plex Serif, Georgia, serif" font-size="17" font-weight="600" fill="#1A1714">The filing cabinet</text>
+    <text x="810" y="218" text-anchor="middle" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="13" fill="#4A433C">Folders + a database on disk</text>
+
+    <path d="M420 234 L420 266 M367 266 L819 266" fill="none" stroke="#1A1714" stroke-width="1.2"/>
+    <line x1="367" y1="266" x2="367" y2="296" stroke="#1A1714" stroke-width="1.2" marker-end="url(#ar)"/>
+    <line x1="593" y1="266" x2="593" y2="296" stroke="#1A1714" stroke-width="1.2" marker-end="url(#ar)"/>
+    <line x1="819" y1="266" x2="819" y2="296" stroke="#1A1714" stroke-width="1.2" marker-end="url(#ar)"/>
+
+    <g font-family="IBM Plex Sans, system-ui, sans-serif">
+      <rect x="40" y="300" width="202" height="150" rx="8" fill="#F7F4EE" stroke="#BDB3A2"/>
+      <rect x="40" y="300" width="202" height="6" rx="3" fill="#D8CCB6"/>
+      <text x="56" y="332" font-family="IBM Plex Serif, Georgia, serif" font-size="17" font-weight="600" fill="#1A1714">Front desk</text>
+      <text x="56" y="354" font-family="IBM Plex Mono, Menlo, monospace" font-size="12" fill="#4A433C">Qwen3.5-4B · :8080</text>
+      <text x="56" y="380" font-size="13" fill="#4A433C">Chats with you and</text>
+      <text x="56" y="398" font-size="13" fill="#4A433C">decides what to look up</text>
+      <line x1="56" y1="414" x2="226" y2="414" stroke="#DDD5C7"/>
+      <text x="56" y="436" font-family="IBM Plex Mono, Menlo, monospace" font-size="11.5" fill="#6B6258">4-bit · 4.1 GB RAM</text>
+
+      <rect x="266" y="300" width="202" height="150" rx="8" fill="#F7F4EE" stroke="#BDB3A2"/>
+      <rect x="266" y="300" width="202" height="6" rx="3" fill="#D8CCB6"/>
+      <text x="282" y="332" font-family="IBM Plex Serif, Georgia, serif" font-size="17" font-weight="600" fill="#1A1714">Form filler</text>
+      <text x="282" y="354" font-family="IBM Plex Mono, Menlo, monospace" font-size="12" fill="#4A433C">Qwen3.5-2B · :8081</text>
+      <text x="282" y="380" font-size="13" fill="#4A433C">Reads each new file and</text>
+      <text x="282" y="398" font-size="13" fill="#4A433C">answers 20 questions</text>
+      <line x1="282" y1="414" x2="452" y2="414" stroke="#DDD5C7"/>
+      <text x="282" y="436" font-family="IBM Plex Mono, Menlo, monospace" font-size="11.5" fill="#6B6258">4-bit · 2.2 GB RAM</text>
+
+      <rect x="492" y="300" width="202" height="150" rx="8" fill="#F7F4EE" stroke="#BDB3A2"/>
+      <rect x="492" y="300" width="202" height="6" rx="3" fill="#D8CCB6"/>
+      <text x="508" y="332" font-family="IBM Plex Serif, Georgia, serif" font-size="17" font-weight="600" fill="#1A1714">Librarian</text>
+      <text x="508" y="354" font-family="IBM Plex Mono, Menlo, monospace" font-size="12" fill="#4A433C">EmbeddingGemma 2 · :8090</text>
+      <text x="508" y="380" font-size="13" fill="#4A433C">Remembers what each</text>
+      <text x="508" y="398" font-size="13" fill="#4A433C">file is about</text>
+      <line x1="508" y1="414" x2="678" y2="414" stroke="#DDD5C7"/>
+      <text x="508" y="436" font-family="IBM Plex Mono, Menlo, monospace" font-size="11.5" fill="#6B6258">4-bit · 0.6 GB RAM</text>
+
+      <rect x="718" y="300" width="202" height="150" rx="8" fill="#F7F4EE" stroke="#BDB3A2"/>
+      <rect x="718" y="300" width="202" height="6" rx="3" fill="#D8CCB6"/>
+      <text x="734" y="332" font-family="IBM Plex Serif, Georgia, serif" font-size="17" font-weight="600" fill="#1A1714">Typist</text>
+      <text x="734" y="354" font-family="IBM Plex Mono, Menlo, monospace" font-size="12" fill="#4A433C">Moonshine · :8091</text>
+      <text x="734" y="380" font-size="13" fill="#4A433C">Turns voice memos</text>
+      <text x="734" y="398" font-size="13" fill="#4A433C">into text</text>
+      <line x1="734" y1="414" x2="904" y2="414" stroke="#DDD5C7"/>
+      <text x="734" y="436" font-family="IBM Plex Mono, Menlo, monospace" font-size="11.5" fill="#6B6258">German + English · 0.9 GB</text>
+    </g>
+  </svg>
+  <div class="think"><b>Why separate rooms?</b> Each model runs as its own little program (a "server"). It starts once when we run <code>./scripts/up.sh</code> and then stays awake, so nobody waits for a model to load. And because they are separate, the front desk can keep chatting with you while the form filler is busy reading a new letter.</div>
+</section>
+
+<section class="sheet" id="workers">
+  <p class="label">The four AI workers</p>
+  <h2>Who does what</h2>
+  <p>A "model" is a big file of numbers that has learned patterns from lots of text (or images, or audio). The number in a name like <b>4B</b> means <b>4 billion</b> of those numbers. Bigger usually means smarter but slower; we picked small ones that are fast enough on a laptop.</p>
+  <div class="cards">
+    <div class="card">
+      <h3>Front desk: Qwen3.5-4B</h3>
+      <p class="meta">port 8080 · 4 billion numbers · made by Alibaba (Qwen), free to use</p>
+      <p>The one you chat with. It reads your question, decides which <b>tool</b> to use (for example "search the files for Finanzamt"), looks at what comes back, and writes the answer.</p>
+      <p class="like">Like a receptionist: doesn't keep the files, but knows who to ask and explains the result to you.</p>
+    </div>
+    <div class="card">
+      <h3>Form filler: Qwen3.5-2B</h3>
+      <p class="meta">port 8081 · 2 billion numbers · same family, smaller</p>
+      <p>Every new file goes to it once. It reads the file (also photos and scans, because it can see images) and fills in the same 20 questions every time: who sent it, what it is about, how much money, the deadline, what you have to do…</p>
+      <p class="like">Like an assistant who stamps each letter and fills in an index card for it.</p>
+    </div>
+    <div class="card">
+      <h3>Librarian: EmbeddingGemma 2</h3>
+      <p class="meta">port 8090 · made by Google, free to use</p>
+      <p>Turns a text, photo or sound into a list of 768 numbers that describe its <i>meaning</i>. Files with similar meaning get similar numbers. That is how "food menu" finds a file called "Speisekarte" even though no word matches.</p>
+      <p class="like">Like a librarian who shelves books by topic, so related things stand next to each other.</p>
+    </div>
+    <div class="card">
+      <h3>Typist: Moonshine (German + English)</h3>
+      <p class="meta">port 8091 · open model, free to use</p>
+      <p>Listens to voice memos and writes down what was said, with the time of each sentence. That is why a memo can start playing exactly where "Frau Schneider" talks about the deadline.</p>
+      <p class="like">Like a typist who writes a transcript with timestamps.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="flows">
+  <p class="label">What happens when…</p>
+  <div class="grid2">
+    <div>
+      <h2>…you drop in a file</h2>
+      <p>About 1 second until you can find it by its words; 15–100 seconds until it is fully read and filed.</p>
+      <ol class="steps">
+        <li><b>1. Saved</b>The back office keeps a copy.<em>Brain API</em></li>
+        <li><b>2. Read</b>PDFs are read directly; photos go to the form filler; audio goes to the typist.<em>2B or Moonshine</em></li>
+        <li><b>3. 20 questions</b>Sender, deadline, amount, what to do…<em>Form filler (2B)</em></li>
+        <li><b>4. Filed</b>Put in a folder like <code>tax/2026-11/</code> with a short summary.<em>Filing cabinet</em></li>
+        <li><b>5. Meaning saved</b>Its "meaning numbers" are stored for search.<em>Librarian</em></li>
+      </ol>
+    </div>
+    <div>
+      <h2>…you ask a question</h2>
+      <p>The right half of the screen only ever shows real files and real values, never something the model made up.</p>
+      <ol class="steps">
+        <li><b>1. You ask</b>"What does the Finanzamt want from me?"<em>Website</em></li>
+        <li><b>2. Picks a tool</b>"I'll search the files for Finanzamt."<em>Front desk (4B)</em></li>
+        <li><b>3. Search</b>By words and by meaning, both together.<em>Back office + librarian</em></li>
+        <li><b>4. Canvas</b>Shows the letter, a grid, a timeline or a comparison.<em>Website</em></li>
+        <li><b>5. Answer</b>Written from what the files actually say.<em>Front desk (4B)</em></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="quant">
+  <p class="label">What is a quant?</p>
+  <h2>Making a model smaller by rounding its numbers</h2>
+  <p>A model is billions of numbers. Normally each one is stored with 16 bits of precision. <b>Quantising</b> ("a quant") rounds every number to fewer bits, usually 4 or 8. The model gets much smaller and faster and only a little less accurate.</p>
+  <div class="think"><b>Think of a photo:</b> a RAW file from a camera is huge. Saved as a good JPEG it is many times smaller, and you can hardly see the difference. A 4-bit quant is the JPEG of an AI model.</div>
+  <p style="margin-top:16px">The front desk model (Qwen3.5-4B) at different sizes:</p>
+  <div class="bars">
+    <div class="bar"><span>16-bit (original)</span><span class="fill" style="width:100%"></span><span class="n">≈ 8 GB</span></div>
+    <div class="bar"><span>8-bit (Q8_0)</span><span class="fill" style="width:58%"></span><span class="n">4.6 GB</span></div>
+    <div class="bar"><span><b>4-bit (Q4_K_M) ← ours</b></span><span class="fill ours" style="width:35%"></span><span class="n">2.8 GB</span></div>
+  </div>
+  <p style="margin-top:12px">The names look cryptic, but they just say how the rounding is done:</p>
+  <table>
+    <thead><tr><th>Name you will see</th><th>Plain meaning</th><th>Where we use it</th></tr></thead>
+    <tbody>
+      <tr><td><code>Q4_K_M</code></td><td>"About 4 bits per number, medium quality". Most numbers get 4 bits, a few important ones get 6.</td><td>Front desk (4B) and form filler (2B)</td></tr>
+      <tr><td><code>UD-Q4_K_XL</code></td><td>A smarter 4-bit from a group called Unsloth ("UD" = dynamic): it checks which parts matter most and keeps those more precise.</td><td>Librarian (EmbeddingGemma), only 176 MB</td></tr>
+      <tr><td><code>Q8_0</code></td><td>8 bits per number: bigger, closer to the original.</td><td>The librarian's add-on for images and audio</td></tr>
+      <tr><td><code>F16</code></td><td>Not rounded at all (the original 16-bit).</td><td>The "eyes" add-on that lets the models see photos. It is small, and reading text in images suffers from rounding.</td></tr>
+      <tr><td><code>KV cache q8_0</code></td><td>The model's short-term memory of the current conversation, also stored at 8 bits. Half the memory, so two people can chat at once with long conversations.</td><td>Front desk and form filler</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:12px">Other sizes are already downloaded (8-bit versions, a bigger 9B model). Switching is one line in a start script, but we decided to stay on the 4B: it is fast and good enough.</p>
+</section>
+
+<section class="sheet" id="engine">
+  <p class="label">What is llama.cpp?</p>
+  <h2>The engine that runs the model files</h2>
+  <p>A model file on its own does nothing, the same way an MP3 needs a music player. <b>llama.cpp</b> is a free, open-source "player" for AI models that runs well on normal laptops. On a Mac it uses the graphics chip (through Apple's <b>Metal</b>) to do the maths fast.</p>
+  <p>The model files are in a format called <b>GGUF</b>: one file holds the whole model, the way an MP3 holds a whole song. Our three language models (front desk, form filler, librarian) run in llama.cpp. The typist (Moonshine) has its own small engine.</p>
+  <p>We use the part called <b>llama-server</b>: it keeps the model loaded and answers requests from our code, like a waiter who takes an order and brings back the answer.</p>
+  <h3 style="margin-top:20px">The settings we turned on, in plain words</h3>
+  <table>
+    <thead><tr><th>Setting</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>-ngl 99</code></td><td>Put the whole model on the graphics chip. Much faster than the main processor.</td></tr>
+      <tr><td><code>-fa on</code></td><td>"Flash attention": a faster way to do the model's core maths that also needs less memory.</td></tr>
+      <tr><td><code>--spec-type draft-mtp</code></td><td>"Guess ahead". Qwen3.5 has a small built-in helper that guesses the next 2 words. The model checks both guesses in one go. Right guesses come for free; wrong ones are thrown away, so the answer is exactly the same, just faster.</td></tr>
+      <tr><td><code>-np 2</code></td><td>Two "slots": it can work on two requests at the same time.</td></tr>
+      <tr><td><code>enable_thinking: false</code></td><td>Qwen can "think out loud" before answering. We switch that off so answers start straight away.</td></tr>
+      <tr><td><code>-b 4096 -ub 2048</code></td><td>Read long inputs (a whole letter) in big chunks, so it gets through them quickly.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="sheet" id="talk">
+  <p class="label">How our code talks to the models</p>
+  <h2>Like talking to ChatGPT, but the address is this laptop</h2>
+  <p>Every model server speaks the same "language" as ChatGPT's API (people call this <b>OpenAI-compatible</b>). So we can use the normal, well-known libraries and just point them at <code>127.0.0.1</code>, which means "this computer". No account, no key, no internet.</p>
+  <table>
+    <thead><tr><th>Who asks</th><th>Asks whom</th><th>For what</th></tr></thead>
+    <tbody>
+      <tr><td>The website's chat</td><td>Front desk :8080</td><td>Answer the question, choose tools. Uses the Vercel AI SDK.</td></tr>
+      <tr><td>The back office</td><td>Form filler :8081</td><td>Fill in the 20 questions for a new file.</td></tr>
+      <tr><td>The back office</td><td>Librarian :8090</td><td>Turn text, photos and audio into "meaning numbers".</td></tr>
+      <tr><td>The back office</td><td>Typist :8091</td><td>Turn a voice memo into text.</td></tr>
+    </tbody>
+  </table>
+  <h3 style="margin-top:20px">The front desk's six tools</h3>
+  <p>The chat model can't open files by itself. It asks for a tool, our code runs it, and the result goes back to the model and onto the screen. That is also why it can't invent a file: it only sees what a tool returned.</p>
+  <table>
+    <tbody>
+      <tr><td><code>search_files</code></td><td>Find files by words and by meaning.</td></tr>
+      <tr><td><code>read_files</code></td><td>Get the facts and key sentences from files, to answer "what does this letter want?"</td></tr>
+      <tr><td><code>open_file</code></td><td>Show one file on the right side of the screen.</td></tr>
+      <tr><td><code>browse_folder</code></td><td>Look inside a folder, like "tax" or "November".</td></tr>
+      <tr><td><code>get_deadlines</code></td><td>List what is due soon.</td></tr>
+      <tr><td><code>render_canvas</code></td><td>Draw a comparison or a timeline from the stored facts.</td></tr>
+    </tbody>
+  </table>
+  <div class="think"><b>The AMD angle:</b> the same model files and the same "ChatGPT language" also run on AMD's Ryzen AI laptops with AMD's tool <b>Lemonade</b>, which uses llama.cpp too. Our code would only need a new address. (Not tested on AMD hardware yet.)</div>
+</section>
+
+<section class="sheet" id="words">
+  <p class="label">Word list</p>
+  <h2>Jargon, translated</h2>
+  <dl>
+    <dt>Model</dt><dd>A file of billions of learned numbers that can read, write, see or listen.</dd>
+    <dt>4B, 2B</dt><dd>4 billion, 2 billion numbers ("parameters") inside the model.</dd>
+    <dt>Quant / quantised</dt><dd>The model's numbers rounded to fewer bits, so it is smaller and faster.</dd>
+    <dt>GGUF</dt><dd>The file format for models in llama.cpp. One file per model.</dd>
+    <dt>llama.cpp / llama-server</dt><dd>The free engine that runs the model files; the server version stays loaded and answers requests.</dd>
+    <dt>Metal</dt><dd>Apple's way for programs to use the Mac's graphics chip.</dd>
+    <dt>Server</dt><dd>A program that runs in the background and answers requests.</dd>
+    <dt>Port (:8080)</dt><dd>A "room number" on the computer, so requests reach the right server.</dd>
+    <dt>127.0.0.1</dt><dd>The address that means "this computer". Nothing leaves the laptop.</dd>
+    <dt>API</dt><dd>The agreed format for asking a program for something and getting an answer.</dd>
+    <dt>OpenAI-compatible</dt><dd>Speaks the same API format as ChatGPT, so the usual libraries work with it.</dd>
+    <dt>Tool call</dt><dd>The chat model asking our code to do something, like "search for Finanzamt".</dd>
+    <dt>Embedding / vector</dt><dd>A list of numbers (768 here) that describes what something means.</dd>
+    <dt>BM25</dt><dd>Classic word search, like Ctrl+F but with smart ranking.</dd>
+    <dt>Hybrid search</dt><dd>Word search and meaning search together, with both result lists merged.</dd>
+    <dt>mmproj ("eyes")</dt><dd>An add-on file that turns an image into something the language model can read.</dd>
+    <dt>KV cache</dt><dd>The model's short-term memory of the current conversation.</dd>
+    <dt>Context (16k)</dt><dd>How much text the model can keep in mind at once, about 16,000 word pieces.</dd>
+    <dt>Speculative decoding / MTP</dt><dd>Guess the next words ahead and check them in one go: faster, same answer.</dd>
+    <dt>Speech-to-text (STT)</dt><dd>Turning spoken audio into written text.</dd>
+    <dt>Lemonade</dt><dd>AMD's tool for running local models on Ryzen AI laptops.</dd>
+  </dl>
+</section>
+
+<section class="sheet" id="faq">
+  <p class="label">Questions teammates will ask</p>
+  <h2>Quick answers</h2>
+  <details><summary>Why not just use ChatGPT?</summary><p>Because these are tax letters, contracts and private voice memos. With Papierkram nothing leaves the laptop. We even demo it with the Wi-Fi off.</p></details>
+  <details><summary>Why such small models?</summary><p>They fit in about 8 GB of memory all together and answer quickly on a laptop. For reading letters and finding files, a small model with good search is enough. A bigger 9B model is downloaded, but the 4B was fast and good enough, so we stayed on it.</p></details>
+  <details><summary>Why two Qwen models instead of one?</summary><p>So the chat never waits. When you drop in a file, the 2B reads it in the background while the 4B keeps talking to you.</p></details>
+  <details><summary>What happens if the Wi-Fi is off?</summary><p>Nothing changes. Everything, including the models and fonts, is on the laptop. The internet is only used for git.</p></details>
+  <details><summary>How do I start everything?</summary><p>In the project folder run <code>./scripts/up.sh</code>. It starts the four models, warms them up, starts the back office and the website, and prints a table. Then open <code>http://127.0.0.1:3000</code>. <code>./scripts/up.sh status</code> shows the table again; <code>./scripts/down.sh</code> stops everything.</p></details>
+  <details><summary>Which part do I work on?</summary><p>A, models and files: the form filler, typist and librarian (<code>papierkram-api/…/ingest, extract, media, embed</code>). B, search: the back office's search (<code>api, search, store</code>). C, chat: the front desk and its tools (<code>papierkram-web/app/api/chat</code>). D, canvas and demo: the right side of the screen (<code>papierkram-web/components/canvas</code>). Details are in <code>FULL_PLAN.md</code>.</p></details>
+  <details><summary>Can the AI make up a file or a number?</summary><p>The screen only shows what a tool returned from the real files, and a file id the tool doesn't know is refused. The written answer can still be wrong, so every number shown has a source file next to it.</p></details>
+</section>
+
+<footer>Papierkram · LOCAL HACK Berlin × AMD · 11 Dec 2026 · facts read from the running servers</footer>
+</main>
+</body>
+</html>

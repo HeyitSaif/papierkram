@@ -1,0 +1,38 @@
+# Papierkram — LOCAL HACK (Copernicus Berlin × AMD, 11 Dec 2026)
+
+A private, offline brain for your files: drop in letters, PDFs, menus, voice memos and meeting notes; a local model answers 20 questions about each, files it by category and date, and you find anything by chatting. The right half of the screen shows the answer: a grid, the file itself, or a generated view.
+
+## Folder map
+
+| Folder | What it holds | In git |
+|---|---|---|
+| [`Papierkram/`](Papierkram/README.md) | The project brain: plan, team, design, model notes, meetings, notes | yes |
+| `papierkram-api/` | Python backend: ingest, 20 verticals, hybrid search, file serving | yes |
+| `papierkram-web/` | Next.js app: assistant-ui chat (left) + canvas (right) | yes |
+| `papierkram-models/` | Tested model setup: `MODELS_READY.md`, start scripts (chat, extract, embeddings, Qwen4 option, speech), test scripts and test clips. Copied from the model session on 11 Dec | yes |
+| `scripts/` | **`up.sh`**, **`ask.sh`** (chat test from the terminal), (load all models once, warm, start API + web, status table), `down.sh`. Models: `start_models.sh`, `check_models.sh`, `stop_models.sh`. App: `start_all.sh` (API :8765 + web :3000, logs in /tmp), `seed_demo.sh` (upload demo-data/), `reset_brain.sh` (empty data/brain, asks for yes), `make_demo_data.py` (writes the synthetic demo files) | yes |
+| `data/brain/` | The filed user data the app writes (category/YYYY-MM, digests, index) | skeleton only |
+| `demo-data/` | The 25 demo files | no |
+| `models/` | Symlink to `~/Models/hackathon`: the model weights (~30 GB), used by the start scripts | no |
+| `security/` | Organisation self-check | yes |
+
+## Start here
+1. [`Papierkram/plan/FULL_PLAN.md`](Papierkram/plan/FULL_PLAN.md): the day: what, who, when, the demo.
+2. [`Papierkram/plan/RUNBOOK.md`](Papierkram/plan/RUNBOOK.md): start, check, reset, change, fix.
+3. [`Papierkram/plan/ARCHITECTURE.md`](Papierkram/plan/ARCHITECTURE.md) and [`DESIGN.md`](Papierkram/plan/DESIGN.md): how it is built and how it looks.
+4. [`Papierkram/plan/RULES.md`](Papierkram/plan/RULES.md): rules for people and agents.
+5. Design canvas: https://claude.ai/artifact/MEyaoQ41mfftSXNqHZYNDL
+
+## Run the models
+```bash
+./scripts/up.sh          # everything: 4 model servers, API :8765, web :3000
+./scripts/up.sh status   # what runs, RAM per process
+```
+Test the chat from the terminal: `./scripts/ask.sh "bring me my food menus"`. Ports and memory: `Papierkram/plan/INFRA.md`. Chat stays on Qwen3.5-4B; other models are in `papierkram-models/MODELS_READY.md`.
+
+## Run the app
+```bash
+./scripts/start_all.sh          # API on 127.0.0.1:8765, web on http://127.0.0.1:3000
+./scripts/seed_demo.sh          # ingest demo-data/ (first: cd papierkram-api && uv run python ../scripts/make_demo_data.py)
+(cd papierkram-api && uv run pytest -q)
+```
