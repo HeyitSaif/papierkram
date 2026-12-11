@@ -24,23 +24,46 @@ Split: **backend = Saif** (speech server, API, chat route). **UI = teammates** (
 - Speech out: the browser's `speechSynthesis` with a macOS on-device voice (German: Anna; English: Samantha).
   Offline, no model. A local TTS model (Piper, Kokoro) only after the demo.
 
+## Status: backend done (11 Dec, 13:55)
+
+| Piece | Where | Tested |
+|---|---|---|
+| Live transcript | WS `/voice/live` in `papierkram-api/papierkram/voice.py` → Moonshine streaming in `papierkram-models/stt_server.py` (`/stream/*`) | demo memo (34 s, German) on :8765 and through the ngrok tunnel: first words after 0.8 s, 4 lines, one `final` per line; `tests/test_voice.py` |
+| Voice answers | `"voice": true` in `papierkram-web/app/api/chat/route.ts` | 1–2 spoken sentences, no markdown or file ids, also for overviews and lists |
+| Save conversation | `POST /voice/save` | becomes a markdown note in the brain, searchable; `tests/test_voice.py` |
+| Health | `GET /voice/health` → `{"ok", "live", "engine", "streams"}` | |
+
+The push-to-talk fallback below is no longer needed, but `/transcribe` still works.
+Saif's own web on :3000 runs `next start`: it gets `voice: true` after `npm run build` and a restart.
+
 ## Contract (backend → UI)
 
-**WebSocket `ws://127.0.0.1:8765/voice/live?lang=de|en`**
+**WebSocket `/voice/live?lang=de|en`** (`ws://127.0.0.1:8765/…` locally, `wss://<ngrok host>/…` through the tunnel)
 
 Client → server:
 - binary frames: 16 kHz mono PCM, Int16 little-endian, ~100–250 ms each (AudioWorklet; downsample from 48 kHz in the worklet)
 - `{"type": "end"}` when the user stops (button up / silence ≥ 1.2 s in voice-only mode)
 
 Server → client:
+- `{"type": "ready", "lang": "de", "sample_rate": 16000, "format": "pcm_s16le"}` — first message; send audio after it
 - `{"type": "partial", "line": 3, "text": "Wann muss ich die Steuer"}` — the line is still changing
 - `{"type": "final", "line": 3, "text": "Wann muss ich die Steuererklärung abgeben?", "start_s": 4.1, "end_s": 6.8}`
-- `{"type": "done", "text": "<all final lines joined>", "lines": [...]}` after `end`; the UI sends `text` to `/api/chat`
-- `{"type": "error", "message": "..."}`
+- `{"type": "done", "text": "<all final lines joined>", "lines": [{line, text, start_s, end_s}], "audio_s": 34.1, "lang": "de"}`
+  after `end`; the UI sends `text` to `/api/chat`
+- then `ready` again: keep the socket open for the whole voice-only conversation, one `end` per turn
+- `{"type": "error", "message": "..."}` — speech server down or the stream expired (idle > 2 min); the socket closes
 
-**Chat:** `POST /api/chat` as today plus `"voice": true` → short spoken-style answer.
+`line` counts 0, 1, 2 … per turn. Key the transcript by it: a `partial` or `final` with the same `line` replaces the old text.
+Each line gets exactly one `final`. One turn holds one model: while a live turn runs, an upload's transcription waits.
 
-**Save transcript:** `POST /voice/save {"lines": [...], "title": "..."}` → ingested like a text note, returns the file id.
+**Chat:** `POST /api/chat` as today plus `"voice": true` → at most 2 short spoken sentences, plain text (no `**`, lists or
+file ids: the route strips them from the stream), dates and amounts written to be read aloud. The canvas still opens
+the file. Send the text to `speechSynthesis` as it arrives, sentence by sentence.
+
+**Save transcript:** `POST /voice/save` with
+`{"title": "Voice chat about the Finanzamt", "lang": "de", "lines": [{"speaker": "Du", "text": "…", "start_s": 0.0}, {"speaker": "Papierkram", "text": "…"}]}`
+→ the ingest card of a new note (`{"id": "f_…", "status": …}`), filed and searchable like an upload. `speaker` and
+`start_s` are optional. Empty `lines` → 400.
 
 Fallback if streaming is not stable by 15:30: push-to-talk with the one-shot `POST :8091/transcribe` that works today
 (transcript appears when the user lets go, ~1 s).

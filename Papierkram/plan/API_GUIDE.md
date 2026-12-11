@@ -56,7 +56,8 @@ opens straight to `$API`.
 | `/v1/*` | Chat + vision model, **OpenAI-compatible**, streaming (Qwen3.5-4B, ~50 tokens/s) | llama-server :8080 |
 | `/search`, `/items/*`, `/ingest`, `/events`, `/deadlines`, `/context`, `/browse`, `/recent`, `/stats` | The brain API: files, search, facts | FastAPI :8765 |
 | `/transcribe` | Speech to text for an audio file (German + English, ~1.5 s for 30 s of audio) | Moonshine on :8091 |
-| `/voice/live` | WebSocket: live transcript while you speak. **Being built**, see §5 | :8765 → :8091 |
+| `/voice/live` | WebSocket: live transcript while you speak, see §5 | :8765 → Moonshine streaming on :8091 |
+| `/voice/save` | Save a voice conversation as a searchable note, see §5 | brain API |
 | `/ocr` | Text from a photo, scan or PDF (Tesseract, ~0.3 s a page) | CPU |
 | `/embed` | 768-d vectors (EmbeddingGemma 2) | llama-server :8090 |
 | `/models/{chat,extract,embed,stt}/*` | Raw pass-through to one model server. Use only when nothing above fits | :8080 :8081 :8090 :8091 |
@@ -143,19 +144,21 @@ For a PDF it returns `pages[]`, `text` and `text_layer` (empty for a pure scan).
 
 ## 5. Voice: live transcript, live chat, voice-only mode
 
-Product spec and the exact message contract: [VOICE.md](VOICE.md). Backend: Saif's side (in progress). UI: Lily and Matteo.
+Product spec and the exact message contract: [VOICE.md](VOICE.md). Backend: done and tested (11 Dec, 13:55). UI: Lily and Matteo.
 
 | UI mode | Backend you call | Ready? |
 |---|---|---|
 | **Push-to-talk** (hold mic, text appears when you let go) | `POST /transcribe` | **Yes, today** |
-| **Live transcript** (words appear while you speak) | WebSocket `/voice/live?lang=de|en` | Being built: test it on `/playground` section 6. Until it works you get "WebSocket failed" there |
+| **Live transcript** (words appear while you speak) | WebSocket `/voice/live?lang=de|en` | **Yes**: try it on `/playground` section 6 (first words after ~0.8 s, also through ngrok) |
 | **Live chat** (transcript → chat → answer streams + canvas opens) | `done.text` from the socket → `POST /api/chat` | The chat part works today |
-| **Voice-only mode** (answer spoken aloud, barge-in) | `POST /api/chat` with `"voice": true` (short spoken-style answer) + browser `speechSynthesis` (voices Anna for German, Samantha for English, offline) | `voice: true` is being built; `speechSynthesis` needs no backend |
+| **Voice-only mode** (answer spoken aloud, barge-in) | `POST /api/chat` with `"voice": true` (short spoken-style answer) + browser `speechSynthesis` (voices Anna for German, Samantha for English, offline) | **Yes** (pull main): 1–2 plain spoken sentences, no markdown; `speechSynthesis` needs no backend |
 
 WebSocket contract in short (full version in VOICE.md):
 - Browser → server: binary frames of **16 kHz mono Int16 little-endian PCM**, ~200 ms each, then `{"type":"end"}`.
-- Server → browser: `{"type":"partial","line":3,"text":"…"}` (grey, still changing), `{"type":"final","line":3,"text":"…","start_s":4.1,"end_s":6.8}`
-  (ink), then `{"type":"done","text":"…","lines":[…]}`, or `{"type":"error","message":"…"}`.
+- Server → browser: `{"type":"ready",…}` first, then `{"type":"partial","line":3,"text":"…"}` (grey, still changing),
+  `{"type":"final","line":3,"text":"…","start_s":4.1,"end_s":6.8}` (ink, once per line), then `{"type":"done","text":"…","lines":[…]}`
+  and `ready` again (same socket, next turn), or `{"type":"error","message":"…"}`. `line` is 0, 1, 2 …: key lines by it.
+- Save the conversation: `POST /voice/save {"title":"…","lang":"de","lines":[{"speaker":"Du","text":"…"},…]}` → the new note's card.
 - URL from the browser: `$API` with `https` → `wss`, e.g. `wss://xxxx.ngrok-free.app/voice/live?lang=de`.
   The Next server can't proxy a WebSocket, so the browser connects to `$API` directly. Put the URL in `NEXT_PUBLIC_VOICE_URL`.
 - Mic capture: copy the `AudioWorklet` (48 kHz → 16 kHz Int16) and `toggleLive()` from `playground.html`. They are ~40 lines and tested against this contract.
