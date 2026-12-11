@@ -193,6 +193,10 @@ These numbers come from the demo files, and the rules were written while looking
 - **Superseded needs a reference number** as the strongest reason for the link between the two letters.
 - **The bank check reads one statement:** the first linked statement dated on or after the bill.
 - **Two card kinds only.** No reply letter yet; card status `stale` is listed as open but nothing sets it yet.
+- **A card is never withdrawn.** When the files arrive in date order, the Rundfunk registration of 05.10 first gets its own
+  payment card (55,08 €, overdue). When the reminder of 10.11 arrives, the registration is superseded and gets no new card,
+  but its old card stays open next to the reminder's 63,08 € card. Seen on a scratch brain from `demo-data-expat/` on 11 Dec;
+  reported to Saif's session. Until it is fixed, dismiss the old card.
 - **Due questions in `/ask` use the real date.** `/due-soon?today=` and `/drafts/rebuild?today=` take a demo date; `/ask` does not.
 - **Search ranking is unchanged.** Fable's fusion fix (top-1 from 32 to 41 of 45) was left out today, so as not to change
   rankings just before the demo.
