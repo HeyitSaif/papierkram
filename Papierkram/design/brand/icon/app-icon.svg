@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Papierkram app icon">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF8"/><stop offset="1" stop-color="#EFE8DA"/></linearGradient>
+    <clipPath id="sq"><path d="M512 100c206 0 290 0 351 61s61 145 61 351 0 290-61 351-145 61-351 61-290 0-351-61-61-145-61-351 0-290 61-351 145-61 351-61z"/></clipPath>
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#1A1714" flood-opacity=".22"/></filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#1A1714" flood-opacity=".16"/></filter>
+  </defs>
+  <g filter="url(#drop)"><path d="M512 100c206 0 290 0 351 61s61 145 61 351 0 290-61 351-145 61-351 61-290 0-351-61-61-145-61-351 0-290 61-351 145-61 351-61z" fill="url(#paper)"/></g>
+  <g clip-path="url(#sq)">
+    <g stroke="#E4DCCD" stroke-width="2" opacity=".7"><path d="M100 148h824" /><path d="M100 196h824" /><path d="M100 244h824" /><path d="M100 292h824" /><path d="M100 340h824" /><path d="M100 388h824" /><path d="M100 436h824" /><path d="M100 484h824" /><path d="M100 532h824" /><path d="M100 580h824" /><path d="M100 628h824" /><path d="M100 676h824" /><path d="M100 724h824" /><path d="M100 772h824" /><path d="M100 820h824" /><path d="M100 868h824" /><path d="M100 916h824" /><path d="M148 100v824" /><path d="M196 100v824" /><path d="M244 100v824" /><path d="M292 100v824" /><path d="M340 100v824" /><path d="M388 100v824" /><path d="M436 100v824" /><path d="M484 100v824" /><path d="M532 100v824" /><path d="M580 100v824" /><path d="M628 100v824" /><path d="M676 100v824" /><path d="M724 100v824" /><path d="M772 100v824" /><path d="M820 100v824" /><path d="M868 100v824" /><path d="M916 100v824" /></g>
+    <path d="M100 860h824v64H100z" fill="#1A1714" opacity=".035"/>
+  </g>
+  <path d="M512 100c206 0 290 0 351 61s61 145 61 351 0 290-61 351-145 61-351 61-290 0-351-61-61-145-61-351 0-290 61-351 145-61 351-61z" fill="none" stroke="#1A1714" stroke-opacity=".10" stroke-width="2"/>
+  <g filter="url(#soft)" transform="translate(512 528) scale(17.5) translate(-20.1 -17.75)">
+  <path d="M3 21.5 13 20l-3.5-4.5z" fill="#E9E2D5" stroke="#1A1714" stroke-width="1.1" stroke-linejoin="round"/>
+  <path d="M8 22 24.5 19.5 33 13l-2.2 9.4L21 29z" fill="#FFFDF8" stroke="#1A1714" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M14 21.2 21.5 6.5l3 13z" fill="#F7F4EE" stroke="#1A1714" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M33 13l4.2 1.6-3.9 1.4" fill="#FFFDF8" stroke="#1A1714" stroke-width="1.1" stroke-linejoin="round"/>
+  <path d="M24.5 19.5 21 29" stroke="#1A1714" stroke-width="0.9" opacity=".45"/>
+  <circle cx="31" cy="15.6" r=".9" fill="#1A1714"/>
+  <circle cx="20.2" cy="17.4" r="2.1" fill="#ED1C24"/>
+  </g>
+</svg>

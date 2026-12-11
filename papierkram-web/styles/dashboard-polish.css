@@ -1,0 +1,26 @@
+/* Polish pass (11 Dec): brand mark, calmer focus, pill suggestions, ink headings with the red stamp, softer cards. */
+
+/* chat: no hard outline inside the composer; the whole box gets a soft ring instead */
+.dk-chat-body textarea:focus, .dk-chat-body textarea:focus-visible { outline: none !important; box-shadow: none !important; }
+.dk-chat-body form:focus-within { border-color: rgba(26, 23, 20, .35) !important; box-shadow: 0 0 0 4px rgba(26, 23, 20, .06), 0 6px 18px -10px rgba(26, 23, 20, .25) !important; }
+.dk-chat-body form { border-radius: 18px !important; transition: box-shadow .2s, border-color .2s; }
+.dk-chat-head { height: 56px; font: 600 13px/1 var(--sys); letter-spacing: .01em; border-bottom: .5px solid rgba(26, 23, 20, .06); }
+
+/* welcome: the bird sits on top, text reads as a calm intro */
+.pk-welcome-mark { display: block; width: 56px; height: auto; margin: 0 0 14px -2px; filter: drop-shadow(0 4px 10px rgba(26, 23, 20, .12)); }
+.pk-welcome h1 { font-family: "New York", ui-serif, Georgia, serif; font-size: 22px; line-height: 1.2; letter-spacing: -.02em; }
+.pk-welcome p { line-height: 1.55; }
+.pk-suggest { border-radius: 999px !important; padding: 7px 13px !important; background: #fff !important; transition: background .15s, border-color .15s, color .15s, transform .15s; }
+.pk-suggest:hover { border-color: var(--ink) !important; color: var(--ink) !important; transform: translateY(-1px); }
+
+/* headings in ink, marked with the red stamp from the logo */
+.dk-h { color: var(--ink) !important; display: flex; align-items: center; gap: 10px; }
+.dk-h::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #ED1C24; box-shadow: 0 0 0 3px rgba(237, 28, 36, .14); flex: none; }
+
+/* cards: a little more air and a softer lift on hover */
+.tc-card, .dk-card { transition: box-shadow .2s, transform .2s; }
+.tc-card:hover, .dk-card:hover { box-shadow: 0 0 0 .5px rgba(26, 23, 20, .12), 0 14px 32px -18px rgba(26, 23, 20, .35); }
+
+/* find box and drop card: one family of soft, white surfaces */
+.dk-find-box { background: #fff; box-shadow: 0 0 0 .5px rgba(26, 23, 20, .1), 0 2px 10px -6px rgba(26, 23, 20, .2); }
+.tc-blocked:hover { box-shadow: 0 0 0 1px rgba(255, 149, 0, .55), 0 14px 32px -18px rgba(26, 23, 20, .35); }

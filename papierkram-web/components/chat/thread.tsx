@@ -55,17 +55,18 @@ function AssistantMessage() {
 }
 
 const SUGGESTIONS = [
-  "Bring me my food menus",
-  "What does the Finanzamt want from me?",
-  "Was hat Frau Schneider am Telefon gesagt?",
-  "What do I have to do this month?",
+  "What does the Krankenkasse want from me?",
+  "What do I have to do before Christmas?",
+  "Am I ready for my Blue Card appointment?",
   "What's going on with my flat?",
+  "Why is my net pay lower than my salary?",
 ];
 
 function Welcome() {
   return (
-    <div className="flex h-full flex-col justify-end gap-3 pb-6">
+    <div className="pk-welcome flex h-full flex-col justify-end gap-3 pb-6">
       <div>
+        <img src="/brand/bird.svg" alt="" width={56} height={41} className="pk-welcome-mark" />
         <h1 className="text-lg font-semibold">Your files, understood, never uploaded.</h1>
         <p className="mt-1 text-sm text-fg-muted">
           Drop letters, PDFs, menus, voice memos or notes here. Ask to find a file, or ask what it means and what to do; the right side shows the file.
@@ -74,7 +75,7 @@ function Welcome() {
       <div className="flex flex-wrap gap-2">
         {SUGGESTIONS.map((s) => (
           <button key={s} type="button" onClick={() => askChat(s)}
-            className="rounded-chip border border-border bg-surface px-3 py-1.5 text-xs text-fg-muted hover:border-fg-subtle hover:text-fg">
+            className="pk-suggest rounded-chip border border-border bg-surface px-3 py-1.5 text-xs text-fg-muted hover:border-fg-subtle hover:text-fg">
             {s}
           </button>
         ))}
@@ -115,7 +116,7 @@ function Composer() {
           autoFocus
           rows={1}
           onKeyDown={onKeyDown}
-          placeholder="Ask your files… (e.g. Bring me my food menus)"
+          placeholder="Ask about your papers, e.g. what’s due this week?"
           className="max-h-40 min-h-8 flex-1 resize-none bg-transparent px-1 py-1.5 text-[14.5px] outline-none placeholder:text-fg-subtle"
         />
         <ThreadPrimitive.If running={false}>
