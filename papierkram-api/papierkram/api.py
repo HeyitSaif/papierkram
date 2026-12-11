@@ -111,6 +111,11 @@ def item(item_id: str) -> dict:
            WHERE f1.id=? AND f1.facet IN ('ref','orgs','people') AND length(f1.norm)>=4 LIMIT 10""", (item_id,))
     rel_cards = [search.card(dict(x)) for x in store.q(
         f"SELECT * FROM files WHERE id IN ({','.join('?' * len(related))})", tuple(x["id"] for x in related))] if related else []
+    link = {x["id"]: x for x in memory.linked(item_id, 10)}
+    for c in rel_cards:  # the reason and the line that proves it (memory.py), strongest first
+        if c["id"] in link:
+            c.update(why=[link[c["id"]]["why"]], passage=link[c["id"]]["passage"], weight=link[c["id"]]["weight"])
+    rel_cards.sort(key=lambda c: -(c.get("weight") or 0))
     return {**search.card(r), "verticals": v, "full_text": r["full_text"] or "", "segments": segs,
             "related": rel_cards, "digest_path": r["digest_path"], "size": r["size"], "pages": r["pages"],
             "width": r["width"], "height": r["height"], "timings": json.loads(r["timings_json"] or "{}"),

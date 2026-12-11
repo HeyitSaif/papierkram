@@ -20,7 +20,7 @@ import logging
 import re
 import threading
 
-from . import drafts, memory, rules, skills, store
+from . import drafts, events, memory, rules, skills, store
 
 log = logging.getLogger("papierkram.proactive")
 _lock = threading.Lock()
@@ -328,6 +328,7 @@ def _letter_card(f: dict, v: dict, today: dt.date) -> dict | None:
 
 # ---------------------------------------------------------------- driver
 BUILDERS = {"pay-invoice": _pay_card, "appointment-checklist": _checklist_card, "reply-letter": _letter_card}
+SUFFIX = {"pay-invoice": "pay", "appointment-checklist": "checklist", "reply-letter": "letter"}  # draft_id = d_<item>_<suffix>
 
 
 def _build(item_id: str, today: dt.date, only: str | None = None) -> int:
@@ -346,6 +347,14 @@ def _build(item_id: str, today: dt.date, only: str | None = None) -> int:
             log.exception("card %s for %s failed", b.__name__, item_id)
             continue
         if not card:
+            old = store.q1("SELECT draft_id, status, user_edited FROM drafts WHERE draft_id=?", (f"d_{item_id}_{SUFFIX[name]}",))
+            if old and old["status"] in ("ready", "blocked"):
+                if old["user_edited"]:
+                    store.x("UPDATE drafts SET status='stale', updated_at=? WHERE draft_id=?", (store.now_iso(), old["draft_id"]))
+                else:
+                    store.x("DELETE FROM drafts WHERE draft_id=?", (old["draft_id"],))  # e.g. superseded by a reminder
+                events.publish({"draft_id": old["draft_id"], "item_id": item_id, "status": "stale"}, name="draft")
+                n += 1
             continue
         h = hashlib.sha1(json.dumps(card, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         old = store.q1("SELECT inputs_hash FROM drafts WHERE draft_id=?", (card["draft_id"],))
@@ -416,6 +425,7 @@ def backfill_rules(dry_run: bool = False) -> list[dict]:
         if v.get("_rules") or not r["full_text"]:
             continue
         nv = rules.apply(v, r["full_text"], r["name"])
+        nv["category"] = v.get("category")  # filed already: a new category would need the file moved
         before = sorted((d["due"], d["what"]) for d in store.q("SELECT due, what FROM deadlines WHERE id=?", (r["id"],)))
         after = sorted((d["date"], d.get("what", "")) for d in nv.get("deadlines") or [])
         changes.append({"id": r["id"], "name": r["name"], "before": before, "after": after,

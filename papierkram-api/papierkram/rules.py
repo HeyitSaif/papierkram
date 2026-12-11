@@ -222,6 +222,13 @@ def apply(v: dict, text: str, name: str = "") -> dict:
         v["money"] = [{"amount": amt, "currency": "EUR", "what": (line or "")[:80], "source": "rule"}] + money
     if marker := paid_marker(text):
         v["paid"] = marker
+    head = "\n".join([ln for ln in (text or "").splitlines() if ln.strip()][:6])
+    if re.search(r"(?i)\b\w*vertrag\b(?!s?nummer)|\bagreement\b|\bcontract\b|vertragsparteien", head) and \
+            not re.search(r"(?i)einladung|invitation|bitte bringen", text or ""):
+        v["category"] = "contracts"
+    elif re.search(r"(?i)\b(rechnung|mahnung|zahlungserinnerung|invoice|kontoauszug|account statement|beitragsbescheid|"
+                   r"nebenkostenabrechnung|betriebskostenabrechnung)\b", head) and (amt is not None):
+        v["category"] = "bills"
     v["_rules"] = 1  # rules pass applied (proactive.backfill_rules skips these)
     return v
 

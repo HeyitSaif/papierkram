@@ -472,7 +472,8 @@ export async function POST(req: Request) {
   // llama-server reuse its cache when the user switches language or opens another file (13.3 s -> see demo_check)
   const note = `\n\n(Answer in ${ctx.lang}, even when the files are in another language.` +
     (ctx.open ? ` The file open on the right is ${ctx.open.id}${ctx.open.title ? ` "${ctx.open.title}"` : ""}.` : "") + ")" +
-    (ctx.voice ? VOICE_NOTE : "") + (ctx.screen ? screenNote(ctx.screen) : "");
+    (ctx.voice ? VOICE_NOTE : ctx.client === "bubble" ? "\n\n(Floating bubble: at most 3 short sentences.)" : "") +
+    (ctx.screen ? screenNote(ctx.screen) : "");
   const tools = makeTools(ctx);
   const result = streamText({
     model,

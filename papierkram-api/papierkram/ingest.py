@@ -362,10 +362,22 @@ _IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,4})?
 _SECRET = re.compile(r"(?i)\b(passwor[dt]|kennwort|wlan[- ]?schl[üu]ssel|wifi[- ]?key|pin)\b(\s*[:=]\s*)(\S+)")
 
 
+_PERSONAL = re.compile(r"(?i)(?<![\w])(\d{2} \d{3} \d{3} \d{3}|[A-Z]\d{9}|\d{2} ?\d{6} ?[A-Z] ?\d{3})(?![\w])|"
+                       r"((?:steuer-?id|identifikationsnummer|idnr|versichertennummer|sv-?nummer|rentenversicherungsnummer)"
+                       r"\W{0,20})([A-Z]?\d[\d ]{6,14}\d)")
+
+
+def _mask_keep4(x: str) -> str:
+    flat = x.replace(" ", "")
+    return "•" * max(len(flat) - 4, 0) + flat[-4:]
+
+
 def mask(s: str) -> str:
-    """Rule 10: secret-shaped text (IBAN, passwords) is masked in digests, keeping the last 4 characters."""
+    """Rule 10: secret-shaped text (IBAN, passwords, Steuer-ID, Versichertennummer, SV-Nummer) is masked in digests,
+    keeping the last 4 characters."""
     if not s:
         return s
+    s = _PERSONAL.sub(lambda m: _mask_keep4(m[1]) if m[1] else m[2] + _mask_keep4(m[3]), s)
     s = _IBAN.sub(lambda m: "•" * max(len(m[0].replace(" ", "")) - 4, 0) + m[0].replace(" ", "")[-4:], s)
     return _SECRET.sub(lambda m: m[1] + m[2] + "•" * max(len(m[3]) - 4, 0) + m[3][-4:], s)
 

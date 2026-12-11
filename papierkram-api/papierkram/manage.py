@@ -281,6 +281,8 @@ DUE_Q = re.compile(r"(?i)\b(pay|paying|zahlen|bezahlen|überweisen|due|fällig|o
                    r"nächsten \d+ (?:tage|wochen))\b")
 
 
+SYNTH_Q = re.compile(r"(?i)\b(summar\w*|zusammenfass\w*|everything about|all about|alles (?:über|zu)|what'?s going on|"
+                     r"was ist los|explain|erklär\w*|überblick|overview of|status of|wie steht)\b")  # a case question, not a due list
 PAST_Q = re.compile(r"(?i)\b(did i|have i|habe ich|hab ich|was it|wurde|already|schon)\b")  # "did I pay X?" is a lookup
 
 
@@ -370,7 +372,7 @@ async def ask(body: AskIn):
     stream=true returns the model's OpenAI-style SSE stream; the sources come first as `event: sources`."""
     ids = body.ids
     found = None
-    if not ids and DUE_Q.search(body.question) and not PAST_Q.search(body.question):
+    if not ids and DUE_Q.search(body.question) and not PAST_Q.search(body.question) and not SYNTH_Q.search(body.question):
         # "what do I have to pay / what's due / anything overdue": the answer is the due list, not a search
         # (Fable review §2.2: search handed the model two voice memos instead of the five bills)
         today = dt.date.today()

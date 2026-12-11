@@ -56,7 +56,13 @@ customer kunde|number nummer|date datum|week woche|month monat|year jahr|today h
 breakfast frühstück|lunch mittagessen|dinner abendessen|drink getränk|soup suppe|salad salat|noodles nudeln|rice reis|chicken hähnchen|
 idea idee|shopping einkauf|shopping list einkaufsliste|groceries lebensmittel|electricity strom|heating heizung|utility nebenkosten|
 service charges betriebskosten|utility bill nebenkostenabrechnung|service charge statement betriebskostenabrechnung|
-nebenkosten betriebskosten|nebenkostenabrechnung betriebskostenabrechnung"""
+nebenkosten betriebskosten|nebenkostenabrechnung betriebskostenabrechnung|key schlüssel|keys schlüssel|flat wohnung|
+handover übergabe|plumber klempner|plumber handwerker|craftsman handwerker|repair reparatur|church tax kirchensteuer|
+radio fee rundfunkbeitrag|licence fee rundfunkbeitrag|health insurance krankenkasse|payslip gehaltsabrechnung|
+payslip entgeltabrechnung|salary gehalt|residence permit aufenthaltstitel|blue card blaue karte|registration anmeldung|
+passport reisepass|passport photo passfoto|court gericht|lawyer anwalt|lawsuit klage|expert report gutachten|
+lab laborbefund|lab values laborwerte|referral überweisung|discharge letter entlassbrief|cardiology kardiologie|
+moving umzug|bank statement kontoauszug|immigration office ausländerbehörde|immigration office landesamt"""
 SYN: dict[str, set[str]] = {}
 for pair in _PAIRS.replace("\n", "").split("|"):
     parts = pair.strip().split(" ")
