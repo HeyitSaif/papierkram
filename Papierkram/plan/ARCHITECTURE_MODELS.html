@@ -139,8 +139,8 @@ footer { font:400 12px/16px var(--mono); color:var(--ink-3); text-align:center; 
       <rect x="40" y="300" width="202" height="6" rx="3" fill="#D8CCB6"/>
       <text x="56" y="332" font-family="IBM Plex Serif, Georgia, serif" font-size="17" font-weight="600" fill="#1A1714">Front desk</text>
       <text x="56" y="354" font-family="IBM Plex Mono, Menlo, monospace" font-size="12" fill="#4A433C">Qwen3.5-4B · :8080</text>
-      <text x="56" y="380" font-size="13" fill="#4A433C">Chats with you and</text>
-      <text x="56" y="398" font-size="13" fill="#4A433C">decides what to look up</text>
+      <text x="56" y="380" font-size="13" fill="#4A433C">Chats, picks tools,</text>
+      <text x="56" y="398" font-size="13" fill="#4A433C">reads photos and scans</text>
       <line x1="56" y1="414" x2="226" y2="414" stroke="#DDD5C7"/>
       <text x="56" y="436" font-family="IBM Plex Mono, Menlo, monospace" font-size="11.5" fill="#6B6258">4-bit · 4.1 GB RAM</text>
 
@@ -148,8 +148,8 @@ footer { font:400 12px/16px var(--mono); color:var(--ink-3); text-align:center; 
       <rect x="266" y="300" width="202" height="6" rx="3" fill="#D8CCB6"/>
       <text x="282" y="332" font-family="IBM Plex Serif, Georgia, serif" font-size="17" font-weight="600" fill="#1A1714">Form filler</text>
       <text x="282" y="354" font-family="IBM Plex Mono, Menlo, monospace" font-size="12" fill="#4A433C">Qwen3.5-2B · :8081</text>
-      <text x="282" y="380" font-size="13" fill="#4A433C">Reads each new file and</text>
-      <text x="282" y="398" font-size="13" fill="#4A433C">answers 20 questions</text>
+      <text x="282" y="380" font-size="13" fill="#4A433C">Fills in 20 questions</text>
+      <text x="282" y="398" font-size="13" fill="#4A433C">for every new file</text>
       <line x1="282" y1="414" x2="452" y2="414" stroke="#DDD5C7"/>
       <text x="282" y="436" font-family="IBM Plex Mono, Menlo, monospace" font-size="11.5" fill="#6B6258">4-bit · 2.2 GB RAM</text>
 
@@ -184,12 +184,13 @@ footer { font:400 12px/16px var(--mono); color:var(--ink-3); text-align:center; 
       <h3>Front desk: Qwen3.5-4B</h3>
       <p class="meta">port 8080 · 4 billion numbers · made by Alibaba (Qwen), free to use</p>
       <p>The one you chat with. It reads your question, decides which <b>tool</b> to use (for example "search the files for Finanzamt"), looks at what comes back, and writes the answer.</p>
+      <p>It is also the <b>eyes</b>: when you drop in a photo or a scanned letter, it first reads out all the text in it (this is our OCR).</p>
       <p class="like">Like a receptionist: doesn't keep the files, but knows who to ask and explains the result to you.</p>
     </div>
     <div class="card">
       <h3>Form filler: Qwen3.5-2B</h3>
       <p class="meta">port 8081 · 2 billion numbers · same family, smaller</p>
-      <p>Every new file goes to it once. It reads the file (also photos and scans, because it can see images) and fills in the same 20 questions every time: who sent it, what it is about, how much money, the deadline, what you have to do…</p>
+      <p>Every new file goes to it once, as plain text (photos are turned into text by the front desk first). It fills in the same 20 questions every time: who sent it, what it is about, how much money, the deadline, what you have to do…</p>
       <p class="like">Like an assistant who stamps each letter and fills in an index card for it.</p>
     </div>
     <div class="card">
@@ -215,7 +216,7 @@ footer { font:400 12px/16px var(--mono); color:var(--ink-3); text-align:center; 
       <p>About 1 second until you can find it by its words; 15–100 seconds until it is fully read and filed.</p>
       <ol class="steps">
         <li><b>1. Saved</b>The back office keeps a copy.<em>Brain API</em></li>
-        <li><b>2. Read</b>PDFs are read directly; photos go to the form filler; audio goes to the typist.<em>2B or Moonshine</em></li>
+        <li><b>2. Read</b>PDFs with text are read directly; photos and scans are read by the front desk; audio goes to the typist.<em>pdftotext, 4B or Moonshine</em></li>
         <li><b>3. 20 questions</b>Sender, deadline, amount, what to do…<em>Form filler (2B)</em></li>
         <li><b>4. Filed</b>Put in a folder like <code>tax/2026-11/</code> with a short summary.<em>Filing cabinet</em></li>
         <li><b>5. Meaning saved</b>Its "meaning numbers" are stored for search.<em>Librarian</em></li>
@@ -288,6 +289,7 @@ footer { font:400 12px/16px var(--mono); color:var(--ink-3); text-align:center; 
     <thead><tr><th>Who asks</th><th>Asks whom</th><th>For what</th></tr></thead>
     <tbody>
       <tr><td>The website's chat</td><td>Front desk :8080</td><td>Answer the question, choose tools. Uses the Vercel AI SDK.</td></tr>
+      <tr><td>The back office</td><td>Front desk :8080</td><td>Read out the text in a photo or scan (OCR).</td></tr>
       <tr><td>The back office</td><td>Form filler :8081</td><td>Fill in the 20 questions for a new file.</td></tr>
       <tr><td>The back office</td><td>Librarian :8090</td><td>Turn text, photos and audio into "meaning numbers".</td></tr>
       <tr><td>The back office</td><td>Typist :8091</td><td>Turn a voice memo into text.</td></tr>
@@ -341,10 +343,11 @@ footer { font:400 12px/16px var(--mono); color:var(--ink-3); text-align:center; 
   <h2>Quick answers</h2>
   <details><summary>Why not just use ChatGPT?</summary><p>Because these are tax letters, contracts and private voice memos. With Papierkram nothing leaves the laptop. We even demo it with the Wi-Fi off.</p></details>
   <details><summary>Why such small models?</summary><p>They fit in about 8 GB of memory all together and answer quickly on a laptop. For reading letters and finding files, a small model with good search is enough. A bigger 9B model is downloaded, but the 4B was fast and good enough, so we stayed on it.</p></details>
-  <details><summary>Why two Qwen models instead of one?</summary><p>So the chat never waits. When you drop in a file, the 2B reads it in the background while the 4B keeps talking to you.</p></details>
+  <details><summary>Why two Qwen models instead of one?</summary><p>So the chat never waits. When you drop in a file, the 2B fills in its 20 questions in the background while the 4B keeps talking to you. The 4B has two slots, so reading a photo and chatting can happen at the same time.</p></details>
   <details><summary>What happens if the Wi-Fi is off?</summary><p>Nothing changes. Everything, including the models and fonts, is on the laptop. The internet is only used for git.</p></details>
   <details><summary>How do I start everything?</summary><p>In the project folder run <code>./scripts/up.sh</code>. It starts the four models, warms them up, starts the back office and the website, and prints a table. Then open <code>http://127.0.0.1:3000</code>. <code>./scripts/up.sh status</code> shows the table again; <code>./scripts/down.sh</code> stops everything.</p></details>
   <details><summary>Which part do I work on?</summary><p>A, models and files: the form filler, typist and librarian (<code>papierkram-api/…/ingest, extract, media, embed</code>). B, search: the back office's search (<code>api, search, store</code>). C, chat: the front desk and its tools (<code>papierkram-web/app/api/chat</code>). D, canvas and demo: the right side of the screen (<code>papierkram-web/components/canvas</code>). Details are in <code>FULL_PLAN.md</code>.</p></details>
+  <details><summary>Do we need a separate OCR program?</summary><p>No. OCR means "reading the text in a picture". The front desk model (4B) can see, so it does this itself: it reads the Finanzamt letter in about 8 seconds, with the tax number, the dates, the deadline and the umlauts right. The classic OCR tool Tesseract is also on the laptop. It is faster (0.3 s) but only has English installed, so it dropped the umlauts, and it struggles more with crooked phone photos. One gap: for a scanned PDF we read only the first page today.</p></details>
   <details><summary>Can the AI make up a file or a number?</summary><p>The screen only shows what a tool returned from the real files, and a file id the tool doesn't know is refused. The written answer can still be wrong, so every number shown has a source file next to it.</p></details>
 </section>
 

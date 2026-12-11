@@ -25,6 +25,8 @@
 | 2026-12-11 | Model session tested set B (9B chat + 2B extract + EmbeddingGemma + Parakeet, ~14 GB) and found Qwen4 Ora swaps next to the other servers | `../papierkram-models/MODELS_READY.md` |
 | 2026-12-11 | Plan, architecture, design canvas and Fable review written | `plan/` |
 | 2026-12-11 | Infrastructure page and one-page full plan written | `plan/INFRA.md`, `plan/FULL_PLAN.md` |
+| 2026-12-11 | Private repo created: github.com/HeyitSaif/papierkram (first commit e4f781b) | GitHub |
+| 2026-12-11 | Nanbeige4.3-3B (Q4_K_M) benchmarked against Qwen3.5-4B as chat model | `../notes/model-bench-2026-12-11/RESULT.md` |
 
 ## Decisions log
 
@@ -32,6 +34,7 @@
 |---|---|---|
 | 2026-12-11 | Chat on Qwen3.5-4B (MTP, vision) :8080; text extraction on Qwen3.5-2B :8081; photos to the 4B | `models/MODELS_READY.md` |
 | 2026-12-11 | Kept a separate extract server against Fable's advice: chat holds 35 tok/s alongside | `plan/ARCHITECTURE.md` |
+| 2026-12-11 | Chat stays on Qwen3.5-4B, not Nanbeige4.3-3B: same answer quality (80/80 vs 74/80), but Nanbeige is ~30% slower per token, writes 2.5× longer answers (median 22 s vs 6 s) and has no vision | `../notes/model-bench-2026-12-11/RESULT.md` |
 | 2026-12-11 | Own neutral look with one red accent, no existing design system | `design/README.md` |
 | 2026-12-11 | **Chat stays on Qwen3.5-4B** (Saif). 9B and Qwen4 stay on disk, not started | `plan/INFRA.md` |
 | 2026-12-11 | **Every model loads once and stays in memory.** Speech-to-text moved from a new process per file to its own server on :8091; embeddings sent 64 per request; `./scripts/up.sh` starts, warms and checks all six processes (~8 GB) | `plan/INFRA.md` |

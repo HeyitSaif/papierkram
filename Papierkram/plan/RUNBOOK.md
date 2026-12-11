@@ -70,7 +70,7 @@ On stage, drag `demo-data/live/2026-11-28_brief_finanzamt_erinnerung.png` into t
 
 ## 4. Team setup (11:15–12:00)
 
-**Make the repo (Saif, once):** the folder is a git repo with everything staged but no commit yet.
+**Make the repo (Saif, once). Done 11 Dec, commit e4f781b. Kept for reference:**
 
 ```bash
 node security/selfcheck.mjs                         # must say CLEAN
@@ -87,7 +87,12 @@ gh repo create papierkram --private --source . --push   # then invite the team o
 
 Model files for option 2 (paths under `~/Models/hackathon/`): `akte-models/qwen35-4b-mtp/`, `bench/qwen/mmproj-Qwen3.5-4B-F16.gguf`, `akte-models/qwen35-2b-mtp/`, `akte-models/qwen35-2b-mmproj/`, `embeddinggemma-2/{embeddinggemma-2-UD-Q4_K_XL,mmproj-Q8_0}.gguf`, `moonshine/download.moonshine.ai/model/{small-streaming-de,medium-streaming-en}/`, and the `.venv` with moonshine-voice. Then make the `models` symlink point at the copy.
 
-**Branches:** one per role (`a-ingest`, `b-search`, `c-chat`, `d-canvas`); small commits every 30–45 min; merge into `main` only with Saif's OK. No force-push, no `--no-verify`.
+**Repo and branches (done 11 Dec, 13:10):** [github.com/HeyitSaif/papierkram](https://github.com/HeyitSaif/papierkram) (private).
+- **`backend`** belongs to Saif: API, models and the chat agent.
+- **`frontend`** is the team's branch, with `frontend-<name>` branches off it.
+- Teammate setup is `./scripts/setup.sh frontend|backend`.
+- Small commits every 30–45 min; merge into `main` only with Saif's OK. No force-push, no `--no-verify`.
+- Who owns which folder: [`../../TEAM.md`](../../TEAM.md).
 
 ## 5. How to change common things (and test the change)
 

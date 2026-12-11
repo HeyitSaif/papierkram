@@ -17,6 +17,7 @@ A private, offline brain for your files: drop in letters, PDFs, menus, voice mem
 | `security/` | Organisation self-check | yes |
 
 ## Start here
+0. [`TEAM.md`](TEAM.md): who owns which folder, the branches, `./scripts/setup.sh`.
 1. [`Papierkram/plan/FULL_PLAN.md`](Papierkram/plan/FULL_PLAN.md): the day: what, who, when, the demo.
 2. [`Papierkram/plan/RUNBOOK.md`](Papierkram/plan/RUNBOOK.md): start, check, reset, change, fix.
 3. [`Papierkram/plan/ARCHITECTURE.md`](Papierkram/plan/ARCHITECTURE.md) and [`DESIGN.md`](Papierkram/plan/DESIGN.md): how it is built and how it looks.

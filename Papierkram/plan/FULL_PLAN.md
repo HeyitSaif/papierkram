@@ -58,7 +58,7 @@ One line for intros: *A private, offline brain for your paperwork, notes and voi
 | 3 | Saif | Find teammates (pitch: [`../team/TEAM_PITCH.md`](../team/TEAM_PITCH.md)); write names into §5 and `BRAIN.md` | 3 names |
 | 4 | Saif | First commit + private GitHub repo + invite ([RUNBOOK §4](RUNBOOK.md#4-team-setup-1115-1200)) | Teammates cloned |
 | 5 | All | 10-minute walkthrough on the demo Mac: drop a file, ask 3 questions, show this page | Everyone has seen it work |
-| 6 | All | Each reads this page + [RULES.md](RULES.md) + their role's pages; picks a branch | Branches `a-ingest`, `b-search`, `c-chat`, `d-canvas` |
+| 6 | All | Each reads this page + [RULES.md](RULES.md) + [`../../TEAM.md`](../../TEAM.md); runs `./scripts/setup.sh frontend` or `backend` | Saif on `backend`; the team on `frontend` / `frontend-<name>` |
 | 7 | Saif | AMD workshop or booth: ask about **Lemonade** and borrowing a **Ryzen AI laptop**; note what judges care about | 2 notes in `Papierkram/notes/` |
 
 ## 4. Architecture in one breath (detail: [ARCHITECTURE.md](ARCHITECTURE.md), [INFRA.md](INFRA.md))
@@ -86,6 +86,8 @@ One line for intros: *A private, offline brain for your paperwork, notes and voi
 | **D — Canvas & demo** | ______ | `papierkram-web/components/canvas/`, `styles/`, `DEMO.md`, slides | From the board ([DESIGN.md](DESIGN.md) §3): home with binder spines + due-soon, EINGEGANGEN stamp on ingest, letter highlight, facts drawer restyle | Source chips, stat cards, favicon, PDF toolbar; 3 slides; backup video |
 
 If only 2–3 people join: Saif keeps A + C, one person takes B, one takes D.
+
+**Split agreed 11 Dec 13:05:** Saif takes the backend: roles A and B, plus model and API optimisation and the chat agent (`app/api/`). The teammates take the frontend: the role C UI parts (`components/chat/`) and role D. Branches and folders: [`../../TEAM.md`](../../TEAM.md).
 
 ## 6. Timeline
 
