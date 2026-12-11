@@ -1,0 +1,8 @@
+▲ Next.js 16.5.1
+- Local:         http://127.0.0.1:3001
+- Network:       http://127.0.0.1:3001
+✓ Ready in 295ms
+⚠ Warning: Next.js ignored pnpm-lock.yaml in /Users/mac because it is outside the current Git repository (/Users/mac/Documents/Work/hackathons/papierkram-local-hack).
+ To use this directory, set `outputFileTracingRoot` in your Next.js config.
+
+✓ Running next.config.ts took 123ms

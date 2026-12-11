@@ -61,7 +61,7 @@ Run it again before every commit you make and before every push.
 7. **Rotate credentials** used on that machine: GitHub (personal access
    tokens, OAuth apps, `gh auth refresh`, SSH keys), npm tokens, cloud keys
    (AWS, GCP, Supabase, Vercel), `.env` secrets of every project opened on it.
-8. Tell the repo owner (Saif Qureshi). Infected **history** cannot be fixed
+8. Tell the repo owner (Saif). Infected **history** cannot be fixed
    locally; it needs a coordinated `git filter-repo` purge and a re-clone.
 9. Install the push guard: `node security/selfcheck.mjs --install-hook`.
 

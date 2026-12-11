@@ -8,9 +8,10 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse, Response, StreamingResponse
 
-from . import config, embed, events, ingest, search, store, understand
+from . import config, embed, events, gateway, ingest, search, store, understand
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("papierkram.api")
@@ -32,6 +33,10 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Papierkram brain API", version="0.1.0", lifespan=lifespan)
+# Teammates build against Saif's laptop through one ngrok tunnel (scripts/share.sh): any origin, no auth, demo data only.
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
+                   expose_headers=["content-range", "accept-ranges", "content-length", "content-disposition"])
+app.include_router(gateway.router)
 
 
 def _row(item_id: str) -> dict:
@@ -209,3 +214,20 @@ def stats() -> dict:
             "vectors": vec, "index_bytes": size, "queue": ingest.queue().qsize(), "embed_dim": config.EMBED_DIM,
             "models": {"chat": config.CHAT_URL, "extract": config.EXTRACT_URL, "embed": config.EMBED_URL},
             "embed_ok": embed.healthy()}
+
+
+# Voice routes (plan/VOICE.md): WS /voice/live, POST /voice/save, GET /voice/health
+from . import voice  # noqa: E402
+
+app.include_router(voice.router)
+
+# More UI routes (API_GUIDE.md §4b): list/filter, edit, trash, categories, facets, due-soon, .ics, ask, describe, export
+from . import manage  # noqa: E402
+
+app.include_router(manage.router)
+
+# Desktop routes (BRAIN_HUB.md §5b, §6): point at files, watched folders (laptop only), screen context
+from . import local, screen  # noqa: E402
+
+app.include_router(local.router)
+app.include_router(screen.router)

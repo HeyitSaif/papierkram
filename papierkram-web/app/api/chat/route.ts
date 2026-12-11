@@ -3,7 +3,7 @@
 // (toModelOutput). The model can FIND files (search_files) and UNDERSTAND them (read_files: facts + text + linked
 // files), so it can explain a file, answer questions about its content, and connect several files.
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { convertToModelMessages, isStepCount, streamText, tool, type UIMessage } from "ai";
+import { convertToModelMessages, isStepCount, streamText, tool, type StreamTextTransform, type ToolSet, type UIMessage } from "ai";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -94,9 +94,68 @@ function checkedItems(files: FileContext[], question: string): string {
 const answerRule = (ctx: Ctx) => `Answer in ${ctx.lang}, from these files only. Explain in plain words what it means for the user ` +
   "and what to do by when; quote dates, amounts, names and reference numbers exactly and name the file title (never an id like f_ab12c) " +
   "for each fact. Take dates from the Facts lines (YYYY-MM-DD), never compute them. Voice-memo transcripts have speech-recognition " +
-  "errors: skip words that make no sense and prefer numbers printed in letters. If the files do not say it, say so.";
+  "errors: skip words that make no sense and prefer numbers printed in letters. If the files do not say it, say so." +
+  (ctx.voice ? " VOICE MODE: reply in at most 2 short spoken sentences, plain text only (no **, lists or ids), only facts the files state." : "");
 
-type Ctx = { userText: string; lang: "German" | "English"; open?: { id: string; title?: string } | null };
+type Screen = { screen_id: string; app: string; title: string; screen_text: string; matches: Card[]; hints: string[] };
+type Ctx = {
+  userText: string; lang: "German" | "English"; open?: { id: string; title?: string } | null; voice?: boolean;
+  client?: "web" | "bubble"; screen?: Screen | null;
+};
+
+// Floating assistant (BRAIN_HUB.md §6): a small panel, so short answers.
+const BUBBLE_RULES = `
+PANEL MODE: the answer shows in a small floating panel. At most 3 short sentences or 4 short bullets. Lead with what to do and by when.`;
+
+// What the user is looking at (POST /screen/context on the brain). It goes into the user's own turn, not the system prompt:
+// the system prompt stays the same between questions (llama-server reuses its cache) and the 4B follows notes in the user turn.
+function screenNote(s: Screen): string {
+  const files = s.matches.slice(0, 5).map((m) => `- "${m.title}" (${m.id}, ${m.category}, ${m.doc_date ?? "no date"}; matched by ${m.why.join("+")})`);
+  return `\n\n(On my screen now: ${s.app || "an app"}${s.title ? `, window "${s.title}"` : ""}. Text on screen:\n"""${s.screen_text.slice(0, 1200)}"""` +
+    (s.hints.length ? `\nLinks to my files: ${s.hints.slice(0, 3).join("; ")}` : "") +
+    (files.length ? `\nMy files that match the screen:\n${files.join("\n")}\nUse read_files with these ids when the question is about what is on screen.` : "") + ")";
+}
+
+// Voice mode (plan/VOICE.md): the answer is read aloud by the browser, so it must sound like speech.
+const VOICE_RULES = (ctx: Ctx) => `
+VOICE MODE: your answer is spoken aloud in ${ctx.lang}. Answer in at most 2 short sentences, the way a person talks:
+no lists, tables, bold, headings, links or ids; say the file's title in words; dates as words ("15. Januar 2027" / "January 15, 2027"),
+amounts with the currency spoken ("168 Euro"). Still use the tools first, and never invent anything.`;
+
+// The 4B model follows a note in the user's own turn more than the system prompt, so voice mode adds one there.
+const VOICE_NOTE = "\n\n(Voice mode: answer in at most 2 short spoken sentences, plain text, no list.)";
+
+// Voice mode safety net: whatever the model writes, the stream that reaches speechSynthesis has no markdown and no
+// file ids. Text is held back to the last space (and before an unclosed "(") so a split "**" or id is cleaned whole.
+const ID_GROUP = /\(\s*f_[a-z0-9]{5}(?:\s*,\s*f_[a-z0-9]{5})*\s*\)|\bf_[a-z0-9]{5}\b/g;
+const speakText = (t: string) => t.replace(ID_GROUP, "").replace(/[*_#`]+/g, "").replace(/(^|\s)[-•](?=\s)/g, "$1")
+  .replace(/\s*\n+\s*/g, " ").replace(/ {2,}/g, " ").replace(/ ([.,;:])/g, "$1");
+function speakable<T extends ToolSet>(): StreamTextTransform<T> {
+  return () => {
+    const held = new Map<string, string>();
+    return new TransformStream({
+      transform(part, ctl) {
+        if (part.type === "text-delta") {
+          const buf = (held.get(part.id) ?? "") + part.text;
+          const open = buf.lastIndexOf("(");
+          let cut = Math.max(buf.lastIndexOf(" "), buf.lastIndexOf("\n"));
+          if (open > buf.lastIndexOf(")") && open < cut) cut = open;
+          if (cut <= 0) { held.set(part.id, buf); return; }
+          held.set(part.id, buf.slice(cut));
+          const text = speakText(buf.slice(0, cut));
+          if (text) ctl.enqueue({ ...part, text });
+          return;
+        }
+        if (part.type === "text-end") {
+          const rest = speakText(held.get(part.id) ?? "");
+          held.delete(part.id);
+          if (rest) ctl.enqueue({ type: "text-delta", id: part.id, text: rest });
+        }
+        ctl.enqueue(part);
+      },
+    });
+  };
+}
 
 // "What's going on with my flat?" wants several files read and connected, not one best match.
 const SYNTHESIS = /\b(going on|what'?s up with|everything (about|on)|all about|overview|status of|connect\w*|belong|related|was ist (los|mit)|wie steht|alles (über|zu)|überblick|zusammenhang)\b/i;
@@ -158,8 +217,8 @@ function makeTools(ctx: Ctx) {
         }
         if (o.context && o.context.length > 1) {
           return { type: "text", value: `${o.context.length} related files, shown on the right. Do not search again.\n\n` +
-            `${o.context.map((f) => fmtFile(f, 900)).join("\n\n")}\n${checkedItems(o.context, ctx.userText)}\n${answerRule(ctx)} Connect the files: what is going on, ` +
-            "what follows from what, and what the user has to do by when. Up to 5 short bullets, each naming its file." };
+            `${o.context.map((f) => fmtFile(f, 900)).join("\n\n")}\n${checkedItems(o.context, ctx.userText)}\n${answerRule(ctx)}` + (ctx.voice ? " Connect the files in one spoken sentence: what is due by when." :
+            " Connect the files: what is going on, what follows from what, and what the user has to do by when. Up to 5 short bullets, each naming its file.") };
         }
         if (o.mode === "single") {
           const top = o.results[0];
@@ -190,7 +249,7 @@ function makeTools(ctx: Ctx) {
         const per = o.files.length > 2 ? 1200 : 2500;
         const miss = o.missing.length ? `\n(Unknown ids skipped: ${o.missing.join(", ")})` : "";
         return { type: "text", value: `${o.files.map((f) => fmtFile(f, per)).join("\n\n")}${miss}\n${checkedItems(o.files, `${ctx.userText} ${o.question}`)}\n${answerRule(ctx)}` +
-          (o.files.length > 1 ? " Connect the files: same matter, same deadline, what follows from what. Up to 5 short bullets." : "") };
+          (o.files.length > 1 && !ctx.voice ? " Connect the files: same matter, same deadline, what follows from what. Up to 5 short bullets." : "") };
       },
     }),
 
@@ -285,10 +344,10 @@ How to work:
 3. ANSWER only from what the tools returned:
    - explain in plain words what it is, what it means for the user, and what to do by when;
    - quote dates, amounts, names and ids exactly, and name the file each fact comes from (title in bold);
-   - with several files, connect them (same matter, same deadline, what follows) in up to 5 short bullets;
+   - with several files, connect them (same matter, same deadline, what follows)${ctx.voice ? " in one sentence" : " in up to 5 short bullets"};
    - if the files do not say it, say so; never invent.
 4. SHOW: get_deadlines for "what's due"; render_canvas only to compare or for an overview, with ids from earlier results.
-Length: 1-2 sentences when the user only wants files shown; up to 6 sentences or 5 bullets when they want to understand.
+${ctx.voice ? "Length: VOICE MODE, at most 2 short spoken sentences in plain text, even for overviews and lists." : "Length: 1-2 sentences when the user only wants files shown; up to 6 sentences or 5 bullets when they want to understand."}
 ${ctx.open ? `The file open on the right is ${ctx.open.id}${ctx.open.title ? ` "${ctx.open.title}"` : ""}. "This file", "this letter", "dieser Brief", "hier" mean that file: use read_files with its id.\n` : ""}
 Examples:
 - "bring me my food menus" -> search_files {"query":"food menus","category":"food"}, then one sentence.
@@ -300,26 +359,46 @@ Examples:
 
 const MAX_STEPS = 6;
 
+// Adds a note (voice mode, screen context) to the last user message only (the UI keeps showing what the user said).
+function withNote(messages: UIMessage[], note: string): UIMessage[] {
+  const i = messages.map((m) => m.role).lastIndexOf("user");
+  if (i < 0 || !note) return messages;
+  const m = messages[i];
+  return [...messages.slice(0, i), { ...m, parts: [...m.parts, { type: "text" as const, text: note }] }, ...messages.slice(i + 1)];
+}
+
 export async function POST(req: Request) {
-  const body = (await req.json()) as { messages: UIMessage[]; open?: { id: string; title?: string } | null };
+  const body = (await req.json()) as {
+    messages: UIMessage[]; open?: { id: string; title?: string } | null; voice?: boolean;
+    client?: string; screen?: { screen_id?: string } | null;
+  };
   const lastUser = [...body.messages].reverse().find((m) => m.role === "user");
   const ctx: Ctx = {
     userText: (lastUser?.parts ?? []).map((p) => (p.type === "text" ? p.text : "")).join(" ").trim().slice(0, 300),
     lang: "English",
     open: body.open && typeof body.open.id === "string" ? body.open : null,
+    voice: body.voice === true,
+    client: body.client === "bubble" ? "bubble" : "web",
+    screen: null,
   };
   ctx.lang = detectLang(ctx.userText);
+  const sid = body.screen?.screen_id;
+  if (typeof sid === "string" && /^s_[a-z0-9]{8}$/.test(sid)) {
+    ctx.screen = await brain<Screen>(`/screen/${sid}`).catch(() => null); // expired (10 min) or unknown: answer without it
+  }
+  const note = (ctx.voice ? VOICE_NOTE : "") + (ctx.screen ? screenNote(ctx.screen) : "");
   const tools = makeTools(ctx);
   const result = streamText({
     model,
-    instructions: SYSTEM(ctx),
-    messages: await convertToModelMessages(body.messages, { tools, ignoreIncompleteToolCalls: true }),
+    instructions: SYSTEM(ctx) + (ctx.voice ? VOICE_RULES(ctx) : "") + (ctx.client === "bubble" && !ctx.voice ? BUBBLE_RULES : ""),
+    messages: await convertToModelMessages(withNote(body.messages, note), { tools, ignoreIncompleteToolCalls: true }),
     tools,
     stopWhen: isStepCount(MAX_STEPS),
     // the last step must be words, never another tool call (Fable review D1: 4 tool steps left no answer)
     prepareStep: ({ stepNumber }) => (stepNumber >= MAX_STEPS - 1 ? { toolChoice: "none" as const } : undefined),
     temperature: 0.2,
-    maxOutputTokens: 900,
+    maxOutputTokens: ctx.voice ? 300 : ctx.client === "bubble" ? 500 : 900,
+    ...(ctx.voice ? { experimental_transform: speakable<typeof tools>() } : {}),
   });
   return result.toUIMessageStreamResponse();
 }

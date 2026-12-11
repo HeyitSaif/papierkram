@@ -1,0 +1,46 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 1297 >>
+stream
+BT
+/F1 15 Tf 1 0 0 1 60 790 Tm (Spreebank \(Demo\) – Kontoauszug 11/2026) Tj
+/F1 11 Tf 1 0 0 1 60 768 Tm (Kontoinhaberin: Priya Nair    IBAN: DE00 1001 1001 2620 4471 08) Tj
+/F1 11 Tf 1 0 0 1 60 742 Tm (Datum       Buchung                                         Betrag) Tj
+/F1 11 Tf 1 0 0 1 60 726 Tm (01.11.2026  Miete Spreeblick GmbH Gärtnerstr. 18            -1.150,00) Tj
+/F1 11 Tf 1 0 0 1 60 710 Tm (03.11.2026  BVG Deutschlandticket                              -63,00) Tj
+/F1 11 Tf 1 0 0 1 60 694 Tm (07.11.2026  REWE Markt                                          -58,41) Tj
+/F1 11 Tf 1 0 0 1 60 678 Tm (12.11.2026  Mobilfunk Demo GmbH                                 -19,99) Tj
+/F1 11 Tf 1 0 0 1 60 662 Tm (18.11.2026  Überweisung an Familie \(Indien\)                    -400,00) Tj
+/F1 11 Tf 1 0 0 1 60 646 Tm (21.11.2026  Volkshochschule Deutschkurs A2                     -180,00) Tj
+/F1 11 Tf 1 0 0 1 60 630 Tm (30.11.2026  Gehalt Nordlicht Software GmbH                  +3.346,48) Tj
+/F1 11 Tf 1 0 0 1 60 604 Tm (Kontostand 30.11.2026                                        4.912,30) Tj
+/F1 11 Tf 1 0 0 1 60 578 Tm (Hinweis: Keine Lastschrift des Beitragsservice im November.) Tj
+/F1 8 Tf 1 0 0 1 60 552 Tm (Demo – fiktiv. Alle Namen, Firmen und Aktenzeichen sind erfunden.) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000000338 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1687
+%%EOF

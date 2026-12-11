@@ -1,0 +1,380 @@
+"""More routes for the UI: list and filter, edit, trash and restore, categories and facets, due-soon,
+calendar feed, one-shot answers, image description without filing, export. Guide: Papierkram/plan/API_GUIDE.md §4b.
+
+    GET    /items?category&kind&status&q&from&to&sort&limit&offset   list with filters and paging
+    PATCH  /items/{id}                     fix title, summary, category, date, urgency, deadlines
+    DELETE /items/{id}                     move to the trash (never deleted for good)
+    GET    /trash                          what is in the trash
+    POST   /trash/{id}/restore             put it back (re-reads the file)
+    POST   /items/{id}/deadlines/done      tick a deadline off (or back on)
+    GET    /items/{id}/text                the plain text of a file
+    GET    /categories                     every category with counts and date range
+    GET    /facets?facet=orgs              senders, people, orgs, places, reference ids with counts
+    GET    /due-soon?days=14&advice=1      open deadlines grouped (overdue, today, week, later), optional advice
+    GET    /deadlines.ics                  the deadlines as a calendar feed (Apple Calendar, Google, Outlook)
+    POST   /ask                            question -> answer + sources (search, read, answer; optional stream)
+    POST   /describe                       image -> what the model sees, nothing filed
+    GET    /export?ids=a,b                 ZIP of the originals and their digests
+"""
+from __future__ import annotations
+
+import asyncio
+import datetime as dt
+import io
+import json
+import re
+import shutil
+import zipfile
+from pathlib import Path
+
+import httpx
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi.responses import PlainTextResponse, Response, StreamingResponse
+from pydantic import BaseModel, Field
+
+from . import config, events, extract, ingest, media, search, store, understand
+
+router = APIRouter(tags=["manage"])
+TRASH = config.BRAIN / ".trash"
+SORTS = {"date": "doc_date DESC", "date_asc": "doc_date ASC", "added": "created_at DESC", "title": "title COLLATE NOCASE"}
+
+
+def _row(item_id: str) -> dict:
+    r = store.get_file(item_id)
+    if not r:
+        raise HTTPException(404, f"no item {item_id}")
+    return r
+
+
+# ---------------------------------------------------------------- list, edit, trash
+@router.get("/items")
+def list_items(category: str | None = None, kind: str | None = None, status: str | None = None, q: str | None = None,
+               from_: str | None = Query(None, alias="from"), to: str | None = None, sort: str = "date",
+               limit: int = 50, offset: int = 0) -> dict:
+    """Plain list for tables and grids. `q` is a simple title/summary/name filter; use /search for real search."""
+    where, args = ["1=1"], []
+    for col, val in (("category", category), ("kind", kind), ("status", status)):
+        if val:
+            where.append(f"{col}=?")
+            args.append(val)
+    if from_:
+        where.append("doc_date >= ?")
+        args.append(from_)
+    if to:
+        where.append("doc_date <= ?")
+        args.append(to)
+    if q:
+        where.append("(title LIKE ? OR summary LIKE ? OR name LIKE ?)")
+        args += [f"%{q}%"] * 3
+    w = " AND ".join(where)
+    total = store.q1(f"SELECT count(*) n FROM files WHERE {w}", args)["n"]
+    limit, offset = max(1, min(limit, 200)), max(0, offset)
+    rows = store.q(f"SELECT * FROM files WHERE {w} ORDER BY {SORTS.get(sort, SORTS['date'])}, rowid DESC LIMIT ? OFFSET ?",
+                   [*args, limit, offset])
+    return {"total": total, "limit": limit, "offset": offset, "items": [search.card(dict(r)) for r in rows]}
+
+
+class Deadline(BaseModel):
+    date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    what: str = ""
+
+
+class ItemPatch(BaseModel):
+    title: str | None = None
+    summary: str | None = None
+    category: str | None = None
+    doc_date: str | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    urgency: str | None = Field(None, pattern="^(low|medium|high)$")
+    deadlines: list[Deadline] | None = None
+
+
+@router.patch("/items/{item_id}")
+def patch_item(item_id: str, body: ItemPatch) -> dict:
+    """Fix what the model got wrong. Changing the category moves the file (and its digest) to that folder."""
+    r = _row(item_id)
+    v = store.verticals(r)
+    ch = body.model_dump(exclude_none=True)
+    if not ch:
+        raise HTTPException(422, "nothing to change")
+    if "category" in ch and ch["category"] not in config.CATEGORIES:
+        raise HTTPException(422, f"category must be one of {config.CATEGORIES}")
+    for k in ("title", "summary", "category", "doc_date", "urgency"):
+        if k in ch:
+            v[k] = ch[k]
+    if "deadlines" in ch:
+        v["deadlines"] = ch["deadlines"]
+    path, digest = r["path"], r["digest_path"]
+    if "category" in ch and ch["category"] != r["category"] and r["path"].startswith("brain/"):
+        ym = (ch.get("doc_date") or r["doc_date"] or r["year_month"] or "")[:7] or "undated"
+        folder = config.BRAIN / ch["category"] / ym
+        folder.mkdir(parents=True, exist_ok=True)
+        src = ingest.abspath(r["path"])
+        dest = folder / src.name
+        n = 2
+        while dest.exists():
+            dest = folder / f"{src.stem}-{n}{src.suffix}"
+            n += 1
+        if src.exists():
+            shutil.move(str(src), dest)
+        path = ingest.rel(dest)
+        if digest and ingest.abspath(digest).exists():
+            d_dest = dest.with_name(dest.stem + ".digest.md")
+            shutil.move(str(ingest.abspath(digest)), d_dest)
+            digest = ingest.rel(d_dest)
+    stmts = [("""UPDATE files SET title=?, summary=?, category=?, doc_date=?, year_month=?, path=?, digest_path=?,
+                 verticals_json=? WHERE id=?""",
+              (v.get("title") or r["title"], v.get("summary") or r["summary"], v.get("category") or r["category"],
+               v.get("doc_date") or r["doc_date"], (v.get("doc_date") or r["doc_date"] or "")[:7] or r["year_month"],
+               path, digest, json.dumps(v, ensure_ascii=False), item_id))]
+    if "deadlines" in ch:
+        stmts.append(("DELETE FROM deadlines WHERE id=?", (item_id,)))
+        for d in ch["deadlines"]:
+            stmts.append(("INSERT INTO deadlines VALUES (?,?,?,?,0)", (item_id, d["date"], d["what"], v.get("sender"))))
+    store.tx(stmts)
+    if "title" in ch or "summary" in ch:
+        fts = store.q1("SELECT * FROM files_fts WHERE id=?", (item_id,))
+        f = dict(fts) if fts else {}
+        ingest._write_fts(item_id, v.get("title") or "", f.get("refs", ""), f.get("entities", ""), f.get("keywords", ""),
+                          f.get("questions", ""), v.get("summary") or "", f.get("items", ""), f.get("full_text", ""))
+    out = search.card(store.get_file(item_id))
+    events.publish({"id": item_id, "status": "updated", "title": out["title"], "category": out["category"]})
+    return {"changed": sorted(ch), "item": out}
+
+
+@router.delete("/items/{item_id}")
+def trash_item(item_id: str) -> dict:
+    """Moves the file and its digest to brain/.trash/<id>/ and takes it out of search. Nothing is deleted for good."""
+    r = _row(item_id)
+    box = TRASH / item_id
+    box.mkdir(parents=True, exist_ok=True)
+    for rel in (r["path"], r["digest_path"]):
+        if rel and ingest.abspath(rel).exists():
+            shutil.move(str(ingest.abspath(rel)), box / Path(rel).name)
+    meta = {"id": item_id, "name": r["name"], "file": Path(r["path"]).name, "title": r["title"], "category": r["category"],
+            "kind": r["kind"], "mime": r["mime"], "doc_date": r["doc_date"], "trashed_at": store.now_iso()}
+    (box / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+    store.delete_item(item_id)
+    events.publish({"id": item_id, "status": "trashed", "title": r["title"]})
+    return {"trashed": meta}
+
+
+@router.get("/trash")
+def list_trash() -> dict:
+    items = []
+    for m in sorted(TRASH.glob("*/meta.json")) if TRASH.exists() else []:
+        try:
+            items.append(json.loads(m.read_text(encoding="utf-8")))
+        except json.JSONDecodeError:
+            continue
+    items.sort(key=lambda d: d.get("trashed_at", ""), reverse=True)
+    return {"items": items}
+
+
+@router.post("/trash/{item_id}/restore")
+async def restore(item_id: str) -> dict:
+    """Puts the original back through ingest: it gets a new id and is read and filed again."""
+    box = TRASH / item_id
+    meta_p = box / "meta.json"
+    if not meta_p.exists():
+        raise HTTPException(404, f"{item_id} is not in the trash")
+    meta = json.loads(meta_p.read_text(encoding="utf-8"))
+    src = box / meta["file"]
+    if not src.exists():
+        raise HTTPException(410, "the file is missing from the trash")
+    res, bg = await asyncio.to_thread(ingest.ingest_bytes, meta["name"] or src.name, src.read_bytes(), meta.get("mime"))
+    if bg:
+        ingest.enqueue(res["id"])
+    shutil.rmtree(box)
+    return {"restored": res}
+
+
+class DeadlineDone(BaseModel):
+    date: str
+    what: str | None = None
+    done: bool = True
+
+
+@router.post("/items/{item_id}/deadlines/done")
+def deadline_done(item_id: str, body: DeadlineDone) -> dict:
+    _row(item_id)
+    sql, args = "UPDATE deadlines SET done=? WHERE id=? AND due=?", [int(body.done), item_id, body.date]
+    if body.what:
+        sql += " AND what=?"
+        args.append(body.what)
+    n = store.q1("SELECT count(*) n FROM deadlines WHERE id=? AND due=?" + (" AND what=?" if body.what else ""), args[1:])["n"]
+    if not n:
+        raise HTTPException(404, "no such deadline on this file")
+    store.x(sql, args)
+    rows = store.q("SELECT due date, what, done FROM deadlines WHERE id=? ORDER BY due", (item_id,))
+    return {"id": item_id, "deadlines": [{**dict(d), "done": bool(d["done"])} for d in rows]}
+
+
+@router.get("/items/{item_id}/text")
+def item_text(item_id: str):
+    return PlainTextResponse(_row(item_id)["full_text"] or "", media_type="text/plain; charset=utf-8")
+
+
+# ---------------------------------------------------------------- overviews
+@router.get("/categories")
+def categories() -> dict:
+    rows = {r["category"]: dict(r) for r in store.q(
+        "SELECT category, count(*) n, min(doc_date) first, max(doc_date) last FROM files GROUP BY category")}
+    kinds: dict[str, dict] = {}
+    for r in store.q("SELECT category, kind, count(*) n FROM files GROUP BY category, kind"):
+        kinds.setdefault(r["category"], {})[r["kind"]] = r["n"]
+    return {"categories": [{"name": c, "count": rows.get(c, {}).get("n", 0), "from": rows.get(c, {}).get("first"),
+                            "to": rows.get(c, {}).get("last"), "kinds": kinds.get(c, {}), "path": f"brain/{c}"}
+                           for c in config.CATEGORIES]}
+
+
+@router.get("/facets")
+def facets(facet: str = Query("orgs", pattern="^(sender|people|orgs|places|ref|money)$"), limit: int = 50) -> dict:
+    rows = store.q("""SELECT value, count(DISTINCT id) n, group_concat(DISTINCT id) ids FROM facets WHERE facet=?
+                      GROUP BY norm ORDER BY n DESC, value LIMIT ?""", (facet, max(1, min(limit, 500))))
+    return {"facet": facet, "values": [{"value": r["value"], "count": r["n"], "ids": r["ids"].split(",")} for r in rows]}
+
+
+def _open_deadlines(today: dt.date, days: int, overdue_days: int) -> list[dict]:
+    lo, hi = (today - dt.timedelta(days=overdue_days)).isoformat(), (today + dt.timedelta(days=days)).isoformat()
+    out = []
+    for d in store.q("SELECT id, due, what, who FROM deadlines WHERE done=0 AND due BETWEEN ? AND ? ORDER BY due", (lo, hi)):
+        r = store.get_file(d["id"])
+        if not r:
+            continue
+        v = store.verticals(r)
+        money = ", ".join(f"{m.get('amount')} {m.get('currency', '')}".strip() for m in v.get("money", [])[:2])
+        out.append({"date": d["due"], "label": d["what"], "who": d["who"], "id": d["id"], "urgency": v.get("urgency"),
+                    "money": money or None, "refs": v.get("reference_ids", [])[:3], "item": search.card(r),
+                    "days_left": (dt.date.fromisoformat(d["due"]) - today).days})
+    return out
+
+
+@router.get("/due-soon")
+def due_soon(days: int = 14, overdue_days: int = 60, today: str | None = None, advice: bool = False) -> dict:
+    """What needs doing: open deadlines grouped. advice=1 adds up to 6 short tips from the chat model (~5 s)."""
+    t = dt.date.fromisoformat(today) if today else dt.date.today()
+    evs = _open_deadlines(t, max(1, min(days, 365)), max(0, overdue_days))
+    groups = {"overdue": [], "today": [], "next_7_days": [], "later": []}
+    for e in evs:
+        k = "overdue" if e["days_left"] < 0 else "today" if e["days_left"] == 0 else "next_7_days" if e["days_left"] <= 7 else "later"
+        groups[k].append(e)
+    out = {"today": t.isoformat(), "days": days, "counts": {k: len(v) for k, v in groups.items()}, "groups": groups}
+    if advice and evs:
+        # money is per file, not per deadline: leave it out, or the model pins a file's amount on every deadline in it
+        lines = [f"- {e['date']}: {e['label']} (from: {e['item']['title']})" for e in evs[:20]]
+        prompt = (f"Today is {t.isoformat()}. These are my open deadlines from my own files:\n" + "\n".join(lines) +
+                  "\nGive me at most 6 short bullet points: what to do first and why. Only use the facts above.")
+        try:
+            content, _, _ = extract.chat(config.CHAT_URL, [{"role": "user", "content": prompt}], 400)
+            out["advice"] = content.strip()
+        except Exception as e:  # advice is a bonus: never fail the list over it
+            out["advice_error"] = str(e)[:200]
+    return out
+
+
+def _ics_text(s: str) -> str:
+    return re.sub(r"([,;\\])", r"\\\1", s or "").replace("\n", "\\n")
+
+
+@router.get("/deadlines.ics")
+def deadlines_ics() -> Response:
+    """Subscribe in Calendar: File > New Calendar Subscription > <base>/deadlines.ics. All-day events, open deadlines only."""
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Papierkram//deadlines//DE", "CALSCALE:GREGORIAN",
+             "X-WR-CALNAME:Papierkram deadlines"]
+    for i, d in enumerate(store.q("SELECT id, due, what, who FROM deadlines WHERE done=0 ORDER BY due")):
+        r = store.get_file(d["id"])
+        if not r or not re.match(r"^\d{4}-\d{2}-\d{2}$", d["due"] or ""):
+            continue
+        day = d["due"].replace("-", "")
+        nxt = (dt.date.fromisoformat(d["due"]) + dt.timedelta(days=1)).strftime("%Y%m%d")
+        lines += ["BEGIN:VEVENT", f"UID:{d['id']}-{day}-{i}@papierkram", f"DTSTAMP:{stamp}",
+                  f"DTSTART;VALUE=DATE:{day}", f"DTEND;VALUE=DATE:{nxt}",
+                  f"SUMMARY:{_ics_text(d['what'] or 'Deadline')} ({_ics_text(r['title'] or r['name'])})",
+                  f"DESCRIPTION:{_ics_text((r['summary'] or '')[:300])}\\nFile: {d['id']}", "END:VEVENT"]
+    lines.append("END:VCALENDAR")
+    return Response("\r\n".join(lines) + "\r\n", media_type="text/calendar; charset=utf-8",
+                    headers={"Content-Disposition": 'inline; filename="papierkram-deadlines.ics"'})
+
+
+# ---------------------------------------------------------------- answers
+ASK_SYSTEM = ("You are Papierkram, a private assistant for the user's own files. Answer only from the files below. "
+              "Be short and concrete: dates, amounts, names, what to do. Name the file you used by its title. "
+              "If the files don't say it, say you can't find it. Answer in the language of the question.")
+
+
+class AskIn(BaseModel):
+    question: str = Field(..., min_length=1)
+    ids: list[str] | None = Field(None, description="answer from these files; omitted = search first")
+    stream: bool = False
+    max_tokens: int = Field(500, ge=32, le=2000)
+
+
+@router.post("/ask")
+async def ask(body: AskIn):
+    """One call from question to answer, without the Next chat route: search (unless ids), read the top files, answer.
+    stream=true returns the model's OpenAI-style SSE stream; the sources come first as `event: sources`."""
+    ids = body.ids
+    found = None
+    if not ids:
+        found = await asyncio.to_thread(search.search, body.question, None, None, None, None, 5)
+        ids = [r["id"] for r in found["results"][:3]]
+    ctx = await asyncio.to_thread(understand.context, ids, body.question) if ids else {"files": []}
+    sources = [f["card"] for f in ctx["files"]]
+    docs = "\n\n".join(f"## {f['title']} ({f['category']}, {f.get('doc_date') or 'no date'}, id {f['id']})\n"
+                       f"Facts: {json.dumps(f['facts'], ensure_ascii=False)}\n{f['text'][:3000]}" for f in ctx["files"])
+    msgs = [{"role": "system", "content": ASK_SYSTEM},
+            {"role": "user", "content": f"Files:\n{docs or '(no matching files)'}\n\nQuestion: {body.question}"}]
+    payload = {"messages": msgs, "max_tokens": body.max_tokens, "temperature": 0.2,
+               "chat_template_kwargs": {"enable_thinking": False}}
+    if body.stream:
+        async def gen():
+            yield f"event: sources\ndata: {json.dumps(sources, ensure_ascii=False)}\n\n"
+            async with httpx.AsyncClient(timeout=None) as c:
+                async with c.stream("POST", f"{config.CHAT_URL}/v1/chat/completions", json={**payload, "stream": True}) as r:
+                    async for line in r.aiter_lines():
+                        if line:
+                            yield line + "\n\n"
+        return StreamingResponse(gen(), media_type="text/event-stream")
+    async with httpx.AsyncClient(timeout=None) as c:
+        r = await c.post(f"{config.CHAT_URL}/v1/chat/completions", json=payload)
+    if r.status_code != 200:
+        raise HTTPException(502, f"chat model: {r.text[:200]}")
+    d = r.json()
+    return {"question": body.question, "answer": d["choices"][0]["message"]["content"].strip(), "sources": sources,
+            "search": {"mode": found["mode"], "reason": found["reason"]} if found else None,
+            "tokens_per_s": round(d.get("timings", {}).get("predicted_per_second", 0), 1)}
+
+
+@router.post("/describe")
+async def describe(file: UploadFile = File(...)) -> dict:
+    """Image -> the vision model's reading of it (text, layout, what it is). Nothing is filed: use /ingest to keep it."""
+    data = await file.read()
+    kind, _ = media.detect_kind(file.filename or "image", file.content_type)
+    if kind != "image":
+        raise HTTPException(415, "describe takes an image; for PDFs use /ocr or /ingest")
+    jpeg, w, h = await asyncio.to_thread(media.image_for_model, data)
+    text, info = await asyncio.to_thread(extract.vision_transcribe, jpeg)
+    return {"text": text, "width": w, "height": h, "info": info}
+
+
+# ---------------------------------------------------------------- export
+@router.get("/export")
+def export(ids: str = Query(..., description="comma-separated item ids, at most 200")) -> Response:
+    """A ZIP with each original under its filed path, its digest, and index.json (cards)."""
+    want = [i.strip() for i in ids.split(",") if i.strip()][:200]
+    buf, cards = io.BytesIO(), []
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for i in want:
+            r = store.get_file(i)
+            if not r:
+                continue
+            cards.append(search.card(r))
+            for rel in (r["path"], r["digest_path"]):
+                if rel and ingest.abspath(rel).exists():
+                    z.write(ingest.abspath(rel), rel)
+        z.writestr("index.json", json.dumps(cards, ensure_ascii=False, indent=1))
+    if not cards:
+        raise HTTPException(404, "none of these ids exist")
+    return Response(buf.getvalue(), media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="papierkram-export-{dt.date.today()}.zip"'})

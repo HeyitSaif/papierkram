@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papierkram API playground</title>
+<!-- Reference client for the frontend team: every call here is a copy-paste example. Guide: Papierkram/plan/API_GUIDE.md -->
+<style>
+  :root { --ink:#1d1d1b; --muted:#6b6b66; --line:#e4e2dc; --bg:#faf9f6; --ok:#2f7d4f; --bad:#b3261e; --acc:#c2410c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 ui-sans-serif, system-ui, -apple-system, sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; gap:12px; align-items:center; padding:12px 20px; border-bottom:1px solid var(--line); background:#fff; position:sticky; top:0; }
+  header b { font-size:15px; }
+  header input { flex:1; max-width:420px; }
+  main { display:grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap:16px; padding:16px 20px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 10px; }
+  input, select, button, textarea { font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:7px; background:#fff; }
+  button { cursor:pointer; background:var(--ink); color:#fff; border-color:var(--ink); }
+  button.rec { background:var(--acc); border-color:var(--acc); }
+  .row { display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+  .row > input[type=text] { flex:1; }
+  pre { background:#f4f3ef; border-radius:7px; padding:10px; max-height:260px; overflow:auto; white-space:pre-wrap; font:12px/1.4 ui-monospace, Menlo, monospace; margin:0; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; background:var(--bad); }
+  .dot.ok { background:var(--ok); }
+  .models div { padding:3px 0; }
+  .muted { color:var(--muted); font-size:12px; }
+  .hit { display:flex; gap:10px; padding:6px 0; border-top:1px solid var(--line); }
+  .hit img { width:56px; height:56px; object-fit:cover; border-radius:5px; background:#eee; }
+  .partial { color:var(--muted); }
+  #answer { min-height:60px; }
+</style>
+</head>
+<body>
+<header>
+  <b>Papierkram API</b>
+  <input id="base" type="text" placeholder="API base URL">
+  <span class="muted">no auth · demo data only · <a id="docs" href="/docs" target="_blank">OpenAPI docs</a></span>
+</header>
+<main>
+  <section>
+    <h2>1 · System <span class="muted">GET /system</span></h2>
+    <div class="models" id="models">loading…</div>
+  </section>
+
+  <section>
+    <h2>2 · Search <span class="muted">GET /search?q=</span></h2>
+    <div class="row"><input id="q" type="text" value="Stromrechnung"><button onclick="doSearch()">Search</button></div>
+    <div id="hits"></div>
+  </section>
+
+  <section>
+    <h2>3 · Chat (streaming) <span class="muted">POST /v1/chat/completions</span></h2>
+    <div class="row"><input id="msg" type="text" value="Erkläre in einem Satz, was Papierkram ist."><button onclick="doChat()">Send</button></div>
+    <pre id="answer"></pre>
+    <p class="muted">Raw model, no tools. The app's chat with tools and the canvas is the Next route <code>/api/chat</code> in papierkram-web.</p>
+  </section>
+
+  <section>
+    <h2>4 · Upload into the brain <span class="muted">POST /ingest · GET /events (SSE)</span></h2>
+    <div class="row"><input id="files" type="file" multiple><button onclick="doIngest()">Upload</button></div>
+    <pre id="ingest"></pre>
+  </section>
+
+  <section>
+    <h2>5 · Transcribe a file or a recording <span class="muted">POST /transcribe</span></h2>
+    <div class="row">
+      <select id="lang"><option>auto</option><option>de</option><option>en</option></select>
+      <input id="audio" type="file" accept="audio/*,video/*"><button onclick="doTranscribe()">Transcribe file</button>
+    </div>
+    <div class="row"><button id="ptt" class="rec" onclick="pushToTalk()">● Record (push-to-talk)</button></div>
+    <pre id="stt"></pre>
+  </section>
+
+  <section>
+    <h2>6 · Live transcript <span class="muted">WS /voice/live (16 kHz Int16 PCM)</span></h2>
+    <div class="row"><button id="live" class="rec" onclick="toggleLive()">● Start live</button><span class="muted" id="livestate"></span></div>
+    <pre id="livetext"></pre>
+  </section>
+
+  <section>
+    <h2>7 · OCR <span class="muted">POST /ocr</span></h2>
+    <div class="row"><input id="ocrfile" type="file" accept="image/*,application/pdf"><button onclick="doOcr()">Read text</button></div>
+    <pre id="ocr"></pre>
+  </section>
+
+  <section>
+    <h2>8 · Deadlines <span class="muted">GET /deadlines?from&amp;to</span></h2>
+    <div class="row"><button onclick="doDeadlines()">Next 30 days</button></div>
+    <pre id="deadlines"></pre>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+$("base").value = localStorage.getItem("pk-base") || location.origin;
+$("base").onchange = () => { localStorage.setItem("pk-base", $("base").value.replace(/\/$/, "")); refresh(); };
+const base = () => $("base").value.replace(/\/$/, "");
+// ngrok's free plan shows a warning page to browsers; this header skips it for fetch() calls.
+const H = { "ngrok-skip-browser-warning": "1" };
+const api = (path, opt = {}) => fetch(base() + path, { ...opt, headers: { ...H, ...(opt.headers || {}) } });
+const show = (id, v) => { $(id).textContent = typeof v === "string" ? v : JSON.stringify(v, null, 2); };
+
+async function refresh() {
+  $("docs").href = base() + "/docs";
+  try {
+    const s = await (await api("/system")).json();
+    $("models").innerHTML = [...s.models, ...s.helpers].map(m =>
+      `<div><span class="dot ${m.ok ? "ok" : ""}"></span><b>${m.name}</b> ${m.port ? ":" + m.port : ""} <span class="muted">${m.role}${m.langs ? " · " + m.langs : ""}</span></div>`
+    ).join("") + (s.public_url ? `<p class="muted">Public URL: ${s.public_url}</p>` : "");
+  } catch (e) { $("models").textContent = "API not reachable: " + e; }
+}
+
+async function doSearch() {
+  const r = await (await api("/search?q=" + encodeURIComponent($("q").value))).json();
+  $("hits").innerHTML = `<p class="muted">${r.mode} · ${r.reason}</p>` + r.results.map(h =>
+    `<div class="hit"><img src="${base()}${h.thumb_url}" alt=""><div><b>${h.title}</b> <span class="muted">${h.kind} · ${h.category} · ${h.doc_date || ""}</span><br>${(h.summary || "").slice(0, 160)}<br><a href="${base()}${h.file_url}" target="_blank">open file</a> · <span class="muted">${h.id}</span></div></div>`
+  ).join("");
+}
+
+async function doChat() {
+  show("answer", "");
+  const r = await api("/v1/chat/completions", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ stream: true, max_tokens: 300, messages: [{ role: "user", content: $("msg").value }] }),
+  });
+  const reader = r.body.getReader(), dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const lines = buf.split("\n"); buf = lines.pop();
+    for (const l of lines) {
+      if (!l.startsWith("data: ") || l.includes("[DONE]")) continue;
+      const d = JSON.parse(l.slice(6)).choices?.[0]?.delta?.content;
+      if (d) $("answer").textContent += d;
+    }
+  }
+}
+
+async function doIngest() {
+  const fd = new FormData();
+  for (const f of $("files").files) fd.append("files", f);
+  const res = await (await api("/ingest", { method: "POST", body: fd })).json();
+  show("ingest", res);
+  const ids = new Set(res.map(r => r.id));
+  const es = new EventSource(base() + "/events");  // SSE: status changes until every file is "ready"
+  es.onmessage = (ev) => {
+    const e = JSON.parse(ev.data);
+    if (!ids.has(e.id)) return;
+    $("ingest").textContent += `\n${e.id}: ${e.status}${e.title ? " · " + e.title : ""}`;
+    if (e.status === "ready" || e.status === "needs_review") { ids.delete(e.id); if (!ids.size) es.close(); }
+  };
+}
+
+async function transcribeBlob(blob, name) {
+  const fd = new FormData();
+  fd.append("file", blob, name);
+  fd.append("lang", $("lang").value);
+  show("stt", "transcribing…");
+  show("stt", await (await api("/transcribe", { method: "POST", body: fd })).json());
+}
+const doTranscribe = () => $("audio").files[0] && transcribeBlob($("audio").files[0], $("audio").files[0].name);
+
+let rec = null;
+async function pushToTalk() {
+  if (rec) { rec.stop(); return; }
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const chunks = [];
+  rec = new MediaRecorder(stream);
+  rec.ondataavailable = (e) => chunks.push(e.data);
+  rec.onstop = () => {
+    stream.getTracks().forEach(t => t.stop());
+    $("ptt").textContent = "● Record (push-to-talk)"; rec = null;
+    transcribeBlob(new Blob(chunks, { type: chunks[0]?.type || "audio/webm" }), "mic.webm");
+  };
+  rec.start();
+  $("ptt").textContent = "■ Stop and transcribe";
+}
+
+// Live transcript: mic -> AudioWorklet (48 kHz float) -> 16 kHz Int16 frames of ~200 ms -> WebSocket.
+const WORKLET = `class Down extends AudioWorkletProcessor {
+  constructor() { super(); this.buf = []; this.ratio = sampleRate / 16000; this.pos = 0; }
+  process(inputs) {
+    const ch = inputs[0][0]; if (!ch) return true;
+    for (; this.pos < ch.length; this.pos += this.ratio) this.buf.push(ch[Math.floor(this.pos)]);
+    this.pos -= ch.length;
+    if (this.buf.length >= 3200) {
+      const out = new Int16Array(this.buf.length);
+      for (let i = 0; i < out.length; i++) out[i] = Math.max(-1, Math.min(1, this.buf[i])) * 0x7fff;
+      this.port.postMessage(out.buffer, [out.buffer]); this.buf = [];
+    }
+    return true;
+  }
+}
+registerProcessor("down16k", Down);`;
+let live = null;
+async function toggleLive() {
+  if (live) { live.ws.send(JSON.stringify({ type: "end" })); live.stop(); return; }
+  const wsUrl = base().replace(/^http/, "ws") + "/voice/live?lang=" + ($("lang").value === "en" ? "en" : "de");
+  const ws = new WebSocket(wsUrl);
+  ws.binaryType = "arraybuffer";
+  const lines = {};
+  const render = () => { $("livetext").innerHTML = Object.keys(lines).sort((a, b) => a - b).map(k =>
+    `<span class="${lines[k].final ? "" : "partial"}">${lines[k].text}</span>`).join("\n"); };
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.type === "partial" || m.type === "final") { lines[m.line] = { text: m.text, final: m.type === "final" }; render(); }
+    if (m.type === "done") { $("livestate").textContent = "done: " + m.text.length + " chars, send m.text to chat"; ws.close(); }
+    if (m.type === "error") $("livestate").textContent = "error: " + m.message;
+  };
+  ws.onerror = () => { $("livestate").textContent = "WebSocket failed: /voice/live is not on this API yet (being built), use push-to-talk."; };
+  ws.onopen = async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    const ctx = new AudioContext();
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })));
+    const node = new AudioWorkletNode(ctx, "down16k");
+    node.port.onmessage = (e) => ws.readyState === 1 && ws.send(e.data);
+    ctx.createMediaStreamSource(stream).connect(node);
+    live = { ws, stop: () => { stream.getTracks().forEach(t => t.stop()); ctx.close(); live = null; $("live").textContent = "● Start live"; } };
+    $("live").textContent = "■ Stop"; $("livestate").textContent = "listening…";
+  };
+}
+
+async function doOcr() {
+  const f = $("ocrfile").files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("file", f);
+  show("ocr", "reading…");
+  show("ocr", await (await api("/ocr", { method: "POST", body: fd })).json());
+}
+
+async function doDeadlines() {
+  const d = new Date(), iso = (x) => x.toISOString().slice(0, 10);
+  const to = new Date(d.getTime() + 30 * 864e5);
+  show("deadlines", await (await api(`/deadlines?from=${iso(d)}&to=${iso(to)}`)).json());
+}
+
+refresh(); setInterval(refresh, 10000);
+</script>
+</body>
+</html>

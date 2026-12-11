@@ -12,12 +12,15 @@ A private, offline brain for your files: drop in letters, PDFs, menus, voice mem
 | `papierkram-models/` | Tested model setup: `MODELS_READY.md`, start scripts (chat, extract, embeddings, Qwen4 option, speech), test scripts and test clips. Copied from the model session on 11 Dec | yes |
 | `scripts/` | **`up.sh`**, **`ask.sh`** (chat test from the terminal), (load all models once, warm, start API + web, status table), `down.sh`. Models: `start_models.sh`, `check_models.sh`, `stop_models.sh`. App: `start_all.sh` (API :8765 + web :3000, logs in /tmp), `seed_demo.sh` (upload demo-data/), `reset_brain.sh` (empty data/brain, asks for yes), `make_demo_data.py` (writes the synthetic demo files) | yes |
 | `data/brain/` | The filed user data the app writes (category/YYYY-MM, digests, index) | skeleton only |
-| `demo-data/` | The 25 demo files | no |
+| `demo-data/` | The 10 invented demo files (household: letters, bills, menus, voice memos) | yes |
+| `demo-data-plus/` | 21 invented files (invoices due soon, a patient file, a court case, scans, voice) + 8 public ZUGFeRD e-invoices; see `Papierkram/plan/DEMO_PLUS.md` | yes |
 | `models/` | Symlink to `~/Models/hackathon`: the model weights (~30 GB), used by the start scripts | no |
 | `security/` | Organisation self-check | yes |
 
 ## Start here
 0. [`TEAM.md`](TEAM.md): who owns which folder, the branches, `./scripts/setup.sh`.
+0. [`Papierkram/plan/BRAIN_HUB.md`](Papierkram/plan/BRAIN_HUB.md): **the plan for every client**: which model does what, search, the 8 tools, drop zone, pointing at files, the floating assistant, build list.
+0a. [`Papierkram/plan/API_GUIDE.md`](Papierkram/plan/API_GUIDE.md): **frontend team, start here.** How to build against the models and brain on Saif's laptop through one shared URL (`scripts/share.sh`), every route with real responses, voice modes.
 0b. [`Papierkram/plan/POSITIONING.md`](Papierkram/plan/POSITIONING.md): who it is for (healthcare, law firms), competitors, pitch-deck outline. Owner: Gökhan.
 0c. [`Papierkram/plan/DEMO_PLUS.md`](Papierkram/plan/DEMO_PLUS.md): the wider test set (invoices, patient file, court case) and the due-soon check. Test files only, never personal data.
 1. [`Papierkram/plan/FULL_PLAN.md`](Papierkram/plan/FULL_PLAN.md): the day: what, who, when, the demo.

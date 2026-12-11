@@ -27,6 +27,7 @@ Kept on disk, **not** started (see `papierkram-models/MODELS_READY.md`): Qwen3.5
 ```bash
 ./scripts/up.sh            # load every model once, warm it, start API + web, print the status table
 ./scripts/up.sh status     # status table only (port, role, model, RAM, free memory)
+./scripts/share.sh         # same models + API, then one ngrok tunnel to :8765 for teammates (API_GUIDE.md)
 ./scripts/down.sh          # stop web, API and all four model servers
 ./scripts/seed_demo.sh     # ingest demo-data/
 ./scripts/reset_brain.sh   # empty data/brain (asks for "yes")

@@ -90,6 +90,8 @@ If only 2–3 people join: Saif keeps A + C, one person takes B, one takes D.
 
 **Split agreed 11 Dec 13:05:** Saif takes the backend: roles A and B, plus model and API optimisation and the chat agent (`app/api/`). The teammates take the frontend: the role C UI parts (`components/chat/`) and role D. Branches and folders: [`../../TEAM.md`](../../TEAM.md).
 
+**Voice decided 11 Dec:** own build (paperless-ai is inspiration, not a base); add live chat with a live transcript and a voice-only mode. Backend (streaming speech, `/voice/live`, short spoken answers) Saif, UI teammates. Contract: [VOICE.md](VOICE.md).
+
 ## 6. Timeline
 
 | Time | What | Done means |
@@ -140,7 +142,7 @@ Backup: the video from 16:30, plus the brain is pre-ingested, so search and view
 
 ## 9. Cut list (drop in this order if behind at 15:00)
 
-1. Voice input → typed chat only.
+1. Voice-only mode → push-to-talk with the one-shot `/transcribe` (voice is a feature now: [VOICE.md](VOICE.md)).
 2. Lemonade backend → mention it on the slide only.
 3. Free-form `render_canvas` → keep the compare and timeline that work.
 4. Folder grouping, `reindex.sh`.
