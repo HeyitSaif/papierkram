@@ -101,7 +101,7 @@ parses the model's prose to find a file. It reads the tool result.
 
 **Request flags for `/api/chat`** (✅ = today):
 `messages` ✅, `open: {id, title}` (the file on screen, so "this letter" works) ✅, `voice: true` (≤ 2 spoken sentences) ✅,
-`client: "bubble"` (short panel answers) 🔨, `screen: {screen_id}` (from `/screen/context`, §6) 🔨.
+`client: "bubble"` (short panel answers) ✅, `screen: {screen_id}` (from `/screen/context`, §6) ✅.
 
 ## 5. Getting files in: the drop zone, and pointing at files
 
@@ -115,7 +115,7 @@ parses the model's prose to find a file. It reads the tool result.
   (spinner) → `card` (title and category appear, ~5 s) → `ready` (✓, deadlines found: show them as chips) or `needs_review` (amber).
 - **After ready:** if the file has a deadline in the next 14 days, show a toast "Due 15.12: pay 63,08 €". v2 adds the draft here.
 
-### 5b. Point at a file or folder 🔨 (Saif, §8)
+### 5b. Point at a file or folder ✅ (built 11 Dec, API_GUIDE §4c)
 For files that already sit on the laptop (Downloads, a scanner folder, a case folder), copying bytes through the browser
 is slow. Instead:
 
@@ -145,7 +145,7 @@ cursor; Goldfish drafts replies in your tone. Ours adds what they lack: **it kno
 5. **Nudges:** a badge with the number of things due soon (`/due-soon`), and v2's waiting drafts.
 6. **File actions in the panel:** open, reveal in Finder, fix a fact, move, trash (with confirm), export. All REST, all buttons.
 
-### Screen context: the flow 🔨
+### Screen context: the flow ✅ backend (API_GUIDE §4c), 🔨 app
 ```
 hotkey ─► capture active window (excluding the bubble), downscale to ≤ 1600 px
        ─► POST /screen/context  multipart: image, app ("Safari"), title (window title), text? (selection/clipboard)
@@ -188,9 +188,9 @@ while we build, never in the product (there, everything is on one machine).
 
 | # | What | Who | Hours | Needs |
 |---|---|---|---|---|
-| 1 | `POST /ingest/path`, `/watch` (+ local-only guard, allowed roots) | Saif | 1.5 | — |
-| 2 | `POST /screen/context` (OCR + image vector + search, `screen_id` cache) | Saif | 1.5 | — |
-| 3 | `/api/chat`: `client: "bubble"` (short answers), `screen` context, `get_deadlines` → `/due-soon` | Saif | 1.5 | 2 |
+| 1 | ✅ `POST /ingest/path`, `/watch` (+ local-only guard, allowed roots) | Saif | done | — |
+| 2 | ✅ `POST /screen/context` (OCR + image vector + facets, `screen_id` cache) | Saif | done | — |
+| 3 | ✅ `/api/chat`: `client: "bubble"`, `screen` context · 🔨 `get_deadlines` → `/due-soon` | Saif | 0.5 left | 2 |
 | 4 | Web drop zone: window overlay, folder walk, upload queue, SSE progress chips, duplicate state, due toast | Lily / Matteo | 2 | ✅ backend |
 | 5 | Web type-ahead on `/search`, due-soon panel, facts editing (PATCH), trash/restore | Lily / Matteo | 2 | ✅ backend |
 | 6 | Floating assistant MVP: bubble, hotkey, panel with `useChat`, drop target, badge | floating-app builder | 3 | 3, 4 |

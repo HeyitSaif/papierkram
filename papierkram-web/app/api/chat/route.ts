@@ -97,7 +97,24 @@ const answerRule = (ctx: Ctx) => `Answer in ${ctx.lang}, from these files only. 
   "errors: skip words that make no sense and prefer numbers printed in letters. If the files do not say it, say so." +
   (ctx.voice ? " VOICE MODE: reply in at most 2 short spoken sentences, plain text only (no **, lists or ids), only facts the files state." : "");
 
-type Ctx = { userText: string; lang: "German" | "English"; open?: { id: string; title?: string } | null; voice?: boolean };
+type Screen = { screen_id: string; app: string; title: string; screen_text: string; matches: Card[]; hints: string[] };
+type Ctx = {
+  userText: string; lang: "German" | "English"; open?: { id: string; title?: string } | null; voice?: boolean;
+  client?: "web" | "bubble"; screen?: Screen | null;
+};
+
+// Floating assistant (BRAIN_HUB.md §6): a small panel, so short answers.
+const BUBBLE_RULES = `
+PANEL MODE: the answer shows in a small floating panel. At most 3 short sentences or 4 short bullets. Lead with what to do and by when.`;
+
+// What the user is looking at (POST /screen/context on the brain). It goes into the user's own turn, not the system prompt:
+// the system prompt stays the same between questions (llama-server reuses its cache) and the 4B follows notes in the user turn.
+function screenNote(s: Screen): string {
+  const files = s.matches.slice(0, 5).map((m) => `- "${m.title}" (${m.id}, ${m.category}, ${m.doc_date ?? "no date"}; matched by ${m.why.join("+")})`);
+  return `\n\n(On my screen now: ${s.app || "an app"}${s.title ? `, window "${s.title}"` : ""}. Text on screen:\n"""${s.screen_text.slice(0, 1200)}"""` +
+    (s.hints.length ? `\nLinks to my files: ${s.hints.slice(0, 3).join("; ")}` : "") +
+    (files.length ? `\nMy files that match the screen:\n${files.join("\n")}\nUse read_files with these ids when the question is about what is on screen.` : "") + ")";
+}
 
 // Voice mode (plan/VOICE.md): the answer is read aloud by the browser, so it must sound like speech.
 const VOICE_RULES = (ctx: Ctx) => `
@@ -342,35 +359,45 @@ Examples:
 
 const MAX_STEPS = 6;
 
-// Adds VOICE_NOTE to the last user message only (the UI keeps showing what the user said).
-function withVoiceNote(messages: UIMessage[]): UIMessage[] {
+// Adds a note (voice mode, screen context) to the last user message only (the UI keeps showing what the user said).
+function withNote(messages: UIMessage[], note: string): UIMessage[] {
   const i = messages.map((m) => m.role).lastIndexOf("user");
-  if (i < 0) return messages;
+  if (i < 0 || !note) return messages;
   const m = messages[i];
-  return [...messages.slice(0, i), { ...m, parts: [...m.parts, { type: "text" as const, text: VOICE_NOTE }] }, ...messages.slice(i + 1)];
+  return [...messages.slice(0, i), { ...m, parts: [...m.parts, { type: "text" as const, text: note }] }, ...messages.slice(i + 1)];
 }
 
 export async function POST(req: Request) {
-  const body = (await req.json()) as { messages: UIMessage[]; open?: { id: string; title?: string } | null; voice?: boolean };
+  const body = (await req.json()) as {
+    messages: UIMessage[]; open?: { id: string; title?: string } | null; voice?: boolean;
+    client?: string; screen?: { screen_id?: string } | null;
+  };
   const lastUser = [...body.messages].reverse().find((m) => m.role === "user");
   const ctx: Ctx = {
     userText: (lastUser?.parts ?? []).map((p) => (p.type === "text" ? p.text : "")).join(" ").trim().slice(0, 300),
     lang: "English",
     open: body.open && typeof body.open.id === "string" ? body.open : null,
     voice: body.voice === true,
+    client: body.client === "bubble" ? "bubble" : "web",
+    screen: null,
   };
   ctx.lang = detectLang(ctx.userText);
+  const sid = body.screen?.screen_id;
+  if (typeof sid === "string" && /^s_[a-z0-9]{8}$/.test(sid)) {
+    ctx.screen = await brain<Screen>(`/screen/${sid}`).catch(() => null); // expired (10 min) or unknown: answer without it
+  }
+  const note = (ctx.voice ? VOICE_NOTE : "") + (ctx.screen ? screenNote(ctx.screen) : "");
   const tools = makeTools(ctx);
   const result = streamText({
     model,
-    instructions: SYSTEM(ctx) + (ctx.voice ? VOICE_RULES(ctx) : ""),
-    messages: await convertToModelMessages(ctx.voice ? withVoiceNote(body.messages) : body.messages, { tools, ignoreIncompleteToolCalls: true }),
+    instructions: SYSTEM(ctx) + (ctx.voice ? VOICE_RULES(ctx) : "") + (ctx.client === "bubble" && !ctx.voice ? BUBBLE_RULES : ""),
+    messages: await convertToModelMessages(withNote(body.messages, note), { tools, ignoreIncompleteToolCalls: true }),
     tools,
     stopWhen: isStepCount(MAX_STEPS),
     // the last step must be words, never another tool call (Fable review D1: 4 tool steps left no answer)
     prepareStep: ({ stepNumber }) => (stepNumber >= MAX_STEPS - 1 ? { toolChoice: "none" as const } : undefined),
     temperature: 0.2,
-    maxOutputTokens: ctx.voice ? 300 : 900,
+    maxOutputTokens: ctx.voice ? 300 : ctx.client === "bubble" ? 500 : 900,
     ...(ctx.voice ? { experimental_transform: speakable<typeof tools>() } : {}),
   });
   return result.toUIMessageStreamResponse();

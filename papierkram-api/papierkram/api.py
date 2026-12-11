@@ -225,3 +225,9 @@ app.include_router(voice.router)
 from . import manage  # noqa: E402
 
 app.include_router(manage.router)
+
+# Desktop routes (BRAIN_HUB.md §5b, §6): point at files, watched folders (laptop only), screen context
+from . import local, screen  # noqa: E402
+
+app.include_router(local.router)
+app.include_router(screen.router)

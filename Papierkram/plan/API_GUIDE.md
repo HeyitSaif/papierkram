@@ -167,6 +167,26 @@ All tested on a copy of the demo brain. Every one is in `$API/docs` with "Try it
 
 Live updates: `/events` also sends `status: "updated"` (after PATCH) and `status: "trashed"` (after DELETE). Refresh or remove that card.
 
+## 4c. Desktop routes: point at files, watched folders, screen context (`local.py`, `screen.py`)
+
+Tested 11 Dec on the expat demo brain. Design and flow: [BRAIN_HUB.md](BRAIN_HUB.md) §5b and §6.
+
+| Method + route | Body | Returns | Notes |
+|---|---|---|---|
+| `POST /ingest/path` | `{"paths": ["/abs/file.pdf", "/abs/folder"], "recursive": true}` | `{accepted: [{path, id, status, duplicate?}], skipped, missing}` | **Laptop only.** Copies the files into the brain (the original stays untouched); same `/events` as a drop. ≤ 500 files, ≤ 200 MB each, hidden files skipped |
+| `POST /watch` | `{"path": "/abs/folder", "recursive": true, "existing": true}` | `{watch: {id, path, ingested, last}}` | **Laptop only.** Polls every 3 s; a file is ingested once its size stops changing (scanner, download). Survives API restarts |
+| `GET /watch` · `DELETE /watch/{id}` | | watches + allowed roots · the stopped watch | **Laptop only** |
+| `POST /screen/context` | multipart `image` (PNG/JPEG of the active window), `app?`, `title?`, `text?` (selection) | `{screen_id, screen_text, matches: ItemCard[≤5], hints: [...], took_ms}` | No LLM, 0.8–1.8 s. Matches by shared reference numbers/senders (strongest), the screen text's vector and the screenshot's own vector. Kept **in memory 10 min**, never on disk |
+| `GET /screen/{id}` · `GET /screen/{id}/image` | | the same without the image · the JPEG | For the chat route; image for the vision model |
+
+**Laptop only** means: called on Saif's laptop itself (`127.0.0.1`). Through the tunnel these routes answer **403**, so nobody with
+the link can read the disk. Only folders under `PAPIERKRAM_ALLOWED_ROOTS` are read (default: `demo-data*`).
+
+**Chat with the floating assistant:** `POST /api/chat` takes two more fields:
+- `client: "bubble"` → panel answers (≤ 3 sentences or 4 bullets, ≤ 500 tokens);
+- `screen: {screen_id}` → the screen's text, hints and matching files go into the user's turn, so "what is this?" works.
+  Example: a browser showing "Beitragsnummer 492 718 305" → `read_files` on the reminder and the registration → "Pay 63,08 € by 15.12…".
+
 ## 5. Voice: live transcript, live chat, voice-only mode
 
 Product spec and the exact message contract: [VOICE.md](VOICE.md). Backend: done and tested (11 Dec, 13:55). UI: Lily and Matteo.
