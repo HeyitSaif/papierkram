@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papierkram brand</title>
+<link rel="icon" href="icon/favicon.svg">
+<style>
+  :root {
+    --ink: #1A1714; --ink-2: #4A433C; --ink-3: #6B6258; --sheet: #FFFDF8; --paper: #F7F4EE; --desk: #F3EFE6;
+    --sunken: #E9E2D5; --karo: #E4DCCD; --stamp: #ED1C24; --stamp-ink: #C4161C; --wash: #FBE4E1; --blue: #0071E3;
+    --serif: "IBM Plex Serif", "New York", Georgia, "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", "IBM Plex Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); font: 15px/1.55 var(--sans);
+    background-color: var(--desk);
+    background-image: linear-gradient(var(--karo) 1px, transparent 1px), linear-gradient(90deg, var(--karo) 1px, transparent 1px);
+    background-size: 24px 24px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 56px 32px 80px; }
+  header img { height: 64px; display: block; }
+  header p { max-width: 560px; color: var(--ink-2); margin: 20px 0 0; font-size: 17px; }
+  h2 { font: 600 13px/16px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 56px 0 14px; }
+  .sheet { background: var(--sheet); border-radius: 12px; box-shadow: 0 1px 2px rgba(26,23,20,.06), 0 10px 28px -14px rgba(26,23,20,.30); padding: 28px; }
+  .grid { display: grid; gap: 16px; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .tile { border-radius: 10px; padding: 28px; display: grid; place-items: center; min-height: 180px; position: relative; }
+  .tile img { max-width: 100%; max-height: 110px; }
+  .tile .cap { position: absolute; left: 14px; bottom: 10px; font: 400 12px/16px var(--mono); color: var(--ink-3); }
+  .tile.dark .cap { color: #B8AE9F; }
+  .paper { background: var(--paper); } .dark { background: var(--ink); } .white { background: #fff; box-shadow: inset 0 0 0 1px var(--karo); }
+  .icons { display: flex; align-items: flex-end; gap: 28px; flex-wrap: wrap; }
+  .icons figure { margin: 0; text-align: center; font: 400 12px/16px var(--mono); color: var(--ink-3); }
+  .icons img { display: block; margin: 0 auto 8px; }
+  .sw { border-radius: 10px; overflow: hidden; background: var(--sheet); box-shadow: 0 0 0 1px var(--karo); }
+  .sw i { display: block; height: 72px; }
+  .sw div { padding: 10px 12px; font: 400 12px/18px var(--mono); color: var(--ink-2); }
+  .sw b { display: block; font: 600 13px/18px var(--sans); color: var(--ink); }
+  .g6 { grid-template-columns: repeat(6, 1fr); }
+  .type .serif { font: 600 40px/48px var(--serif); letter-spacing: -.015em; }
+  .type .sans { font: 400 17px/26px var(--sans); color: var(--ink-2); max-width: 560px; }
+  .type .mono { font: 400 13px/20px var(--mono); color: var(--ink-3); }
+  .row { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+  .stamp { font: 600 13px/18px var(--mono); letter-spacing: .14em; color: var(--stamp-ink); border: 1.5px solid var(--stamp-ink); border-radius: 4px; padding: 2px 9px; transform: rotate(-8deg); opacity: .92; mix-blend-mode: multiply; display: inline-block; }
+  .need { font: 400 12px/18px var(--mono); color: var(--stamp-ink); background: var(--wash); border-radius: 4px; padding: 2px 8px; }
+  .need::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--stamp); margin-right: 6px; vertical-align: 1px; }
+  .chip { font: 400 12px/18px var(--mono); color: var(--ink-2); background: var(--sunken); border-radius: 4px; padding: 2px 8px; }
+  .chip::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-3); margin-right: 6px; vertical-align: 1px; }
+  .voice { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .voice div { padding: 16px 18px; border-radius: 10px; }
+  .voice .yes { background: var(--sheet); box-shadow: 0 0 0 1px var(--karo); }
+  .voice .no { background: transparent; box-shadow: inset 0 0 0 1px var(--karo); color: var(--ink-3); text-decoration: line-through; text-decoration-color: rgba(196,22,28,.5); }
+  .voice small { display: block; font: 600 11px/16px var(--mono); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; color: var(--ink-3); margin-bottom: 6px; }
+  footer { margin-top: 56px; font: 400 12px/18px var(--mono); color: var(--ink-3); }
+  @media (max-width: 800px) { .g3, .g6, .g2, .voice { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="logo/lockup.svg" alt="Papierkram">
+    <p>Paperwork, folded into something that flies off on its own. A folded-paper bird with a red seal: received, handled, kept on this Mac. Paper, ink and one red mark.</p>
+  </header>
+
+  <h2>Logo</h2>
+  <div class="grid g3">
+    <div class="tile white"><img src="logo/bird.svg" alt="Bird, colour"><span class="cap">bird.svg</span></div>
+    <div class="tile paper"><img src="logo/bird-ink.svg" alt="Bird, one colour"><span class="cap">bird-ink.svg · one colour</span></div>
+    <div class="tile dark"><img src="logo/bird-white.svg" alt="Bird on dark"><span class="cap">bird-white.svg · on dark</span></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="tile white"><img src="logo/lockup.svg" alt="Lockup" style="max-height:64px"><span class="cap">lockup.svg</span></div>
+    <div class="tile dark"><img src="logo/lockup-white.svg" alt="Lockup on dark" style="max-height:64px"><span class="cap">lockup-white.svg</span></div>
+  </div>
+
+  <h2>App icon</h2>
+  <div class="sheet icons">
+    <figure><img src="icon/app-icon.svg" width="256" height="256" alt="App icon">1024 master</figure>
+    <figure><img src="icon/png/icon-128.png" width="128" height="128" alt="">128</figure>
+    <figure><img src="icon/png/icon-64.png" width="64" height="64" alt="">64</figure>
+    <figure><img src="icon/png/icon-32.png" width="32" height="32" alt="">32</figure>
+    <figure><img src="icon/favicon.svg" width="32" height="25" alt="">favicon</figure>
+    <figure><img src="icon/png/favicon-16.png" width="16" height="16" alt="">16</figure>
+  </div>
+
+  <h2>Colour</h2>
+  <div class="grid g6">
+    <div class="sw"><i style="background:#1A1714"></i><div><b>Ink</b>#1A1714</div></div>
+    <div class="sw"><i style="background:#FFFDF8;box-shadow:inset 0 -1px 0 #E4DCCD"></i><div><b>Sheet</b>#FFFDF8</div></div>
+    <div class="sw"><i style="background:#F3EFE6"></i><div><b>Desk</b>#F3EFE6</div></div>
+    <div class="sw"><i style="background:#ED1C24"></i><div><b>Stamp</b>#ED1C24 · marks</div></div>
+    <div class="sw"><i style="background:#C4161C"></i><div><b>Stamp ink</b>#C4161C · text</div></div>
+    <div class="sw"><i style="background:#0071E3"></i><div><b>Action blue</b>#0071E3</div></div>
+    <div class="sw"><i style="background:#4A433C"></i><div><b>Ink 2</b>#4A433C</div></div>
+    <div class="sw"><i style="background:#6B6258"></i><div><b>Ink 3</b>#6B6258</div></div>
+    <div class="sw"><i style="background:#F7F4EE"></i><div><b>Paper</b>#F7F4EE</div></div>
+    <div class="sw"><i style="background:#E9E2D5"></i><div><b>Sunken</b>#E9E2D5</div></div>
+    <div class="sw"><i style="background:#E4DCCD"></i><div><b>Karo</b>#E4DCCD</div></div>
+    <div class="sw"><i style="background:#FBE4E1"></i><div><b>Wash</b>#FBE4E1</div></div>
+  </div>
+
+  <h2>Type</h2>
+  <div class="sheet type grid" style="gap:12px">
+    <div class="serif">Antrag auf Fristverlängerung</div>
+    <div class="sans">The Finanzamt wants your 2025 income tax return by 15 January 2027. You asked for an extension until the end of February in your call on 8 December.</div>
+    <div class="mono">2026-11-28 · tax / 2026-12 · Steuernummer 27/123/45678</div>
+  </div>
+
+  <h2>Marks</h2>
+  <div class="sheet row">
+    <span class="stamp">EINGEGANGEN</span>
+    <span class="chip">Finanzamt Berlin-Mitte: Erinnerung</span>
+    <span class="need">not in your files · needs you</span>
+    <img src="logo/bird.svg" alt="" height="40">
+  </div>
+
+  <h2>Voice</h2>
+  <div class="voice">
+    <div class="yes"><small>Say</small>Filed to tax / 2026-12, on this Mac.</div>
+    <div class="no"><small>Not</small>Your document has been securely uploaded to the cloud!</div>
+    <div class="yes"><small>Say</small>Your brain only keeps the last 4 characters of IBANs. Type this one yourself.</div>
+    <div class="no"><small>Not</small>Oops, AI couldn't find that. Try again?</div>
+  </div>
+
+  <footer>Papierkram brand v1 · 11 Dec 2026 · rules in BRAND.md · UI tokens in ../TOKENS.md</footer>
+</main>
+</body>
+</html>

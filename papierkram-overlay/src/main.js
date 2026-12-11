@@ -19,6 +19,7 @@ const WEB = process.env.PAPIERKRAM_WEB || "http://127.0.0.1:3000";
 const CHAT = process.env.PAPIERKRAM_CHAT_URL || API;
 const INBOX = process.env.PAPIERKRAM_INBOX || path.join(os.homedir(), "Papierkram Inbox");
 const IS_MAC = process.platform === "darwin";
+const ICON = path.join(__dirname, "..", "assets", process.platform === "win32" ? "icon.ico" : "icon.png");
 
 const BUB = 56;
 const PAD = 10;
@@ -112,6 +113,7 @@ function send(ch, data) {
 
 function createWindow() {
   win = new BrowserWindow({
+    icon: ICON,
     width: BUB + 2 * PAD,
     height: BUB + 2 * PAD,
     frame: false,
@@ -150,6 +152,7 @@ function openWeb(q) {
     return webWin.focus();
   }
   webWin = new BrowserWindow({
+    icon: ICON,
     width: 1440, height: 900, minWidth: 980, minHeight: 640, title: "Papierkram",
     backgroundColor: IS_MAC ? "#00000000" : "#F3EFE7",
     ...(IS_MAC ? { titleBarStyle: "hiddenInset", vibrancy: "under-window", visualEffectState: "followWindow", trafficLightPosition: { x: 16, y: 18 } } : {}),
@@ -327,7 +330,8 @@ ipcMain.handle("menu", () => {
 });
 
 app.whenReady().then(() => {
-  if (IS_MAC && app.dock) app.dock.hide();
+  app.setName("Papierkram");
+  if (IS_MAC && app.dock) { app.dock.setIcon(path.join(__dirname, "..", "assets", "icon.png")); app.dock.hide(); }
   protocol.handle("brain", async (req) => {
     const u = new URL(req.url);
     const range = req.headers.get("range");
