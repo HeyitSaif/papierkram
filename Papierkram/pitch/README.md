@@ -2,7 +2,7 @@
 
 | What | File |
 |---|---|
-| Final pitch video, ~1:30, problem → product → how it works → technologies (ElevenLabs voice) | `pitch-video/papierkram_pitch.mp4` (being finished) |
+| Final pitch video, 1:40, problem → product → how it works → technologies (ElevenLabs voice) | `pitch-video/papierkram_pitch.mp4` (not in git; in the submission zip as `videos/papierkram_pitch_100s.mp4`) |
 | 40-second product demo, QuickBilling style (ElevenLabs voice) | `demo/papierkram_demo.mp4` |
 | 2-minute story video (slides + app clips, macOS voice) | `video/papierkram_2min.mp4` |
 | Pitch deck, 10 slides | `deck/Papierkram_pitch.pdf` (source `deck/index.html`, previews `deck/slide-*.png`) |
