@@ -1,0 +1,74 @@
+{
+ "v0": {
+  "text": "Papierkram. Your paperwork, handled on your own laptop.",
+  "dur": 3.08
+ },
+ "v1": {
+  "text": "Meet Tom, a software engineer from Bengaluru. In September, he moved to Berlin.",
+  "dur": 5.2
+ },
+ "v2": {
+  "text": "In three months, sixteen letters arrived. All in German. Each one wants something by a date.",
+  "dur": 5.63
+ },
+ "v3": {
+  "text": "So he pastes them into a cloud chatbot. That sends his tax ID, salary and IBAN to someone else's server.",
+  "dur": 6.82
+ },
+ "v4": {
+  "text": "Doctors and lawyers can't upload their clients' papers at all.",
+  "dur": 2.75
+ },
+ "v5": {
+  "text": "Papierkram does the work right on the laptop.",
+  "dur": 2.63
+ },
+ "v6": {
+  "text": "Drop in any letter. A photo, a PDF, even a voice memo.",
+  "dur": 3.84
+ },
+ "v7": {
+  "text": "It's read and filed right here. Nothing is uploaded.",
+  "dur": 2.88
+ },
+ "v8": {
+  "text": "The payment is prepared, checked against the bank statement.",
+  "dur": 2.74
+ },
+ "v9": {
+  "text": "The Blue Card appointment: four of seven documents ready.",
+  "dur": 2.94
+ },
+ "v10": {
+  "text": "A reply to his insurer, drafted in German, explained in English.",
+  "dur": 4.62
+ },
+ "v11": {
+  "text": "Everything at a glance: what's filed, and what's due.",
+  "dur": 2.81
+ },
+ "v12": {
+  "text": "Or just ask, out loud. It answers from his own files, offline.",
+  "dur": 4.47
+ },
+ "v13": {
+  "text": "Every file takes five steps. Read. Understand: about twenty questions per letter. File. Connect: the reminder to the bank statement. Act: a draft to pay, book or reply.",
+  "dur": 15.02
+ },
+ "v14": {
+  "text": "Plain code checks every date and amount. Zero bytes uploaded.",
+  "dur": 4.24
+ },
+ "v15": {
+  "text": "Four open models run on llama C P P, in about four gigabytes. Two Kwen models read and answer. EmbeddingGemma searches. Moonshine listens.",
+  "dur": 9.95
+ },
+ "v16": {
+  "text": "Around them: a Fast A P I brain, a Next J S dashboard and the desktop bird. Built to move to AMD's Lemonade server.",
+  "dur": 8.57
+ },
+ "v17": {
+  "text": "Papierkram. Private. Proactive. Never uploaded.",
+  "dur": 3.02
+ }
+}

@@ -1,0 +1,116 @@
+/* Pitch-only scenes, on top of the demo's demo.css (same palette and fonts). */
+.ud-stage { --mono: "SF Mono", ui-monospace, Menlo, monospace; }
+.intro { top: 150px; }
+.cap h2 i { flex: none; width: 13px; height: 13px; border-radius: 50%; background: var(--red); }
+
+/* ---- Problem 1: Tom ---- */
+.tom { position: absolute; inset: 0; }
+.tom__card { position: absolute; left: 370px; top: 140px; width: 460px; height: 128px; box-sizing: border-box; padding: 0 26px;
+  display: flex; align-items: center; gap: 22px; border-radius: 16px; background: #fff; opacity: 0;
+  box-shadow: 0 0 0 1px var(--line), 0 24px 50px rgba(26,23,20,.14); }
+.tom__av { flex: none; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: var(--ink); color: #fff; font: 600 30px/1 var(--display); }
+.tom__card b { display: block; font: 600 34px/1.1 var(--display); letter-spacing: -0.01em; }
+.tom__card span { display: block; margin-top: 4px; color: var(--muted); font-size: 18px; }
+.tom__card em { display: block; margin-top: 8px; color: var(--muted); font: 500 11.5px/1 var(--mono); text-transform: uppercase; letter-spacing: .14em; font-style: normal; }
+.route { position: absolute; left: 300px; top: 300px; width: 600px; height: 300px; }
+.route__svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.route__arc { fill: none; stroke: var(--muted); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.route__pin { position: absolute; top: 143px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); opacity: 0; }
+.route__pin--a { left: 53px; } .route__pin--b { left: 533px; background: var(--red); }
+.route__dot { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--red);
+  box-shadow: 0 0 0 5px rgba(215,38,43,.18); opacity: 0; }
+.route__city { position: absolute; top: 172px; width: 240px; text-align: center; font: 600 28px/1 var(--display); opacity: 0; }
+.route__city--a { left: -60px; } .route__city--b { left: 420px; }
+.route__date { position: absolute; left: 0; right: 0; top: 232px; text-align: center; color: var(--muted); font: 500 14px/1 var(--mono);
+  text-transform: uppercase; letter-spacing: .18em; opacity: 0; }
+
+/* ---- Problem 2: the letters ---- */
+.count { position: absolute; left: 80px; top: 170px; width: 380px; }
+.count__num { position: relative; height: 190px; }
+.count__num span { position: absolute; left: 0; top: 0; font: 600 200px/0.95 var(--display); color: var(--red); letter-spacing: -0.04em; opacity: 0; }
+.count__label { margin: 18px 0 0; font: 600 36px/1.15 var(--display); letter-spacing: -0.01em; opacity: 0; }
+.letters { position: absolute; inset: 0; }
+.lt { position: absolute; margin: 0; width: 140px; opacity: 0; }
+.lt img { display: block; width: 140px; height: 198px; object-fit: cover; object-position: top; background: #fff; border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(26,23,20,.08), 0 14px 30px rgba(26,23,20,.18); }
+.lt i { position: absolute; right: -10px; top: -10px; width: 22px; height: 22px; border-radius: 50%; background: var(--red);
+  box-shadow: 0 0 0 3px #F3EFE6; opacity: 0; }
+.lt figcaption { position: absolute; left: -40px; width: 220px; top: 208px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.25; opacity: 0; }
+.lt figcaption b { display: block; color: var(--ink); font-size: 15px; font-weight: 600; }
+
+/* ---- Problem 3: cloud chatbot ---- */
+.chat { position: absolute; left: 90px; top: 140px; width: 430px; height: 470px; border-radius: 16px; background: #fff; overflow: hidden; opacity: 0;
+  box-shadow: 0 0 0 1px var(--line), 0 24px 50px rgba(26,23,20,.14); }
+.chat__bar { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 600; }
+.chat__bar svg { width: 24px; height: 24px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linejoin: round; }
+.chat__msg { position: absolute; right: 22px; opacity: 0; }
+.chat__msg--img { top: 72px; padding: 8px; border-radius: 14px; background: #F1ECE3; }
+.chat__msg--img img { display: block; width: 140px; height: 198px; object-fit: cover; object-position: top; border-radius: 4px; }
+.chat__msg--txt { top: 312px; padding: 11px 16px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 16px; }
+.chat__input { position: absolute; left: 18px; right: 18px; bottom: 18px; height: 44px; padding-left: 18px; border-radius: 22px;
+  box-shadow: 0 0 0 1px var(--line); color: var(--muted); font-size: 15px; line-height: 44px; }
+.leak { position: absolute; inset: 0; }
+.chip { position: absolute; left: 585px; padding: 10px 16px; border-radius: 999px; background: #fff; color: var(--red);
+  box-shadow: 0 0 0 1.5px var(--red), 0 8px 18px rgba(215,38,43,.14); font-size: 17px; font-weight: 600; white-space: nowrap; opacity: 0; }
+.chip[data-chip="0"] { top: 215px; } .chip[data-chip="1"] { top: 280px; } .chip[data-chip="2"] { top: 345px; } .chip[data-chip="3"] { top: 410px; }
+.server { position: absolute; left: 870px; top: 220px; width: 240px; text-align: center; opacity: 0; }
+.server__box { padding: 14px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 20px 40px rgba(26,23,20,.14); }
+.server__box span { position: relative; display: block; height: 44px; margin-top: 8px; border-radius: 9px; background: var(--ink); }
+.server__box span:first-child { margin-top: 0; }
+.server__box span::after { content: ""; position: absolute; right: 16px; top: 18px; width: 8px; height: 8px; border-radius: 50%; background: #7DD39A; box-shadow: -16px 0 0 #7DD39A; }
+.server b { display: block; margin-top: 16px; font: 600 24px/1.2 var(--display); }
+
+/* ---- Problem 4: doctors and lawyers ---- */
+.pros { position: absolute; left: 0; right: 0; top: 170px; height: 420px; }
+.pro { position: absolute; top: 0; width: 270px; height: 270px; box-sizing: border-box; padding-top: 52px; text-align: center; border-radius: 18px;
+  background: #fff; box-shadow: 0 0 0 1px var(--line), 0 24px 50px rgba(26,23,20,.14); opacity: 0; }
+.pro:nth-child(1) { left: 300px; } .pro:nth-child(2) { left: 630px; }
+.pro svg { display: block; width: 64px; height: 64px; margin: 0 auto 22px; fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.pro b { display: block; font: 600 36px/1.1 var(--display); }
+.pro span { display: block; margin-top: 6px; color: var(--muted); font-size: 18px; }
+.pros__stamp { position: absolute; left: 0; right: 0; top: 104px; width: 500px; margin: 0 auto; padding: 10px 0; box-sizing: border-box; text-align: center;
+  border: 4px solid var(--red); border-radius: 10px; background: rgba(243,239,230,.9); color: var(--red); font: 600 44px/1.1 var(--display); opacity: 0; }
+.pros__law { position: absolute; left: 0; right: 0; top: 300px; margin: 0; text-align: center; color: var(--muted); font: 500 15px/1 var(--mono); letter-spacing: .12em; opacity: 0; }
+
+/* ---- How it works ---- */
+.how, .tech { position: absolute; inset: 0; }
+.kicker { position: absolute; left: 70px; top: 52px; margin: 0; color: var(--muted); font: 500 15px/1 var(--mono); text-transform: uppercase; letter-spacing: .22em; opacity: 0; }
+.how__title, .tech__title { position: absolute; left: 70px; top: 78px; margin: 0; font: 600 52px/1.05 var(--display); letter-spacing: -0.02em; opacity: 0; }
+.how__token { position: absolute; left: 100px; top: 158px; width: 56px; height: 79px; object-fit: cover; object-position: top; border-radius: 3px; background: #fff;
+  box-shadow: 0 0 0 1px rgba(26,23,20,.08), 0 10px 22px rgba(26,23,20,.2); opacity: 0; }
+.step { position: absolute; top: 254px; width: 196px; }
+.step[data-step="0"] { left: 70px; } .step[data-step="1"] { left: 284px; } .step[data-step="2"] { left: 498px; } .step[data-step="3"] { left: 712px; } .step[data-step="4"] { left: 926px; }
+.step__line { position: absolute; left: 0; top: 0; width: 188px; height: 3px; color: var(--ink); background: currentColor; transform: scaleX(0); transform-origin: 0 50%; }
+.step__line::after { content: ""; position: absolute; right: -16px; top: -6px; border-left: 11px solid currentColor; border-top: 7.5px solid transparent; border-bottom: 7.5px solid transparent; }
+.step[data-step="4"] .step__line::after { display: none; }
+.step__num { position: absolute; left: 0; top: 24px; color: var(--muted); font: 500 14px/1 var(--mono); opacity: 0; }
+.step__name { position: absolute; left: 0; top: 48px; font: 600 33px/1 var(--display); letter-spacing: -0.01em; white-space: nowrap; opacity: 0; }
+.step__desc { position: absolute; left: 0; top: 96px; width: 192px; margin: 0; color: var(--muted); font-size: 16px; line-height: 1.4; opacity: 0; }
+.step__acts { position: absolute; left: 0; top: 130px; display: flex; gap: 8px; }
+.step__acts span { padding: 8px 14px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 6px 16px rgba(26,23,20,.08); font-size: 15px; font-weight: 600; opacity: 0; }
+.how__rule { position: absolute; left: 70px; right: 70px; top: 478px; height: 1px; background: #D6CDBE; transform: scaleX(0); transform-origin: 0 50%; }
+.how__check { position: absolute; left: 70px; top: 520px; margin: 0; font: 600 33px/1.1 var(--display); letter-spacing: -0.01em; opacity: 0; }
+.how__stamp { position: absolute; left: 790px; top: 506px; padding: 10px 22px; border: 3.5px solid var(--red); border-radius: 10px; color: var(--red);
+  font: 600 34px/1.1 var(--display); white-space: nowrap; opacity: 0; }
+
+/* ---- Technologies ---- */
+.tech .kicker { top: 40px; }
+.tech__title { top: 62px; font-size: 44px; }
+.tech__mem { position: absolute; right: 70px; top: 66px; padding: 9px 16px; border: 2.5px solid var(--red); border-radius: 10px; color: var(--red);
+  font-size: 17px; font-weight: 700; white-space: nowrap; opacity: 0; }
+.row { position: absolute; left: 70px; right: 70px; height: 66px; border-top: 1px solid #D6CDBE; opacity: 0; }
+.row[data-row="0"] { top: 136px; } .row[data-row="1"] { top: 202px; } .row[data-row="2"] { top: 268px; } .row[data-row="3"] { top: 334px; } .row[data-row="4"] { top: 400px; }
+.row__name { position: absolute; left: 0; top: 10px; }
+.row__name b { display: block; font: 600 25px/1.1 var(--display); }
+.row__name code { display: block; margin-top: 4px; color: var(--muted); font: 500 12px/1 var(--mono); }
+.row__role { position: absolute; left: 290px; top: 14px; width: 430px; margin: 0; color: var(--muted); font-size: 16.5px; line-height: 1.35; }
+.row[data-row="4"] .row__role span { opacity: 0; }
+.row__num { position: absolute; left: 740px; top: 14px; width: 330px; margin: 0; font-size: 16.5px; font-weight: 600; line-height: 1.35; opacity: 0; }
+.tech__rule { position: absolute; left: 70px; right: 70px; top: 466px; height: 1px; background: #D6CDBE; opacity: 0; }
+.tech__banner { position: absolute; left: 70px; right: 70px; top: 488px; padding: 16px 24px; border-radius: 14px; background: var(--ink); color: #fff; opacity: 0; }
+.tech__banner b { display: block; font-size: 18px; font-weight: 600; }
+.tech__banner span { display: block; margin-top: 5px; font-size: 17px; opacity: .82; }
+.tech__note { position: absolute; left: 70px; top: 594px; margin: 0; color: var(--muted); font-size: 14px; opacity: 0; }
+
+/* ---- Close ---- */
+.outro__event { margin: 28px 0 0; color: var(--muted); font: 500 13px/1 var(--mono); text-transform: uppercase; letter-spacing: .14em; opacity: 0; }

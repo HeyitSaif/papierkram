@@ -1,0 +1,20 @@
+{
+ "v0": "Papierkram. Your paperwork, handled on your own laptop.",
+ "v1": "Meet Tom, a software engineer from Bengaluru. In September, he moved to Berlin.",
+ "v2": "In three months, sixteen letters arrived. All in German. Each one wants something by a date.",
+ "v3": "So he pastes them into a cloud chatbot. That sends his tax ID, salary and IBAN to someone else's server.",
+ "v4": "Doctors and lawyers can't upload their clients' papers at all.",
+ "v5": "Papierkram does the work right on the laptop.",
+ "v6": "Drop in any letter. A photo, a PDF, even a voice memo.",
+ "v7": "It's read and filed right here. Nothing is uploaded.",
+ "v8": "The payment is prepared, checked against the bank statement.",
+ "v9": "The Blue Card appointment: four of seven documents ready.",
+ "v10": "A reply to his insurer, drafted in German, explained in English.",
+ "v11": "Everything at a glance: what's filed, and what's due.",
+ "v12": "Or just ask, out loud. It answers from his own files, offline.",
+ "v13": "Every file takes five steps. Read. Understand: about twenty questions per letter. File. Connect: the reminder to the bank statement. Act: a draft to pay, book or reply.",
+ "v14": "Plain code checks every date and amount. Zero bytes uploaded.",
+ "v15": "Four open models run on llama C P P, in about four gigabytes. Two Kwen models read and answer. EmbeddingGemma searches. Moonshine listens.",
+ "v16": "Around them: a Fast A P I brain, a Next J S dashboard and the desktop bird. Built to move to AMD's Lemonade server.",
+ "v17": "Papierkram. Private. Proactive. Never uploaded."
+}

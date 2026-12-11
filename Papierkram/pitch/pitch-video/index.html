@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Papierkram pitch</title>
+<link rel="stylesheet" href="demo.css"><link rel="stylesheet" href="pitch.css"></head>
+<body>
+<div class="ud-frame"><div class="ud-stage">
+  <!-- ===== Intro ===== -->
+  <div class="intro">
+    <img class="intro__logo" src="assets/bird.svg" width="84" height="84" alt="">
+    <p class="intro__brand">Papierkram</p>
+    <h1><span>Your</span> <span>paperwork,</span> <span>handled</span><br><span>on</span> <span>your</span> <span class="hl">own</span> <span class="hl">laptop.</span></h1>
+  </div>
+
+  <!-- ===== Problem captions ===== -->
+  <div class="cap" data-cap="p1"><h2><i></i>Meet Tom</h2><p>A software engineer from Bengaluru.</p></div>
+  <div class="cap" data-cap="p2"><h2><i></i>16 German letters in 3 months</h2><p>Each one wants something by a date.</p></div>
+  <div class="cap" data-cap="p3"><h2><i></i>So he asks a cloud chatbot</h2><p>And his data lands on someone else's server.</p></div>
+  <div class="cap" data-cap="p4"><h2><i></i>Doctors and lawyers can't upload at all</h2><p>Client papers fall under professional secrecy.</p></div>
+  <div class="cap" data-cap="p5"><h2><i></i>Papierkram does it on the laptop</h2><p>Tom's next letter arrives.</p></div>
+
+  <!-- Problem 1: Tom -->
+  <div class="tom">
+    <div class="tom__card">
+      <div class="tom__av">TM</div>
+      <div><b>Tom Mathew</b><span>Software engineer</span><em>Invented persona</em></div>
+    </div>
+    <div class="route">
+      <svg class="route__svg" viewBox="0 0 600 190" width="600" height="190">
+        <path class="route__arc" pathLength="1" d="M60 150 C 200 -10, 400 -10, 540 150"/>
+      </svg>
+      <span class="route__pin route__pin--a"></span><span class="route__pin route__pin--b"></span>
+      <span class="route__dot"></span>
+      <span class="route__city route__city--a">Bengaluru</span>
+      <span class="route__city route__city--b">Berlin</span>
+      <span class="route__date">September 2026</span>
+    </div>
+  </div>
+
+  <!-- Problem 2: the letters -->
+  <div class="count">
+    <div class="count__num"></div>
+    <p class="count__label">German letters<br>in 3 months</p>
+  </div>
+  <div class="letters">
+    <figure class="lt" data-lt="0"><img src="assets/letters/l_anmeldung-1.png" alt=""><i></i><figcaption><b>Bürgeramt</b> registration</figcaption></figure>
+    <figure class="lt" data-lt="1"><img src="assets/letters/l_steuerid.jpg" alt=""><i></i><figcaption><b>Steuer-ID</b> tax ID</figcaption></figure>
+    <figure class="lt" data-lt="2"><img src="assets/letters/l_krankenkasse-1.png" alt=""><i></i><figcaption><b>Krankenkasse</b> health insurer</figcaption></figure>
+    <figure class="lt" data-lt="3"><img src="assets/letters/l_rundfunk-1.png" alt=""><i></i><figcaption><b>Rundfunkbeitrag</b> broadcasting fee</figcaption></figure>
+    <figure class="lt" data-lt="4"><img src="assets/letters/l_auslaender.jpg" alt=""><i></i><figcaption><b>Ausländerbehörde</b> Blue Card</figcaption></figure>
+    <figure class="lt" data-lt="5"><img src="assets/letters/l_vermieter.png" alt=""><i></i><figcaption><b>Vermieter</b> landlord</figcaption></figure>
+  </div>
+
+  <!-- Problem 3: cloud chatbot -->
+  <div class="chat">
+    <div class="chat__bar"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z"/></svg>Cloud chatbot</div>
+    <div class="chat__msg chat__msg--img"><img src="assets/letters/l_steuerid.jpg" alt=""></div>
+    <div class="chat__msg chat__msg--txt">What does this letter want?</div>
+    <div class="chat__input">Ask anything</div>
+  </div>
+  <div class="leak">
+    <span class="chip" data-chip="0">Tax ID</span>
+    <span class="chip" data-chip="1">Health insurance no.</span>
+    <span class="chip" data-chip="2">Salary</span>
+    <span class="chip" data-chip="3">IBAN</span>
+  </div>
+  <div class="server">
+    <div class="server__box"><span></span><span></span><span></span></div>
+    <b>Someone else's server</b>
+  </div>
+
+  <!-- Problem 4: doctors and lawyers -->
+  <div class="pros">
+    <div class="pro"><svg viewBox="0 0 24 24"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2"/></svg><b>Doctors</b><span>Patient files</span></div>
+    <div class="pro"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M4 7h16"/><path d="M4 7l-3 6a3 3 0 0 0 6 0zM20 7l-3 6a3 3 0 0 0 6 0z"/></svg><b>Lawyers</b><span>Client files</span></div>
+    <div class="pros__stamp">Upload not allowed</div>
+    <p class="pros__law">§203 StGB</p>
+  </div>
+
+  <!-- ===== Product captions (as in the demo) ===== -->
+  <div class="cap" data-cap="1"><h2><b>1</b>Drop in any letter</h2><p>Photos, PDFs, even voice memos.</p></div>
+  <div class="cap" data-cap="2"><h2><b>2</b>Read and filed, right here</h2><p>Nothing leaves the laptop.</p></div>
+  <div class="cap" data-cap="3"><h2><b>3</b>The payment, prepared</h2><p>Checked against the bank statement.</p></div>
+  <div class="cap" data-cap="4"><h2><b>4</b>The appointment, checked</h2><p>4 of 7 documents ready.</p></div>
+  <div class="cap" data-cap="5"><h2><b>5</b>The reply, drafted</h2><p>A German letter, explained in English.</p></div>
+  <div class="cap" data-cap="6"><h2><b>6</b>Everything at a glance</h2><p>What's filed, and what's due.</p></div>
+  <div class="cap" data-cap="7"><h2><b>7</b>Just ask, out loud</h2><p>Answered from your own files. Offline.</p></div>
+
+  <div class="win" data-win>
+    <div class="cam">
+      <div class="shot" data-shot="before"><div class="shot__in s45"><img src="assets/dash-before.jpg" width="1920" height="1200" alt=""></div></div>
+      <div class="shot" data-shot="reading"><div class="shot__in s45"><img src="assets/dash-reading.jpg" width="1920" height="1200" alt="">
+        <div class="spot" data-spot="reading" style="left:640px;top:415px;width:1210px;height:84px"></div></div></div>
+      <div class="shot" data-shot="card"><div class="shot__in s45"><img src="assets/dash-card.jpg" width="1920" height="1200" alt="">
+        <div class="spot" data-spot="filed" style="left:640px;top:418px;width:1210px;height:110px"></div>
+        <div class="spot" data-spot="amount" style="left:640px;top:640px;width:590px;height:410px"></div></div></div>
+      <div class="shot" data-shot="check"><div class="shot__in s45"><img src="assets/dash-checklist.jpg" width="1920" height="1200" alt="">
+        <div class="spot" data-spot="appt" style="left:636px;top:128px;width:596px;height:950px"></div></div></div>
+      <div class="shot" data-shot="letter"><div class="shot__in s45"><img src="assets/dash-letter_de.jpg" width="1920" height="1200" alt="">
+        <div class="spot" data-spot="letter" style="left:1262px;top:640px;width:600px;height:570px"></div></div></div>
+      <div class="shot" data-shot="tiles"><div class="shot__in s30"><img src="assets/dash-tiles.png" width="2880" height="1800" alt="">
+        <div class="spot" data-spot="due" style="left:862px;top:1000px;width:920px;height:170px"></div></div></div>
+    </div>
+    <img class="drag" data-drag src="assets/letter.png" alt="">
+    <div class="toast toast--low" data-toast="filed"><span class="toast__icon toast__icon--green"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>
+      <div><b>Filed under Bills</b><span>Due 15.12: pay 63,08 € to Beitragsservice</span></div></div>
+    <div class="toast toast--top" data-toast="checked"><span class="toast__icon toast__icon--green"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>
+      <div><b>8,00 + 55,08 = 63,08 €</b><span>Same reference as the bank statement</span></div></div>
+    <div class="toast toast--top" data-toast="local"><span class="toast__icon toast__icon--green"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+      <div><b>On this Mac</b><span>0 bytes uploaded</span></div></div>
+    <img class="bird bird--listen" data-bird="listen" src="assets/bird-listening.png" alt="">
+    <img class="bird bird--answer" data-bird="answer" src="assets/bird-answer.png" alt="">
+    <div class="ud-cursor"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l15 9-7 1.6L8.6 20z" fill="#1A1714" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="ud-cursor__ring"></span></div>
+  </div>
+
+  <!-- ===== How it works ===== -->
+  <div class="how">
+    <p class="kicker">How it works</p>
+    <h2 class="how__title">Five steps, all on the laptop.</h2>
+    <img class="how__token" src="assets/letters/l_rundfunk-1.png" alt="">
+    <div class="step" data-step="0"><span class="step__line"></span><span class="step__num">01</span><b class="step__name">Read</b><p class="step__desc">Text, scans, photos and voice memos.</p></div>
+    <div class="step" data-step="1"><span class="step__line"></span><span class="step__num">02</span><b class="step__name">Understand</b><p class="step__desc">A small model answers ~20 questions per letter: sender, amount, deadline, references.</p></div>
+    <div class="step" data-step="2"><span class="step__line"></span><span class="step__num">03</span><b class="step__name">File</b><p class="step__desc">Category and date.</p></div>
+    <div class="step" data-step="3"><span class="step__line"></span><span class="step__num">04</span><b class="step__name">Connect</b><p class="step__desc">The reminder, linked to the bank statement that shows it's unpaid.</p></div>
+    <div class="step" data-step="4"><span class="step__line"></span><span class="step__num">05</span><b class="step__name">Act</b><p class="step__desc">Prepared drafts:</p>
+      <div class="step__acts"><span>Pay</span><span>Book</span><span>Reply</span></div></div>
+    <div class="how__rule"></div>
+    <p class="how__check">Plain code checks every date and amount.</p>
+    <div class="how__stamp">0 bytes uploaded</div>
+  </div>
+
+  <!-- ===== Technologies ===== -->
+  <div class="tech">
+    <p class="kicker">Technologies</p>
+    <h2 class="tech__title">Four local open models on llama.cpp.</h2>
+    <div class="tech__mem">All four ≈ 4 GB memory</div>
+    <div class="row" data-row="0"><div class="row__name"><b>Qwen3.5-4B</b><code>127.0.0.1:8080</code></div><p class="row__role">Chat, tools and vision: reads scans and photos</p><p class="row__num">74–109 tokens/s · scan read in 3.6 s</p></div>
+    <div class="row" data-row="1"><div class="row__name"><b>Qwen3.5-2B</b><code>127.0.0.1:8081</code></div><p class="row__role">Extraction</p><p class="row__num">~20 fields in 3–7 s</p></div>
+    <div class="row" data-row="2"><div class="row__name"><b>EmbeddingGemma</b><code>127.0.0.1:8090</code></div><p class="row__role">Search across text, images and audio</p><p class="row__num">13–125 ms</p></div>
+    <div class="row" data-row="3"><div class="row__name"><b>Moonshine</b><code>127.0.0.1:8091</code></div><p class="row__role">Speech to text, German and English</p><p class="row__num">0.6 s for a 6 s clip</p></div>
+    <div class="row" data-row="4"><div class="row__name"><b>Around them</b><code>127.0.0.1:8765</code></div><p class="row__role"><span data-part="0">FastAPI brain: SQLite full-text + vectors</span> <span data-part="1">· Next.js dashboard</span> <span data-part="2">· Electron desktop bird</span></p><p class="row__num">all on 127.0.0.1</p></div>
+    <div class="tech__rule"></div>
+    <div class="tech__banner"><b>OpenAI-compatible endpoints on 127.0.0.1. No cloud, no API keys.</b><span>Built to move to AMD's Lemonade server, which serves the same API.</span></div>
+    <p class="tech__note">Numbers measured on the team's laptop (MacBook, M4 Pro), not on AMD hardware.</p>
+  </div>
+
+  <!-- ===== Close ===== -->
+  <div class="outro">
+    <img class="outro__logo" src="assets/bird.svg" width="96" height="96" alt="">
+    <h2>Papierkram</h2>
+    <p class="outro__line">Private. Proactive. Never uploaded.</p>
+    <p class="outro__cta">Runs on your own laptop <b>github.com/HeyitSaif/papierkram</b></p>
+    <p class="outro__event">Built at LOCAL HACK · Copernicus Berlin x AMD · 11 Dec 2026</p>
+  </div>
+</div></div>
+<script src="player.js"></script><script src="demo.js"></script>
+</body></html>
