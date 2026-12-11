@@ -32,7 +32,7 @@ from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from fastapi.responses import PlainTextResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import config, events, extract, ingest, media, search, store, understand
+from . import config, events, extract, ingest, media, memory, search, store, understand
 
 router = APIRouter(tags=["manage"])
 TRASH = config.BRAIN / ".trash"
@@ -252,7 +252,7 @@ def _open_deadlines(today: dt.date, days: int, overdue_days: int) -> list[dict]:
                  ", ".join(f"{m.get('amount')} {m.get('currency', '')}".strip() for m in v.get("money", [])[:2]))
         refs = v.get("reference_ids", [])[:3]
         days_left = (dt.date.fromisoformat(d["due"]) - today).days
-        if days_left < 0 and _superseded(d["id"], r["doc_date"], today):
+        if days_left < 0 and memory.superseded(d["id"], r["doc_date"], today):
             continue  # an old due date of a matter that has a newer letter with an open date (reminder after the bill)
         linked_ids = {x["dst"] for x in store.q("SELECT dst FROM links WHERE src=?", (d["id"],))}
         keys = [(d["due"], ingest.norm_id(x)) for x in refs if len(ingest.norm_id(x)) >= 5] + \
@@ -270,16 +270,6 @@ def _open_deadlines(today: dt.date, days: int, overdue_days: int) -> list[dict]:
             seen[k] = e
         out.append(e)
     return out
-
-
-def _superseded(item_id: str, doc_date: str | None, today: dt.date) -> bool:
-    """True if a file linked by the same reference number is newer and still has an open date from today on."""
-    for x in store.q("""SELECT f.id, f.doc_date FROM links l JOIN files f ON f.id=l.dst
-                        WHERE l.src=? AND l.kind='ref'""", (item_id,)):
-        if (x["doc_date"] or "") > (doc_date or "") and store.q1(
-                "SELECT 1 FROM deadlines WHERE id=? AND done=0 AND due>=?", (x["id"], today.isoformat())):
-            return True
-    return False
 
 
 DUE_Q = re.compile(r"(?i)\b(pay|paying|zahlen|bezahlen|überweisen|due|fällig|overdue|überfällig|deadlines?|fristen?|"

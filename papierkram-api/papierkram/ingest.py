@@ -20,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import config, embed, events, extract, media, memory, rules, store
+from . import config, embed, events, extract, media, memory, proactive, rules, store
 
 log = logging.getLogger("papierkram.ingest")
 
@@ -352,6 +352,7 @@ def process(item_id: str) -> None:
 
     # step 9
     memory.rebuild_quietly()  # links to the files already there (memory.py), before the UI hears 'ready'
+    proactive.after_ingest_quietly(item_id)  # payment and checklist cards from code, not the model (proactive.py)
     events.publish({"id": item_id, "status": status, "title": v["title"], "category": category, "kind": kind,
                     "summary": v["summary"], "path": rel(dest)})
 

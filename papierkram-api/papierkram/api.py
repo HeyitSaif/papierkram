@@ -26,8 +26,8 @@ async def lifespan(app: FastAPI):
     tasks = [asyncio.create_task(ingest.worker(n)) for n in range(config.WORKERS)]
     for i in ingest.requeue_unfinished():
         ingest.enqueue(i)
-    from . import memory
-    loop.run_in_executor(None, memory.rebuild_quietly)  # links for brains read in before memory.py existed
+    from . import proactive
+    loop.run_in_executor(None, proactive.startup)  # links + cards for brains read in before memory.py / proactive.py
     log.info("brain at %s, %d vectors", config.BRAIN, store.VECS.count())
     yield
     for t in tasks:

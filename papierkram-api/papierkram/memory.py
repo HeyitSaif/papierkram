@@ -312,3 +312,14 @@ def rebuild_quietly() -> None:
         log.info("links rebuilt: %d pairs", n)
     except Exception:  # links are a bonus: never fail an ingest over them
         log.exception("links rebuild failed")
+
+
+def superseded(item_id: str, doc_date: str | None, today) -> bool:
+    """True if a file linked by the same reference number is newer and still has an open date from today on
+    (the reminder replaces the first bill; the old date is not a second debt)."""
+    for x in store.q("""SELECT f.id, f.doc_date FROM links l JOIN files f ON f.id=l.dst
+                        WHERE l.src=? AND l.kind='ref'""", (item_id,)):
+        if (x["doc_date"] or "") > (doc_date or "") and store.q1(
+                "SELECT 1 FROM deadlines WHERE id=? AND done=0 AND due>=?", (x["id"], today.isoformat())):
+            return True
+    return False

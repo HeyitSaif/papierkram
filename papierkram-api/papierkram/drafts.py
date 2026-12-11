@@ -156,6 +156,16 @@ def emit_mock() -> dict:
     return {"emitted": 3}
 
 
+@router.post("/drafts/rebuild")
+def rebuild_drafts(today: str | None = None) -> dict:
+    """Recompute links and every real card now (cards also refresh after each ingest). today=YYYY-MM-DD for demos."""
+    import datetime as dt
+    from . import memory, proactive
+    memory.rebuild()
+    n = proactive.rebuild_all(dt.date.fromisoformat(today) if today else None)
+    return {"ok": True, "changed": n, **list_drafts("open")}
+
+
 @router.get("/drafts/{draft_id}")
 def get_draft(draft_id: str) -> dict:
     return _card(_get(draft_id))
