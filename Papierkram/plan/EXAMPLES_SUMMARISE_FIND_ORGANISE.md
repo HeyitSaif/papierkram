@@ -192,3 +192,54 @@ The insurer's letter is a phone photo in German: `ids: [$(id anforderung_einkomm
 > - **Dec 18:** income proof and passport photo to Krankenkasse Spree.
 
 This matches the right answer in `DEMO_EXPAT.md`.
+
+---
+
+## 2. Find
+
+**How search works:**
+- one call: `GET /search?q=…`;
+- no LLM involved: SQLite FTS5 (BM25 over the text and the 20 fields) + EmbeddingGemma vectors (text, image and audio in one space) + exact reference numbers.
+
+**What a response carries:**
+- **`mode`:** `single` opens the file, `many` shows a grid, `none` means nothing above the floors.
+- **`reason`:** why that mode.
+- **`why`:** which signals matched.
+- **`hit`:** the line that matched, with a page or a second for audio.
+
+**Where it's used:** the chat's `search_files` tool calls it, and so do the bird's ask pill and the dashboard search box.
+
+**Speed:** every search below took **9–15 ms** inside the API (`took_ms`), and under 20 ms door to door.
+
+| Query (brain) | Mode, reason | Top hits (score), matched line | |
+|---|---|---|---|
+| `lab values from November` (plus) | single: fused score 1.6× the second | **Laborbefund: Diabetes und Entzündung** (health), then the discharge letter | ✅ by meaning, English query → German lab report |
+| `the letter about my flat key` (expat) | many | 1 landlord voice memo, 2 to-do memo, 3 Wohnungsgeberbestätigung, **4 Heating repair and water pipe inspection notice** (the letter that says "key by 15.12") | ⚠️ the right letter is 4th; `Schlüssel` puts it 1st (gap 6) |
+| `492 718 305` (expat) | many: 2 files carry this reference id | **Payment Reminder** (1.03), **Anmeldung Ihrer Wohnung** (1.03); hit `«492» «718» «305»` | ✅ number with spaces, exact |
+| `12 O 345/26` (plus) | many: 2 files carry this reference id | **Landgericht Verfügung**, **Team meeting: Kanzlei Hartmann** ("Klageerwiderung … bis 23.12.2026 fällig") | ⚠️ misses the expert report, whose OCR reads "120. 345/26" (gap 7) |
+| `won't pay until the roof is fixed` (plus) | single: rank 1 in BM25 and dense | **Roof repair case with Mr. Schneider** (recording), hit at **9.57 s**: "I won't pay until the roof is fixed" | ✅ inside audio, jumps to the second |
+| `team offsite` (expat) | many | **Voice memo: German letters before Christmas**, hit at **19.14 s** ("team of sight") | ✅ inside audio despite the transcription slip |
+| `Petra Albers` (plus) | single: fused 1.6× | recording at **0.0 s** ("My neighbor, Petra Albers, saw the water"), then the expert report **page 3** | ✅ inside audio and on page 3 of a scan |
+| `Heizung Meyer 386,75` (plus) | single: rank 1 in BM25 and dense | **Heating & Plumbing Meyer Invoice** (dark, tilted phone photo), then the handwritten note "Meyer 386,75 überweisen" | ✅ inside images, incl. handwriting |
+| `late fee` (expat) | many | to-do voice memo, then **Rundfunkbeitrag Payment Reminder** (the letter says "Säumniszuschlag") | ✅ English word → German letter |
+| `Baufix` (plus) | many | expert report (page 2), handwritten note "Frist Baufix 23.12.", opposing lawyer's letter | ✅ |
+
+```bash
+curl -s "$API/search?q=492%20718%20305" | jq '{mode, reason, took_ms, top: [.results[:3][] | {title, why, hit}]}'
+```
+
+### 2a. "What's this?" from the bird
+
+**On the screen:** `POST /screen/context` (§1e) returns matching files in **0.7 s** without a model. Then the chat answers from those files. ✅
+
+**On a photo before filing:** `POST /describe` (multipart `file`) reads an image with the 4B and files nothing.
+- On the Meyer invoice photo it took **6.9 s** and returned the full text: "Heizung & Sanitär Meyer … Rechnung Nr. 2026-1207 … Summe netto 325,00 EUR …".
+- Use it for "what is this?" on a photo you don't want to keep. ✅
+
+```bash
+curl -s $API/describe -F file=@demo-data-plus/2026-12-06_rechnung_heizung_meyer.jpg | jq -r .text
+```
+
+**User:**
+- **Bird:** click it (or ⌥Space) and type. The eye button sends the screen; the answers stream from `:3000/api/chat` with `client: "bubble"`, and ⤢ opens `/dashboard?q=…`.
+- **Web app:** type in the chat. `single` opens the file in the canvas (audio starts at the hit second); `many` shows a grid.
