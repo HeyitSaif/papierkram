@@ -136,7 +136,7 @@ function Composer() {
 export function Thread() {
   return (
     <ThreadPrimitive.Root className="h-full">
-      <ComposerPrimitive.AttachmentDropzone className="group relative flex h-full flex-col bg-bg data-[dragging=true]:bg-accent-soft/40">
+      <ComposerPrimitive.AttachmentDropzone data-chat-drop="" className="group relative flex h-full flex-col bg-bg data-[dragging=true]:bg-accent-soft/40">
         <div className="pointer-events-none absolute inset-3 z-10 hidden items-center justify-center rounded-card border-2 border-dashed border-accent/60 text-sm font-medium text-accent group-data-[dragging=true]:flex">
           Drop to add to your brain
         </div>
