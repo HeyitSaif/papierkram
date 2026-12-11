@@ -45,10 +45,10 @@ The same engine serves a law firm (case files) or a practice (patient letters): 
 |---|---|---|
 | #9 reminder | #6 (same Beitragsnummer) and #15 (no payment in November) | "You haven't paid the broadcasting fee. Pay **63,08 €** by 15.12. If you don't, they can enforce it." Transfer text with recipient, amount and reference `492718305`; a calendar entry; a suggestion to set up direct debit |
 | #7 appointment | #1, #2, #3, #5, #11 already in the brain | Checklist for 12.01.2027: ✓ contract, ✓ landlord confirmation, ✓ registration, ✓ insurance proof, ⚠ only **1 of 3** payslips so far (Dec and Jan follow), ✗ passport (bring it), ✗ **biometric photo** (missing, also needed for #5/#12). Calendar entry plus a reminder 1 week before |
-| #11 payslip | #3 (religion: rk) and #13 (colleague's tip) | "You pay **114,44 €/month church tax** because you registered as Catholic. To stop it: leave the church at the Amtsgericht (~30 €); it applies from the following month." |
+| #11 payslip | #3 (religion: rk) and #13 (colleague's tip) | "You pay **114,44 €/month church tax** because you registered as Catholic. To stop it: leave the church at the Amtsgericht (~30 €), as Lukas suggested." |
 | #12 insurer | #11 payslip, #5 Versichertennummer | Draft reply (German, with her English translation), with the payslip attached and the Versichertennummer filled in. Due 18.12; photo still missing |
 | #10 plumber | #16 voice memo (offsite on 16.12) | **Clash**: "You're at the team offsite on 16.12. Drop the key at Spreeblick by 15.12." Draft short German email to the Hausverwaltung |
-| #14 moving invoice | #1 (moved for the job, no refund from employer), #13 | Starts a "Tax return 2026" folder: moving costs **1.240 €** deductible, Deutschkurs 180 € (#15) maybe too; deadline for the voluntary return 31.07.2027 |
+| #14 moving invoice | #1 (moved for the job, no refund from employer), #13 | Starts a "Tax return 2026" folder: moving costs **1.240 €** deductible; deadline for the voluntary return 31.07.2027 |
 | Any file | Masking | Digests show only the last 4 characters of the Steuer-ID, Versichertennummer and IBAN. The pitch line: "ChatGPT would have seen all of this; Papierkram sent **0 bytes**." |
 
 ## Questions for the demo, with the right answers

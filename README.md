@@ -20,6 +20,7 @@ A private, offline brain for your files: drop in letters, PDFs, menus, voice mem
 ## Start here
 0. [`TEAM.md`](TEAM.md): who owns which folder, the branches, `./scripts/setup.sh`.
 0. [`Papierkram/plan/BRAIN_HUB.md`](Papierkram/plan/BRAIN_HUB.md): **the plan for every client**: which model does what, search, the 8 tools, drop zone, pointing at files, the floating assistant, build list.
+0. [`Papierkram/plan/V2_PLAN.md`](Papierkram/plan/V2_PLAN.md): **v2, the proactive brain**: drop a file, get a ready draft, with memory across files. Today's slice per person, demo, decisions.
 0a. [`Papierkram/plan/API_GUIDE.md`](Papierkram/plan/API_GUIDE.md): **frontend team, start here.** How to build against the models and brain on Saif's laptop through one shared URL (`scripts/share.sh`), every route with real responses, voice modes.
 0b. [`Papierkram/plan/POSITIONING.md`](Papierkram/plan/POSITIONING.md): who it is for (healthcare, law firms), competitors, pitch-deck outline. Owner: Gökhan.
 0c. [`Papierkram/plan/DEMO_PLUS.md`](Papierkram/plan/DEMO_PLUS.md): the wider test set (invoices, patient file, court case) and the due-soon check. Test files only, never personal data.
