@@ -2,6 +2,11 @@
 
 A private, offline brain for your files: drop in letters, PDFs, menus, voice memos and meeting notes; a local model answers 20 questions about each, files it by category and date, and you find anything by chatting. The right half of the screen shows the answer: a grid, the file itself, or a generated view.
 
+## Read first
+
+- **Technical documentation:** [`docs/TECHNICAL.md`](docs/TECHNICAL.md): architecture, why each model, how we made it accurate and fast, with the measured numbers.
+- **Pitch package:** [`Papierkram/pitch/README.md`](Papierkram/pitch/README.md): the final video, deck, script and submission document.
+
 ## Folder map
 
 | Folder | What it holds | In git |

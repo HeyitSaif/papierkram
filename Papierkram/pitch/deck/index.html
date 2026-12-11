@@ -143,6 +143,19 @@
   .s8 td.fig { color: var(--ink); font-weight: 600; }
   .s8 .band { position: absolute; left: 110px; right: 110px; top: 868px; background: var(--ink); color: #F3EFE6; border-radius: 20px; padding: 26px 36px; font-size: 28px; line-height: 1.45; }
   .s8 .band b { color: #fff; }
+
+  .s8b .wrap { position: absolute; left: 110px; right: 110px; top: 80px; }
+  .s8b h2 { font-size: 72px; margin-top: 18px; }
+  .s8b .cols { position: absolute; left: 110px; right: 110px; top: 280px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 90px; }
+  .s8b h3 { font-family: var(--serif); font-size: 46px; font-weight: 700; margin: 0 0 8px; }
+  .s8b .sub { font-size: 26px; color: var(--ink2); margin: 0 0 22px; line-height: 1.35; }
+  .s8b .r { display: flex; justify-content: space-between; align-items: baseline; gap: 30px; border-top: 2px solid var(--rule); padding: 14px 0; font-size: 28px; color: var(--ink2); }
+  .s8b .r:last-child { border-bottom: 2px solid var(--rule); }
+  .s8b .r b { font-family: var(--mono); font-size: 30px; color: var(--ink); white-space: nowrap; }
+  .s8b .r b i { font-style: normal; color: var(--ink2); }
+  .s8b .band { position: absolute; left: 110px; right: 110px; top: 800px; background: var(--ink); color: #F3EFE6; border-radius: 20px; padding: 26px 36px; font-size: 28px; line-height: 1.45; }
+  .s8b .band b { color: #fff; }
+  .s8b .fine { position: absolute; left: 110px; bottom: 26px; font-size: 24px; color: var(--ink2); }
   .s8 .fine { position: absolute; left: 110px; bottom: 26px; font-size: 24px; color: var(--ink2); }
 
   /* 9 close */
@@ -308,6 +321,34 @@
   </table>
   <div class="band"><b>OpenAI-compatible endpoints on 127.0.0.1. No cloud, no API keys.</b><br>Built to move to AMD's Lemonade server, which serves the same API.</div>
   <p class="fine">Numbers measured on the team's laptop (MacBook, M4 Pro), not on AMD hardware.</p>
+</section>
+
+<!-- 8b · Accurate and fast -->
+<section class="slide s8b" id="s8b">
+  <div class="wrap">
+    <p class="eyebrow">How we made it trustworthy and fast</p>
+    <h2>Models read. Plain code decides.</h2>
+  </div>
+  <div class="cols">
+    <div>
+      <h3>Accurate</h3>
+      <p class="sub">Code checks every date, amount and IBAN against the letter. Every number on a card shows the line it came from.</p>
+      <div class="r">Amounts due, 2B model alone → with rules <b><i>1/7 →</i> 7/7</b></div>
+      <div class="r">Key dates, alone → with rules <b><i>10/12 →</i> 12/12</b></div>
+      <div class="r">Chat answers, demo checks <b>80/80</b></div>
+      <div class="r">Right file in the top 3, 30 test searches <b>30/30</b></div>
+    </div>
+    <div>
+      <h3>Fast</h3>
+      <p class="sub">Small model per job, loaded once, tuned flag by flag and measured after every change.</p>
+      <div class="r">Memory for all four models <b><i>13.9 →</i> 4.1 GB</b></div>
+      <div class="r">Reading a letter scan <b><i>8.7 →</i> 3.6 s</b></div>
+      <div class="r">Extracting ~20 fields, per file <b><i>8.9 →</i> 4.2 s</b></div>
+      <div class="r">Search, including the query vector <b>13–125 ms</b></div>
+    </div>
+  </div>
+  <div class="band"><b>Why these models:</b> Qwen3.5-4B passed 80/80 checks at 6.4 s per answer; a 3B rival passed 74/80 at 22 s. The 2B plus rules beats the 4B alone at half the time per file.</div>
+  <p class="fine">Measured on the team's laptop (M4 Pro). Details: docs/TECHNICAL.md §2, §4, §5.</p>
 </section>
 
 <!-- 9 · Other lives + close -->
