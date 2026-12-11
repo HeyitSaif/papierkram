@@ -34,3 +34,13 @@ notes/lang-bench-2026-12-11/*.sqlite*
 notes/lang-bench-2026-12-11/*.f32
 notes/lang-bench-2026-12-11/go_server
 /data/reports/
+
+# Media kept on disk, not in git (repo size limit 50 MB). Final videos ship in the submission zip.
+Papierkram/pitch/**/*.mp4
+Papierkram/pitch/**/*.wav
+Papierkram/pitch/**/*.mp3
+Papierkram/pitch/**/*.ttf
+notes/video-2026-12-11/**/*.mp4
+notes/**/*.png
+notes/**/*.jpg
+Papierkram/pitch/video/assets/
