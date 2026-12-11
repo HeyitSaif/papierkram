@@ -8,6 +8,7 @@ import time
 
 from . import embed, store
 from .ingest import norm_id
+from .memory import _fold
 
 # ---------------------------------------------------------------- vocab
 STOP = set("""
@@ -165,6 +166,45 @@ def card(row: dict, score: float = 0.0, why: list[str] | None = None, hit: dict 
 
 
 # ---------------------------------------------------------------- search
+# reference facets compared folded, like memory._fold: OCR and speech mix up O/0 and l/i/1 ("12 O 345/26" -> "120. 345/26")
+_FOLDED_NORM = "replace(replace(replace(norm, 'o', '0'), 'l', '1'), 'i', '1')"
+
+
+def _id_spans(q: str) -> list[str]:
+    """The whole query, each token, and each run of tokens that could be one id written with spaces: starts and ends with a
+    digit token, inner tokens have a digit or are 1-2 letters ("12 O 345/26", "492 718 3O5", "Az. 12 O 345/26")."""
+    toks = tokenize(q)
+    out = [q] + toks
+    for i, a in enumerate(toks):
+        if not re.search(r"\d", a):
+            continue
+        for j in range(i + 1, min(i + 6, len(toks))):
+            b = toks[j]
+            if not (re.search(r"\d", b) or re.fullmatch(r"[A-Za-z]{1,2}", b)):
+                break
+            if re.search(r"\d", b):
+                out.append(" ".join(toks[i:j + 1]))
+    return out
+
+
+def exact_ids(q: str) -> list[str]:
+    """Files that carry a reference id written in the query (O/0 and l/i/1 folded on both sides), or whose name is the query."""
+    exact: list[str] = []
+    for span in _id_spans(q):
+        n = norm_id(span)
+        if len(n) < 6 or not re.search(r"\d", n):
+            continue
+        f = _fold(n)
+        for r in store.q(f"SELECT DISTINCT id FROM facets WHERE facet='ref' AND ({_FOLDED_NORM}=? OR {_FOLDED_NORM} LIKE ?)",
+                         (f, f"%{f}%")):
+            if r["id"] not in exact:
+                exact.append(r["id"])
+    for r in store.q("SELECT id FROM files WHERE lower(name)=? OR lower(path) LIKE ?", (q.lower(), f"%/{q.lower()}")):
+        if q and r["id"] not in exact:
+            exact.append(r["id"])
+    return exact
+
+
 def search(q: str, kind: str | None = None, category: str | None = None, date_from: str | None = None,
            date_to: str | None = None, limit: int = 20) -> dict:
     t0 = time.time()
@@ -176,16 +216,7 @@ def search(q: str, kind: str | None = None, category: str | None = None, date_fr
     snippets: dict[str, str] = {}
 
     # exact reference id / file name
-    exact: list[str] = []
-    for tok in [q] + tokenize(q):
-        n = norm_id(tok)
-        if len(n) >= 6 and re.search(r"\d", n):
-            for r in store.q("SELECT DISTINCT id FROM facets WHERE facet='ref' AND (norm=? OR norm LIKE ?)", (n, f"%{n}%")):
-                if r["id"] not in exact:
-                    exact.append(r["id"])
-    for r in store.q("SELECT id FROM files WHERE lower(name)=? OR lower(path) LIKE ?", (q.lower(), f"%/{q.lower()}")):
-        if q and r["id"] not in exact:
-            exact.append(r["id"])
+    exact = exact_ids(q)
 
     # BM25
     fq = fts_query(terms)
