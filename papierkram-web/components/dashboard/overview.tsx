@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { thumbUrl, type DeadlineEvent, type ItemCard } from "@/lib/brain";
 import { useCanvas } from "@/lib/canvas-store";
 import { Bird } from "./bird";
+import { TodayCards } from "./today-cards";
 import { daysUntil, useBrain, type Section, type Stats } from "./use-brain";
 
 const open = (id: string) => useCanvas.getState().show({ type: "viewer", id });
@@ -183,6 +184,7 @@ export function Overview() {
         <div className="dk-brand"><Bird size={30} /><span>Papierkram</span></div>
         <TrustStrip stats={stats} />
       </header>
+      <TodayCards />
       <Tiles stats={stats} review={review} />
       <div className="dk-grid">
         <Deadlines section={deadlines} />

@@ -130,6 +130,6 @@ export type DraftCard = {
   checklist: { label: string; state: "have" | "missing" | "bring" | "partial"; item_id?: string; note?: string }[] | null;
   checks: { name: string; ok: boolean; note?: string }[];   // a failed check sets status "blocked"; the card still shows
   sources: { item_id: string; title: string; why: string; quote?: string }[];
-  outputs: ("copy" | "ics" | "mailto" | "pdf" | "qr" | "zip")[];
+  outputs: ("copy" | "ics" | "epc" | "print" | "txt" | "mailto" | "pdf" | "qr" | "zip")[];  // epc = GiroCode text (GET /drafts/{id}/epc)
   updated_at: string;
 };

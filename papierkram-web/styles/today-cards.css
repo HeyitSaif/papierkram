@@ -1,0 +1,42 @@
+/* v2 proactive cards on the overview (components/dashboard/today-cards.tsx). Same tokens as dashboard.css. */
+.tc-wrap { display: flex; flex-direction: column; }
+.tc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+.tc-card { background: var(--card); border-radius: 18px; padding: 18px 20px 14px; display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 0 0 .5px var(--hair), 0 1px 2px rgba(0,0,0,.03), 0 8px 24px -12px rgba(0,0,0,.08); }
+.tc-blocked { box-shadow: 0 0 0 1px rgba(255,149,0,.45), 0 8px 24px -12px rgba(0,0,0,.08); }
+.tc-head { display: flex; align-items: center; gap: 6px; }
+.tc-kind { font: 600 11.5px/20px var(--sys); padding: 0 9px; border-radius: 10px; color: #fff; background: var(--blue); }
+.tc-kind.tc-appointment-checklist { background: #5E5CE6; }
+.tc-kind.tc-reply-letter { background: #AC8E68; }
+.tc-ready { background: #E8F8EC; color: #1E7A36; }
+.tc-title { font: 700 17px/22px var(--disp); letter-spacing: -.015em; margin: 0; }
+.tc-why { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.tc-slots { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.03); }
+.tc-slot { display: contents; }
+.tc-k { color: var(--ink-3); font-size: 12px; }
+.tc-v { font-size: 13px; font-weight: 600; }
+.tc-check { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.tc-check li { display: grid; grid-template-columns: 16px auto 1fr; align-items: center; gap: 6px; font-size: 13px; }
+.tc-check li > :last-child { justify-self: end; text-align: right; }
+.tc-have svg { color: var(--green); }
+.tc-partial svg, .tc-bring svg { color: var(--orange); }
+.tc-missing svg { color: var(--red); }
+.tc-missing .tc-label { font-weight: 600; }
+.tc-letter { display: flex; flex-direction: column; gap: 6px; }
+.tc-gloss { margin: 0; font-size: 13px; color: var(--ink-2); font-style: italic; }
+.tc-body { margin: 0; padding: 12px 14px; border-radius: 12px; background: #FBFAF7; border: .5px solid var(--hair);
+  font: 12.5px/1.55 Georgia, "Times New Roman", serif; white-space: pre-wrap; max-height: 320px; overflow: auto; width: 100%; color: var(--ink); }
+textarea.tc-body { resize: vertical; }
+.tc-fails { list-style: none; margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--orange-bg); color: #8A4B00; font-size: 12.5px; }
+.tc-fails li { display: flex; align-items: center; gap: 6px; }
+.tc-ok { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #1E7A36; }
+.tc-src { font-size: 12px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.tc-link { background: none; border: 0; padding: 0; color: var(--blue); font: inherit; font-size: 12px; text-align: left; }
+.tc-link:hover { text-decoration: underline; }
+.tc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; border-top: .5px solid var(--hair); }
+.tc-actions button, .tc-actions a { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 8px;
+  border: 0; background: rgba(0,0,0,.05); color: var(--ink); font: 600 12px/1 var(--sys); text-decoration: none; }
+.tc-actions .tc-primary { background: var(--blue); color: #fff; }
+.tc-actions .tc-primary:disabled { opacity: .4; }
+.tc-actions .tc-quiet { background: transparent; color: var(--ink-3); }
+.tc-grow { flex: 1; }
