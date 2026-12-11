@@ -1,0 +1,51 @@
+1
+00:00:00,120 --> 00:00:03,196
+Papierkram reads your paperwork on your own laptop.
+
+2
+00:00:03,453 --> 00:00:05,566
+A newcomer's Blue Card checklist.
+
+3
+00:00:05,753 --> 00:00:08,364
+Ready before you ask. Never uploaded.
+
+4
+00:00:09,067 --> 00:00:16,929
+Tom moved to Berlin in September. Every week, another German letter, with his tax ID, his salary and his bank details.
+
+5
+00:00:17,600 --> 00:00:26,886
+He won't paste them into a cloud chatbot. Papierkram reads them right here, on this laptop: it prepares the work before he asks, and answers when he does.
+
+6
+00:00:27,566 --> 00:00:35,967
+Nobody has typed anything yet, and two jobs are already prepared: a reply to his health insurer, and a checklist for his Blue Card appointment.
+
+7
+00:00:36,700 --> 00:00:45,403
+Now a new letter arrives: a payment reminder, in German. He drops it in. A local model reads it, and plain code checks every date and amount.
+
+8
+00:00:46,166 --> 00:00:55,866
+Seconds later, the work is done: pay sixty-three euros eight. The IBAN is checked, the late fee adds up, and his November statement shows no payment.
+
+9
+00:00:56,532 --> 00:01:02,673
+His Blue Card appointment: four of seven documents ready, and what is missing: a biometric photo.
+
+10
+00:01:03,399 --> 00:01:11,339
+His insurer needs that photo too. The reply is already written in German, with an English summary, and waits until the photo exists.
+
+11
+00:01:12,065 --> 00:01:18,972
+And it is reactive. He asks: did I pay the radio fee? It answers from his own files, and names them.
+
+12
+00:01:19,665 --> 00:01:35,947
+All of it runs on this laptop: four small open models behind OpenAI-compatible endpoints. Qwen 3.5 reads and chats, EmbeddingGemma searches, Moonshine listens. No cloud, no API keys, and built to move to AMD's Lemonade server.
+
+13
+00:01:36,598 --> 00:01:40,650
+Papierkram. Your paperwork, understood. Simply yours.

@@ -1,0 +1,7 @@
+1
+00:00:00,120 --> 00:00:02,232
+A court deadline, worked out.
+
+2
+00:00:02,600 --> 00:00:08,555
+A law firm asks when to answer the court. By the twenty-third of December, and the hearing is in February.

@@ -1,0 +1,7 @@
+1
+00:00:00,120 --> 00:00:02,139
+A household's bills, checked.
+
+2
+00:00:02,500 --> 00:00:12,107
+Same engine, other lives. A household: two IBANs that fail the checksum, caught before anyone pays, and a duplicate scan spotted on upload.

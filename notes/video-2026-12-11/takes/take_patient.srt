@@ -1,0 +1,7 @@
+1
+00:00:00,120 --> 00:00:02,000
+A patient's next appointments.
+
+2
+00:00:02,366 --> 00:00:08,008
+A doctor's office: the insurer wants the discharge letter, and the reply is already prepared.
