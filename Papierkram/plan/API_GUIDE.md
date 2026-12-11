@@ -1,5 +1,7 @@
 # API guide for the frontend team and its AI agents
 
+**Big picture first:** [BRAIN_HUB.md](BRAIN_HUB.md) (how tools, embeddings, search, the drop zone and the floating assistant fit together). This page is the route reference.
+
 **Read this first** if you build UI (Lily, Matteo) or test use cases (Gökhan), or if you are an AI agent working for them.
 Owner: Saif (backend and models). Last checked: 2026-12-11 against the running stack.
 
