@@ -35,6 +35,11 @@ EMBED_DIM = 768
 
 WORKERS = int(os.environ.get("PAPIERKRAM_WORKERS", "2"))
 
+# Tesseract OCR (CPU, ~0.3 s a page): photos and scans are findable by their words within a second of upload,
+# and every page of a scanned PDF is read (the 4B vision model reads the image / page 1). PAPIERKRAM_OCR=0 turns it off.
+OCR = os.environ.get("PAPIERKRAM_OCR", "1") != "0"
+OCR_MAX_PAGES = int(os.environ.get("PAPIERKRAM_OCR_MAX_PAGES", "30"))
+
 
 def ensure_dirs() -> None:
     for d in (BRAIN, INDEX_DIR, THUMBS, WORK, INBOX):

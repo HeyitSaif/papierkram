@@ -32,6 +32,7 @@ One line for intros: *A private, offline brain for your paperwork, notes and voi
 |---|---|---|
 | Start-up | `./scripts/up.sh` loads all 4 models once, warms them, starts API + web; ~8 GB RAM | status table |
 | Ingest | Drop a photo, PDF, audio or text file: searchable in ~1 s, read, filed and digested in 15–100 s | 10 demo files + 1 live upload |
+| OCR | Tesseract reads photos and scans at upload (~0.2 s), every page of a scanned PDF (10 pages ~4 s); the 4B still reads page 1 | `pytest` 16/16 incl. a 3-page scan |
 | Search | "food menu" → 3 menus; tax number → the letter; "Frau Schneider" → memo at 0:19; nonsense → nothing | `curl /search`, browser walk |
 | Chat: find | Real tool calls; the user's own words are searched too (no guessed filters); a clear match answers directly | `./scripts/ask.sh` |
 | Chat: understand | `read_files` (API `/context`) gives the model facts + best passages + linked files: "what does the Finanzamt want from me?" answers with deadline, extension, late fee and tax number from 2 files; "what's going on with my flat?" connects 4 files | `scripts/demo_check.py` |
@@ -72,7 +73,7 @@ One line for intros: *A private, offline brain for your paperwork, notes and voi
 | 8765 | FastAPI | Brain API: ingest, filing, hybrid search, files | 0.1 GB |
 | 3000 | Next.js | assistant-ui chat (left) + canvas (right) | 0.1 GB |
 
-- **Ingest:** save → instant index row → read (pdftotext / vision / speech) → 20 verticals → file + digest → embeddings.
+- **Ingest:** save → instant index row (+ Tesseract OCR for photos and scans, ~0.2 s) → read (pdftotext / 4B vision / speech; Tesseract for every page of a scan) → 20 verticals → file + digest → embeddings.
 - **Search:** BM25 + vectors fused with RRF, DE↔EN synonyms; the result is single, many or none.
 - **Chat:** the model calls one of 5 tools, and the canvas follows the tool result, never the model's text.
 
@@ -153,6 +154,7 @@ Backup: the video from 16:30, plus the brain is pre-ingested, so search and view
 - Every model loads once in its own server; speech-to-text has its own (:8091); embeddings go 64 per request.
 - A separate extraction server on the 2B, so chat stays fast while files are read.
 - 768-d float32 vectors, numpy cosine, per-kind floors.
+- **Tesseract OCR layer** (CPU, no model): photos and scans are findable by their words ~1 s after upload; every page of a scanned PDF is read (10 pages in ~4 s); the 4B still reads the image / page 1, and Tesseract's text is the fallback. `PAPIERKRAM_OCR=0` turns it off.
 - `render_canvas` checks every file id and gives the model the stored values (fix from 11 Dec).
 - Own paper-and-ink look; TOKENS.md wins over older notes.
 

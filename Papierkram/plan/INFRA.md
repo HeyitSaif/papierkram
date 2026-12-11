@@ -47,7 +47,8 @@ It reuses anything already running, so running it twice is safe.
 browser :3000 ──/api/chat──► Next route ──streamText──► :8080 Qwen3.5-4B (tool calls)
         │                         └─ tools ──/api/brain/*──► :8765 brain API
         └──/api/brain/* (proxy, same origin)──────────────► :8765 brain API
-:8765 ingest worker ─┬─ image/scan → :8080 vision (read the page to text)
+:8765 upload ──────── image/scan → Tesseract (CPU, ~0.2 s) → searchable by its words at once
+:8765 ingest worker ─┬─ image/scan → :8080 vision (read the page to text); scan pages 2+ → Tesseract
                      ├─ text → :8081 extraction (20 verticals, JSON schema)
                      ├─ audio → :8091 speech-to-text (models already in memory)
                      └─ all → :8090 embeddings (batches of 64) → SQLite + numpy

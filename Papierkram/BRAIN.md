@@ -38,6 +38,7 @@
 | 2026-12-11 | Own neutral look with one red accent, no existing design system | `design/README.md` |
 | 2026-12-11 | **Chat stays on Qwen3.5-4B** (Saif). 9B and Qwen4 stay on disk, not started | `plan/INFRA.md` |
 | 2026-12-11 | **Every model loads once and stays in memory.** Speech-to-text moved from a new process per file to its own server on :8091; embeddings sent 64 per request; `./scripts/up.sh` starts, warms and checks all six processes (~8 GB) | `plan/INFRA.md` |
+| 2026-12-11 | **Tesseract OCR layer added** next to the 4B's vision: instant words for photos and scans, every page of a scanned PDF (only page 1 before), fallback when the 4B fails. English data only until `deu` is installed; search folds umlauts | `plan/ARCHITECTURE.md` |
 
 ## Open questions
 

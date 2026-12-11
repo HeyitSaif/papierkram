@@ -139,9 +139,15 @@ def ingest_bytes(name: str, data: bytes, mime: str | None = None, mtime: float |
                 if png:
                     media.write_thumb(png, item_id)
                     img_for_vec, width, height = media.image_for_model(png, 896)
+                if len(text.strip()) < 40:  # a scan: Tesseract reads page 1 now, every page in the background
+                    page_texts = []
+                    scan = media.pdf_page_png(dest, 1, 200)
+                    if scan:
+                        text, tm["ocr_fast"] = media.ocr_image(scan, timeout=8)
             elif kind == "image":
                 img_for_vec, width, height = media.image_for_model(data, 896)
                 media.write_thumb(data, item_id)
+                text, tm["ocr_fast"] = media.ocr_image(data, timeout=8)  # findable by its words within a second
             elif kind in ("audio", "video"):
                 wav = media.to_wav16k(dest, item_id)
                 dur = media.duration(wav)
@@ -187,6 +193,15 @@ def _write_fts(item_id: str, title: str = "", refs: str = "", entities: str = ""
 
 
 # ---------------------------------------------------------------- steps 3 (slow), 5-9
+def _vision(jpeg: bytes) -> tuple[str, dict]:
+    """The 4B reads the image; on an error the caller falls back to Tesseract's text."""
+    try:
+        return extract.vision_transcribe(jpeg)
+    except Exception as e:
+        log.warning("vision failed, using Tesseract text: %s", e)
+        return "", {"error": str(e)[:200]}
+
+
 def process(item_id: str) -> None:
     row = store.get_file(item_id)
     if not row:
@@ -201,18 +216,31 @@ def process(item_id: str) -> None:
     # step 3, slow part: vision OCR, scanned PDFs, speech-to-text
     t = time.time()
     use_vision = False
+    ocr_extra = ""  # Tesseract's reading of what the 4B also read: indexed for search only (a second chance at ids)
     if kind == "image":
-        jpeg, _, _ = media.image_for_model(src.read_bytes())
-        text, info = extract.vision_transcribe(jpeg)
-        tm["vision"] = info
-        use_vision = True
-    elif kind == "pdf" and len(text.strip()) < 40:
+        data = src.read_bytes()
+        ocr_text, tm["ocr"] = media.ocr_image(data)
+        jpeg, _, _ = media.image_for_model(data)
+        vtext, tm["vision"] = _vision(jpeg)
+        text = vtext or ocr_text  # the 4B is busy or down: Tesseract's text still gets filed
+        use_vision = bool(vtext)
+        ocr_extra = ocr_text if vtext else ""
+    elif kind == "pdf" and len(media.pdf_text(src)[0].strip()) < 40:  # a scan: no text layer
+        page_ocr, tm["ocr"] = media.ocr_pdf(src)  # every page, ~0.5 s each, 4 at a time
         png = media.pdf_page_png(src, 1, 150)
+        vtext = ""
         if png:
             jpeg, _, _ = media.image_for_model(png)
-            text, info = extract.vision_transcribe(jpeg)
-            tm["vision"] = info
-            use_vision = True
+            vtext, tm["vision"] = _vision(jpeg)  # the 4B reads page 1 (letterhead, sender, date) best
+        page_texts = [vtext or (page_ocr[0] if page_ocr else "")] + page_ocr[1:]
+        text = "\n\n".join(pt for pt in page_texts if pt)
+        use_vision = bool(vtext)
+        ocr_extra = page_ocr[0] if vtext and page_ocr else ""
+        stmts = [("DELETE FROM chunks WHERE id=?", (item_id,))]
+        if len(page_texts) > 1:
+            stmts += [("INSERT INTO chunks VALUES (?,?,?,?,?,?)", (item_id, i, None, None, i + 1, pt[:20000]))
+                      for i, pt in enumerate(page_texts)]
+        store.tx(stmts)
     elif kind in ("audio", "video"):
         wav = config.WORK / f"{item_id}.16k.wav"
         if not wav.exists():
@@ -304,9 +332,10 @@ def process(item_id: str) -> None:
     _write_fts(item_id, title=v["title"], refs=refs_field, entities=entities, keywords=" ".join(v["keywords"]),
                questions=" ".join(v["questions"]),
                summary=" ".join([v["summary"], v.get("doc_type") or ""] + v["actions"] + v["decisions"]),
-               items=" ".join(i.get("name", "") for i in v["items"]), full_text=text[:200_000])
+               items=" ".join(i.get("name", "") for i in v["items"]),
+               full_text=(text + ("\n\n" + ocr_extra if ocr_extra else ""))[:200_000])
 
-    doc = " ".join([v["summary"], " ".join(v["keywords"]), " ".join(v["questions"]), plain[:1500]])
+    doc =" ".join([v["summary"], " ".join(v["keywords"]), " ".join(v["questions"]), plain[:1500]])
     store.put_vectors(item_id, "text", [(embed.texts([embed.doc_text(v["title"], doc)])[0], 0, None, None)])
     chunk_rows = store.q("SELECT chunk, start_s, end_s, page, text FROM chunks WHERE id=? ORDER BY chunk", (item_id,))
     if not chunk_rows and len(plain) > 2500:  # long text: 1,500-char windows

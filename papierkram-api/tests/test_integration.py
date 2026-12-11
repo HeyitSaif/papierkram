@@ -76,3 +76,21 @@ def test_audio_has_timed_transcript(brain):
     assert brain["tts_de.wav"] in ids
     hit = next(x for x in r["results"] if x["id"] == brain["tts_de.wav"]).get("hit") or {}
     assert hit.get("start_s") is not None
+
+
+def test_scanned_pdf_every_page_searchable(brain):
+    """3-page scan: the 4B reads page 1, Tesseract reads all pages; a number only on page 3 is found."""
+    from test_unit import scan_pdf
+
+    from papierkram import ingest, search, store
+
+    pdf = scan_pdf([["Hausverwaltung Mueller", "Mietvertrag Anlage"], ["Seite 2 Hausordnung"],
+                    ["Seite 3", "Vertragsnummer QK-99812"]])
+    res, needs_bg = ingest.ingest_bytes("2026-12-03_scan_mietvertrag.pdf", pdf)
+    assert needs_bg
+    assert "Hausverwaltung" in (store.get_file(res["id"])["full_text"] or "")  # instant: Tesseract page 1
+    ingest.process(res["id"])
+    pages = store.q("SELECT page, text FROM chunks WHERE id=? ORDER BY chunk", (res["id"],))
+    assert [p["page"] for p in pages] == [1, 2, 3]
+    assert "QK-99812" in pages[2]["text"]
+    assert res["id"] in [x["id"] for x in search.search("QK-99812")["results"]]

@@ -122,14 +122,14 @@ footer { font:400 12px/16px var(--mono); color:var(--ink-3); text-align:center; 
 
     <rect x="180" y="170" width="480" height="64" rx="8" fill="#FFFDF8" stroke="#1A1714"/>
     <text x="420" y="196" text-anchor="middle" font-family="IBM Plex Serif, Georgia, serif" font-size="17" font-weight="600" fill="#1A1714">The back office (Brain API)  :8765</text>
-    <text x="420" y="218" text-anchor="middle" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="13" fill="#4A433C">Takes in files, files them, searches them (Python, FastAPI)</text>
+    <text x="420" y="218" text-anchor="middle" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="13" fill="#4A433C">Takes in files, reads scans (Tesseract), files and searches them</text>
 
     <line x1="660" y1="202" x2="696" y2="202" stroke="#1A1714" stroke-width="1.2" marker-end="url(#ar)"/>
     <rect x="700" y="170" width="220" height="64" rx="8" fill="#E9E2D5" stroke="#BDB3A2"/>
     <text x="810" y="196" text-anchor="middle" font-family="IBM Plex Serif, Georgia, serif" font-size="17" font-weight="600" fill="#1A1714">The filing cabinet</text>
     <text x="810" y="218" text-anchor="middle" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="13" fill="#4A433C">Folders + a database on disk</text>
 
-    <path d="M420 234 L420 266 M367 266 L819 266" fill="none" stroke="#1A1714" stroke-width="1.2"/>
+    <path d="M420 234 L420 266 M141 266 L819 266" fill="none" stroke="#1A1714" stroke-width="1.2"/>
     <line x1="367" y1="266" x2="367" y2="296" stroke="#1A1714" stroke-width="1.2" marker-end="url(#ar)"/>
     <line x1="593" y1="266" x2="593" y2="296" stroke="#1A1714" stroke-width="1.2" marker-end="url(#ar)"/>
     <line x1="819" y1="266" x2="819" y2="296" stroke="#1A1714" stroke-width="1.2" marker-end="url(#ar)"/>
@@ -184,7 +184,7 @@ footer { font:400 12px/16px var(--mono); color:var(--ink-3); text-align:center; 
       <h3>Front desk: Qwen3.5-4B</h3>
       <p class="meta">port 8080 · 4 billion numbers · made by Alibaba (Qwen), free to use</p>
       <p>The one you chat with. It reads your question, decides which <b>tool</b> to use (for example "search the files for Finanzamt"), looks at what comes back, and writes the answer.</p>
-      <p>It is also the <b>eyes</b>: when you drop in a photo or a scanned letter, it first reads out all the text in it (this is our OCR).</p>
+      <p>It is also the <b>eyes</b>: when you drop in a photo or a scanned letter, it reads out all the text in it. A small classic OCR program, Tesseract, does a quick first reading before it.</p>
       <p class="like">Like a receptionist: doesn't keep the files, but knows who to ask and explains the result to you.</p>
     </div>
     <div class="card">
@@ -216,7 +216,7 @@ footer { font:400 12px/16px var(--mono); color:var(--ink-3); text-align:center; 
       <p>About 1 second until you can find it by its words; 15–100 seconds until it is fully read and filed.</p>
       <ol class="steps">
         <li><b>1. Saved</b>The back office keeps a copy.<em>Brain API</em></li>
-        <li><b>2. Read</b>PDFs with text are read directly; photos and scans are read by the front desk; audio goes to the typist.<em>pdftotext, 4B or Moonshine</em></li>
+        <li><b>2. Read</b>PDFs with text are read directly. Photos and scans: Tesseract reads them in a blink, then the front desk reads them properly. Audio goes to the typist.<em>pdftotext, Tesseract + 4B, Moonshine</em></li>
         <li><b>3. 20 questions</b>Sender, deadline, amount, what to do…<em>Form filler (2B)</em></li>
         <li><b>4. Filed</b>Put in a folder like <code>tax/2026-11/</code> with a short summary.<em>Filing cabinet</em></li>
         <li><b>5. Meaning saved</b>Its "meaning numbers" are stored for search.<em>Librarian</em></li>
@@ -289,7 +289,8 @@ footer { font:400 12px/16px var(--mono); color:var(--ink-3); text-align:center; 
     <thead><tr><th>Who asks</th><th>Asks whom</th><th>For what</th></tr></thead>
     <tbody>
       <tr><td>The website's chat</td><td>Front desk :8080</td><td>Answer the question, choose tools. Uses the Vercel AI SDK.</td></tr>
-      <tr><td>The back office</td><td>Front desk :8080</td><td>Read out the text in a photo or scan (OCR).</td></tr>
+      <tr><td>The back office</td><td>Tesseract (a small program, not an AI model)</td><td>Quick first reading of photos and scans, about 0.2 s; reads every page of a scanned PDF.</td></tr>
+      <tr><td>The back office</td><td>Front desk :8080</td><td>Read out the text in a photo or scan properly (page 1 of a scan).</td></tr>
       <tr><td>The back office</td><td>Form filler :8081</td><td>Fill in the 20 questions for a new file.</td></tr>
       <tr><td>The back office</td><td>Librarian :8090</td><td>Turn text, photos and audio into "meaning numbers".</td></tr>
       <tr><td>The back office</td><td>Typist :8091</td><td>Turn a voice memo into text.</td></tr>
@@ -333,6 +334,8 @@ footer { font:400 12px/16px var(--mono); color:var(--ink-3); text-align:center; 
     <dt>KV cache</dt><dd>The model's short-term memory of the current conversation.</dd>
     <dt>Context (16k)</dt><dd>How much text the model can keep in mind at once, about 16,000 word pieces.</dd>
     <dt>Speculative decoding / MTP</dt><dd>Guess the next words ahead and check them in one go: faster, same answer.</dd>
+    <dt>OCR</dt><dd>"Optical character recognition": reading the text in a picture.</dd>
+    <dt>Tesseract</dt><dd>A free, classic OCR program. No AI model, runs on the processor, very fast.</dd>
     <dt>Speech-to-text (STT)</dt><dd>Turning spoken audio into written text.</dd>
     <dt>Lemonade</dt><dd>AMD's tool for running local models on Ryzen AI laptops.</dd>
   </dl>
@@ -347,7 +350,7 @@ footer { font:400 12px/16px var(--mono); color:var(--ink-3); text-align:center; 
   <details><summary>What happens if the Wi-Fi is off?</summary><p>Nothing changes. Everything, including the models and fonts, is on the laptop. The internet is only used for git.</p></details>
   <details><summary>How do I start everything?</summary><p>In the project folder run <code>./scripts/up.sh</code>. It starts the four models, warms them up, starts the back office and the website, and prints a table. Then open <code>http://127.0.0.1:3000</code>. <code>./scripts/up.sh status</code> shows the table again; <code>./scripts/down.sh</code> stops everything.</p></details>
   <details><summary>Which part do I work on?</summary><p>A, models and files: the form filler, typist and librarian (<code>papierkram-api/…/ingest, extract, media, embed</code>). B, search: the back office's search (<code>api, search, store</code>). C, chat: the front desk and its tools (<code>papierkram-web/app/api/chat</code>). D, canvas and demo: the right side of the screen (<code>papierkram-web/components/canvas</code>). Details are in <code>FULL_PLAN.md</code>.</p></details>
-  <details><summary>Do we need a separate OCR program?</summary><p>No. OCR means "reading the text in a picture". The front desk model (4B) can see, so it does this itself: it reads the Finanzamt letter in about 8 seconds, with the tax number, the dates, the deadline and the umlauts right. The classic OCR tool Tesseract is also on the laptop. It is faster (0.3 s) but only has English installed, so it dropped the umlauts, and it struggles more with crooked phone photos. One gap: for a scanned PDF we read only the first page today.</p></details>
+  <details><summary>Do we need OCR?</summary><p>We use two readers. <b>Tesseract</b>, a small classic OCR program, reads every photo and scan the moment it is uploaded (about 0.2 s), so you can already find it by its words. Then the front desk model (4B) reads it properly, in about 8 seconds, with layout and umlauts right. For a scanned PDF, Tesseract reads every page (10 pages in about 4 s) and the 4B reads page 1, where the sender, date and subject usually are. If the 4B is busy or fails, Tesseract's text is used. Tesseract only has English installed so far, so it can garble German letters like ß and ü; search ignores accents, and the 4B's text keeps them right.</p></details>
   <details><summary>Can the AI make up a file or a number?</summary><p>The screen only shows what a tool returned from the real files, and a file id the tool doesn't know is refused. The written answer can still be wrong, so every number shown has a source file next to it.</p></details>
 </section>
 

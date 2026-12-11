@@ -1,0 +1,246 @@
+{
+ "quality": {
+  "ours (API /search)": {
+   "hit@1": 26,
+   "found@3": 30,
+   "MRR": 0.928,
+   "ms_median": 18.14,
+   "by_type_found@3": {
+    "compound": "7/7",
+    "cross-language": "6/6",
+    "id": "4/4",
+    "meaning": "8/8",
+    "typo": "5/5"
+   },
+   "misses": []
+  },
+  "ours + typo fix (rapidfuzz)": {
+   "hit@1": 26,
+   "found@3": 30,
+   "MRR": 0.928,
+   "ms_median": 5.23,
+   "by_type_found@3": {
+    "compound": "7/7",
+    "cross-language": "6/6",
+    "id": "4/4",
+    "meaning": "8/8",
+    "typo": "5/5"
+   },
+   "misses": []
+  },
+  "FTS5 unicode61 (BM25 only)": {
+   "hit@1": 23,
+   "found@3": 25,
+   "MRR": 0.794,
+   "ms_median": 0.03,
+   "by_type_found@3": {
+    "compound": "6/7",
+    "cross-language": "5/6",
+    "id": "4/4",
+    "meaning": "8/8",
+    "typo": "2/5"
+   },
+   "misses": [
+    "operating costs statement",
+    "Zuschlag",
+    "Finanzamd Erinerung",
+    "Stromwek Rechnug",
+    "Hausverwaltnug"
+   ]
+  },
+  "FTS5 trigram (BM25 only)": {
+   "hit@1": 24,
+   "found@3": 26,
+   "MRR": 0.828,
+   "ms_median": 0.02,
+   "by_type_found@3": {
+    "compound": "7/7",
+    "cross-language": "5/6",
+    "id": "4/4",
+    "meaning": "8/8",
+    "typo": "2/5"
+   },
+   "misses": [
+    "operating costs statement",
+    "Finanzamd Erinerung",
+    "Stromwek Rechnug",
+    "Hausverwaltnug"
+   ]
+  },
+  "bm25s + German stemmer": {
+   "hit@1": 21,
+   "found@3": 23,
+   "MRR": 0.722,
+   "ms_median": 0.04,
+   "by_type_found@3": {
+    "compound": "5/7",
+    "cross-language": "5/6",
+    "id": "4/4",
+    "meaning": "7/8",
+    "typo": "2/5"
+   },
+   "misses": [
+    "operating costs statement",
+    "Zuschlag",
+    "Fahrrad",
+    "Finanzamd Erinerung",
+    "Stromwek Rechnug",
+    "Hausverwaltnug",
+    "renew my residence permit"
+   ]
+  },
+  "LanceDB FTS only": {
+   "hit@1": 22,
+   "found@3": 24,
+   "MRR": 0.756,
+   "ms_median": 0.8,
+   "by_type_found@3": {
+    "compound": "5/7",
+    "cross-language": "5/6",
+    "id": "4/4",
+    "meaning": "8/8",
+    "typo": "2/5"
+   },
+   "misses": [
+    "operating costs statement",
+    "Zuschlag",
+    "Fahrrad",
+    "Finanzamd Erinerung",
+    "Stromwek Rechnug",
+    "Hausverwaltnug"
+   ]
+  },
+  "dense only (EmbeddingGemma)": {
+   "hit@1": 26,
+   "found@3": 28,
+   "MRR": 0.914,
+   "ms_median": 0.02,
+   "by_type_found@3": {
+    "compound": "6/7",
+    "cross-language": "6/6",
+    "id": "3/4",
+    "meaning": "8/8",
+    "typo": "5/5"
+   },
+   "misses": [
+    "27/123/45678",
+    "Zuschlag"
+   ]
+  },
+  "FTS5 unicode61 + dense (RRF)": {
+   "hit@1": 25,
+   "found@3": 29,
+   "MRR": 0.906,
+   "ms_median": 0.05,
+   "by_type_found@3": {
+    "compound": "6/7",
+    "cross-language": "6/6",
+    "id": "4/4",
+    "meaning": "8/8",
+    "typo": "5/5"
+   },
+   "misses": [
+    "Zuschlag"
+   ]
+  },
+  "FTS5 trigram + dense (RRF)": {
+   "hit@1": 26,
+   "found@3": 30,
+   "MRR": 0.933,
+   "ms_median": 0.04,
+   "by_type_found@3": {
+    "compound": "7/7",
+    "cross-language": "6/6",
+    "id": "4/4",
+    "meaning": "8/8",
+    "typo": "5/5"
+   },
+   "misses": []
+  },
+  "bm25s + dense (RRF)": {
+   "hit@1": 24,
+   "found@3": 28,
+   "MRR": 0.881,
+   "ms_median": 0.06,
+   "by_type_found@3": {
+    "compound": "6/7",
+    "cross-language": "5/6",
+    "id": "4/4",
+    "meaning": "8/8",
+    "typo": "5/5"
+   },
+   "misses": [
+    "operating costs statement",
+    "Zuschlag"
+   ]
+  },
+  "LanceDB hybrid (RRF)": {
+   "hit@1": 25,
+   "found@3": 29,
+   "MRR": 0.889,
+   "ms_median": 1.42,
+   "by_type_found@3": {
+    "compound": "6/7",
+    "cross-language": "6/6",
+    "id": "4/4",
+    "meaning": "8/8",
+    "typo": "5/5"
+   },
+   "misses": [
+    "Zuschlag"
+   ]
+  },
+  "trigram + unicode61 + dense (RRF)": {
+   "hit@1": 27,
+   "found@3": 30,
+   "MRR": 0.944,
+   "ms_median": 0.08,
+   "by_type_found@3": {
+    "compound": "7/7",
+    "cross-language": "6/6",
+    "id": "4/4",
+    "meaning": "8/8",
+    "typo": "5/5"
+   },
+   "misses": []
+  }
+ },
+ "speed": {
+  "docs": 20000,
+  "FTS5 unicode61": {
+   "build_s": 1.17,
+   "query_ms_median": 0.18,
+   "query_ms_p95": 0.37
+  },
+  "FTS5 trigram": {
+   "build_s": 2.07,
+   "query_ms_median": 0.7,
+   "query_ms_p95": 2.31
+  },
+  "bm25s + stemmer": {
+   "build_s": 2.01,
+   "query_ms_median": 0.08,
+   "query_ms_p95": 0.11
+  },
+  "LanceDB FTS": {
+   "build_s": 1.24,
+   "query_ms_median": 1.27,
+   "query_ms_p95": 1.5
+  },
+  "numpy cosine (768-d, flat)": {
+   "build_s": 0.0,
+   "query_ms_median": 0.52,
+   "query_ms_p95": 0.77
+  },
+  "sqlite-vec vec0 (flat)": {
+   "build_s": 0.25,
+   "query_ms_median": 11.13,
+   "query_ms_p95": 11.26
+  },
+  "LanceDB vector (flat)": {
+   "build_s": 1.14,
+   "query_ms_median": 17.14,
+   "query_ms_p95": 18.05
+  }
+ }
+}

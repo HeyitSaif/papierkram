@@ -1,12 +1,17 @@
-"""pdf / image / audio helpers: kind detection, pdftotext, pdftoppm, ffmpeg, Moonshine, thumbnails."""
+"""pdf / image / audio helpers: kind detection, pdftotext, pdftoppm, Tesseract OCR, ffmpeg, Moonshine, thumbnails."""
 from __future__ import annotations
 
+import functools
 import io
 import json
 import mimetypes
+import os
 import re
+import shutil
 import subprocess
+import time
 import wave
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -224,3 +229,76 @@ def transcribe_auto(wav: Path, item_id: str) -> tuple[list[dict], str]:
     elif is_de:
         return de, "de"
     return transcribe(wav, "en_medium"), "en"
+
+
+# ---------------------------------------------------------------- OCR (Tesseract)
+@functools.lru_cache(maxsize=1)
+def ocr_langs() -> str:
+    """'deu+eng' when German data is installed, else 'eng'; '' when OCR is off or Tesseract is missing.
+    English-only is fine for search: FTS5 folds umlauts (remove_diacritics), the 4B keeps them in the text."""
+    if not config.OCR or not shutil.which("tesseract"):
+        return ""
+    try:
+        toks = set(run(["tesseract", "--list-langs"], timeout=10).stdout.decode("utf-8", "ignore").split())
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return "+".join(lang for lang in ("deu", "eng") if lang in toks)
+
+
+def _clean(text: str) -> str:
+    text = text.replace("\f", "\n")
+    text = re.sub(r"[ \t]+\n", "\n", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+def _tesseract(src: str, langs: str, data: bytes | None = None, threads: int | None = None, timeout: float = 30) -> str:
+    env = {**os.environ, "OMP_THREAD_LIMIT": str(threads)} if threads else None
+    p = subprocess.run(["tesseract", src, "stdout", "-l", langs, "--psm", "3"], input=data, capture_output=True,
+                       timeout=timeout, env=env)
+    return _clean(p.stdout.decode("utf-8", "ignore")) if p.returncode == 0 else ""
+
+
+def ocr_image(data: bytes, max_side: int = 2400, timeout: float = 20) -> tuple[str, dict]:
+    """One image (photo, scan, rendered page) -> text. Grey, long side <= 2400 px; small images are doubled."""
+    langs = ocr_langs()
+    if not langs:
+        return "", {"engine": "off"}
+    t = time.time()
+    try:
+        img = load_image(data).convert("L")
+        if max(img.size) < 1200:
+            img = img.resize((img.width * 2, img.height * 2), Image.LANCZOS)
+        img.thumbnail((max_side, max_side))
+        buf = io.BytesIO()
+        img.save(buf, "PNG")
+        text = _tesseract("stdin", langs, buf.getvalue(), timeout=timeout)
+    except Exception as e:  # OCR is a helper: never fail an upload over it
+        return "", {"engine": "tesseract", "error": str(e)[:200]}
+    return text, {"engine": "tesseract", "langs": langs, "chars": len(text), "s": round(time.time() - t, 2)}
+
+
+def ocr_pdf(path: Path, max_pages: int | None = None, dpi: int = 250) -> tuple[list[str], dict]:
+    """Every page of a scanned PDF (up to OCR_MAX_PAGES), rendered grey at 250 dpi, 4 pages at a time."""
+    langs = ocr_langs()
+    if not langs:
+        return [], {"engine": "off"}
+    max_pages = max_pages or config.OCR_MAX_PAGES
+    t = time.time()
+    config.WORK.mkdir(parents=True, exist_ok=True)
+    out = config.WORK / f"ocr_{os.getpid()}_{int(t * 1000)}"
+    run(["pdftoppm", "-png", "-gray", "-r", str(dpi), "-f", "1", "-l", str(max_pages), str(path), str(out)], timeout=180)
+    files = sorted(config.WORK.glob(out.name + "-*.png"), key=lambda f: int(f.stem.rsplit("-", 1)[1]))
+
+    def one(f: Path) -> str:
+        try:
+            return _tesseract(str(f), langs, threads=1)
+        except subprocess.SubprocessError:
+            return ""
+
+    try:
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            texts = list(ex.map(one, files))
+    finally:
+        for f in files:
+            f.unlink(missing_ok=True)
+    return texts, {"engine": "tesseract", "langs": langs, "pages": len(texts), "dpi": dpi, "s": round(time.time() - t, 2)}

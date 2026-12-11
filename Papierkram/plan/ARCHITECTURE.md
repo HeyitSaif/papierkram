@@ -28,9 +28,11 @@ INGEST  (drop a file in the chat, or ./scripts/seed_demo.sh)
      1 save to data/brain/inbox/, sha256 → duplicate? return the existing item
      2 kind from mime + extension (image | pdf | audio | text | email | other)
      3 instant index row + embedding of the file name  → searchable within ~1 s, status "processing"
+       image / scanned PDF: Tesseract reads it now (~0.2 s, CPU) → findable by its words, not just its name
      ── background worker (2 workers) ──────────────────────────────────────────────
-     4 get text:  pdf → pdftotext (scan → pdftoppm page 1 → vision)
-                  image → :8080 vision reads it (7–13 s per letter)
+     4 get text:  pdf → pdftotext (scan → Tesseract on every page, 4 at a time, ~0.4 s/page; :8080 vision reads page 1)
+                  image → :8080 vision reads it (7–13 s per letter); Tesseract's text if the 4B fails
+                  Tesseract's reading of what the 4B read is also indexed for search (a second chance at ids)
                   audio → ffmpeg 16 kHz wav → :8091 speech-to-text (language auto: German model judges)
                   md/txt/eml → read
      5 20 verticals → :8081 (two JSON-schema calls, enum values in the prompt, maxItems on arrays)

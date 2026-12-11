@@ -1,0 +1,5 @@
+go | no vectors | idle mem 8MB/fp:4416MB | /health c8: rps=36354.05 p50=0ms p95=0ms
+go | 50k vectors | mem loaded 303MB/fp:299MB | search c1: rps=32.40 p50=31ms p95=32ms | search c8: rps=253.98 p50=31ms p95=32ms | mem after 331MB/fp:328MB
+node | no vectors | idle mem 51MB/fp:20MB | /health c8: rps=36320.91 p50=0ms p95=0ms
+node | 50k vectors | mem loaded 206MB/fp:170MB | search c1: rps=37.00 p50=27ms p95=27ms | search c8: rps=37.59 p50=186ms p95=373ms | mem after 208MB/fp:176MB
+bun | no vectors | idle mem 30MB/fp:11MB | /health c8: rps=6574.74 p50=1ms p95=1ms

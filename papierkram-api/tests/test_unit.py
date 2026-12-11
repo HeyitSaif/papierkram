@@ -1,4 +1,11 @@
 """Fast tests, no model servers needed."""
+import io
+import shutil
+from pathlib import Path
+
+import pytest
+from PIL import Image, ImageDraw, ImageFont
+
 from papierkram import extract, ingest, search
 from papierkram.media import detect_kind
 
@@ -58,3 +65,47 @@ def test_expand_de_en():
 def test_fts_query_quotes_and_prefix():
     assert search.fts_query(["27/123/45678"]) == '"27 123 45678"'
     assert search.fts_query(["food", "menu"]) == '"food" OR "menu"*'
+
+
+# ---------------------------------------------------------------- Tesseract OCR (no model servers)
+needs_tesseract = pytest.mark.skipif(not shutil.which("tesseract"), reason="tesseract not installed")
+_FONT = "/System/Library/Fonts/Supplemental/Arial.ttf"
+
+
+def page_png(lines: list[str]) -> bytes:
+    """A white A4-ish page with big black text, like a clean scan."""
+    img = Image.new("RGB", (1240, 1754), "white")
+    d = ImageDraw.Draw(img)
+    font = ImageFont.truetype(_FONT, 44) if Path(_FONT).exists() else ImageFont.load_default()
+    for i, line in enumerate(lines):
+        d.text((120, 160 + i * 90), line, fill="black", font=font)
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
+
+
+def scan_pdf(pages: list[list[str]]) -> bytes:
+    imgs = [Image.open(io.BytesIO(page_png(p))).convert("RGB") for p in pages]
+    buf = io.BytesIO()
+    imgs[0].save(buf, "PDF", resolution=150, save_all=True, append_images=imgs[1:])
+    return buf.getvalue()
+
+
+@needs_tesseract
+def test_ocr_image_reads_ids():
+    from papierkram import media
+
+    text, info = media.ocr_image(page_png(["Finanzamt Berlin", "Steuernummer: 27/123/45678", "Frist: 15.01.2027"]))
+    assert "27/123/45678" in text and "15.01.2027" in text, text
+    assert info["engine"] == "tesseract" and info["s"] < 5
+
+
+@needs_tesseract
+def test_ocr_pdf_reads_every_page(tmp_path):
+    from papierkram import media
+
+    pdf = tmp_path / "scan.pdf"
+    pdf.write_bytes(scan_pdf([["Seite eins"], ["Anlage Kontoauszug"], ["Vertragsnummer QK-99812"]]))
+    assert media.pdf_text(pdf)[0].strip() == ""  # really a scan: no text layer
+    texts, info = media.ocr_pdf(pdf)
+    assert info["pages"] == 3 and "QK-99812" in texts[2], texts
