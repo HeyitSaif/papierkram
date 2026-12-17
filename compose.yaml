@@ -1,0 +1,37 @@
+# Aktenlage on one server: MongoDB, two local models and the app. Nothing here talks to the internet:
+# every service except the app sits on the internal network `inside`, which has no route out.
+#   docker compose --profile chat up -d        (add the chat model if the server has ~24 GB RAM to spare)
+#   open http://127.0.0.1:3100
+name: aktenlage
+services:
+  mongodb:
+    image: mongodb/mongodb-atlas-local:latest     # MongoDB with Search and Vector Search, self-hosted
+    environment: { DO_NOT_TRACK: "1" }
+    volumes: [db:/data/db, dbconfig:/data/configdb]
+    networks: [inside]
+    healthcheck: { test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ping:1})"], interval: 10s, retries: 12 }
+  embed:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command: ["-m", "/models/embeddinggemma-300M-Q8_0.gguf", "--embedding", "--pooling", "mean", "-c", "2048", "-b", "2048", "-ub", "2048", "--parallel", "4", "--host", "0.0.0.0", "--port", "8090"]
+    volumes: [./models:/models:ro]
+    networks: [inside]
+  chat:
+    profiles: [chat]
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command: ["-m", "/models/chat.gguf", "-c", "16384", "--jinja", "--host", "0.0.0.0", "--port", "8181"]
+    volumes: [./models:/models:ro]
+    networks: [inside]
+  app:
+    build: { context: ., dockerfile: aktenlage-api/Dockerfile }
+    environment:
+      AKTENLAGE_LOCAL_URI: mongodb://mongodb:27017/?directConnection=true
+      AKTENLAGE_EMBED_URL: http://embed:8090
+      AKTENLAGE_CHAT_URL: http://chat:8181
+    volumes: [./corpus:/data/corpus:ro, work:/data/work, keys:/keys]
+    ports: ["127.0.0.1:3100:8787"]          # the office LAN reaches the app, nothing else is published
+    depends_on: { mongodb: { condition: service_healthy }, embed: { condition: service_started } }
+    networks: [inside, lan]
+networks:
+  inside: { internal: true }
+  lan: {}
+volumes: { db: {}, dbconfig: {}, work: {}, keys: {} }

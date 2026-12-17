@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aktenlage</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%231A1714'/%3E%3Ccircle cx='20' cy='20' r='5' fill='%23ED1C24'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/" aria-label="Aktenlage, today">
+    <svg width="34" height="25" viewBox="1 4 38 28" fill="none" aria-hidden="true"><path d="M3 21.5 13 20l-3.5-4.5z" stroke="#F7F4EE" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 22 24.5 19.5 33 13l-2.2 9.4L21 29z" stroke="#F7F4EE" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 21.2 21.5 6.5l3 13z" stroke="#F7F4EE" stroke-width="1.5" stroke-linejoin="round"/><path d="M33 13l4.2 1.6-3.9 1.4" stroke="#F7F4EE" stroke-width="1.4" stroke-linejoin="round"/><path d="M24.5 19.5 21 29" stroke="#F7F4EE" stroke-width=".9" opacity=".55"/><circle cx="31" cy="15.6" r=".9" fill="#F7F4EE"/><circle cx="20.2" cy="17.4" r="2.1" fill="#ED1C24"/></svg>
+    <b>Aktenlage</b>
+  </a>
+  <select id="org" aria-label="Organisation">
+    <option value="kanzlei-hartmann">Kanzlei Hartmann</option>
+    <option value="praxis-dr-krueger">Praxis Dr. Krüger</option>
+  </select>
+  <form id="topsearch" role="search">
+    <label class="q"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8AE9F" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span class="sr">Search every file</span><input id="q" type="search" aria-label="Search the files" placeholder="Find a matter, person, reference, sentence…" autocomplete="off"><kbd>/</kbd></label>
+  </form>
+  <div class="meta">
+    <span id="busy" hidden></span>
+    <button type="button" id="dbbadge" class="dbbadge" aria-haspopup="menu" aria-label="Database: change where the data lives"><i></i><span>…</span></button>
+    <span>MongoDB <span id="dbver" style="color:var(--paper)">…</span></span>
+    <a class="hood" id="hoodbtn" role="button" tabindex="0" aria-expanded="false">Under the hood</a>
+    <select id="actas" aria-label="Acting as"></select>
+  </div>
+</header>
+<div class="shell">
+  <nav class="rail" aria-label="Main">
+    <a href="#/" data-r="today"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Today</a>
+    <a href="#/search" data-r="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</a>
+    <a href="#/ask" data-r="ask"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Ask the files</a>
+    <a href="#/workspaces" data-r="workspaces"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 4h6l2 3h8v13H4z"/></svg><span id="wslabel">Matters</span><span class="n" id="wscount"></span></a>
+    <a href="#/register" data-r="register"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M5 4h14v16H5zM9 8h6M9 12h6M9 16h4"/></svg>Register<span class="n" id="doccount"></span></a>
+    <a href="#/graph" data-r="graph"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="m8 7 7.6 1M7 8l2 7.5M16.5 10 12 16"/></svg>Graph &amp; conflicts</a>
+    <h6>The clerk</h6>
+    <a href="#/batch" data-r="batch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Bulk import</a>
+    <a href="#/agent" data-r="agent"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>What it did<span class="n" id="flagcount"></span></a>
+    <a href="#/system" data-r="system"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="1"/><rect x="4" y="13" width="16" height="7" rx="1"/><path d="M8 7.5h.01M8 16.5h.01"/></svg>System &amp; privacy</a>
+    <div class="spine" id="spine">…</div>
+  </nav>
+  <main id="view" tabindex="-1"></main>
+</div>
+<aside class="hood-drawer" id="hood" aria-label="Under the hood" aria-hidden="true"></aside>
+
+<div class="bird" id="bird">
+  <button class="pill" id="birdpill" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Aktenlage assistant. Hover for status, click to open, drag to move. Option+Space.">
+    <span class="ico"><svg width="28" height="21" viewBox="1 4 38 28" fill="none" aria-hidden="true"><path d="M3 21.5 13 20l-3.5-4.5z" stroke="#F7F4EE" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 22 24.5 19.5 33 13l-2.2 9.4L21 29z" stroke="#F7F4EE" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 21.2 21.5 6.5l3 13z" stroke="#F7F4EE" stroke-width="1.7" stroke-linejoin="round"/><path d="M33 13l4.2 1.6-3.9 1.4" stroke="#F7F4EE" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="dot" id="birddot"></span></span>
+    <span class="txt" id="birdtxt">…</span>
+  </button>
+  <div class="panel" id="birdpanel" role="dialog" aria-label="Aktenlage assistant"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

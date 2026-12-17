@@ -1,0 +1,20 @@
+{
+ "s0": "Aktenlage. Know what the files say. An AI clerk for law firms and medical practices that never leaves the building.",
+ "s1": "Dr. Johanna Hartmann runs a law firm in Berlin. Hundreds of letters, scans and emails arrive every week, and any one of them can hide a deadline, a contradiction, or a conflict of interest.",
+ "s2": "Cloud AI is off the table. Under section two-oh-three of the German criminal code, client secrets must not reach a third party.",
+ "s3": "Dr. Anna Krüger's practice in Hamburg faces the same wall: health data, article nine of the GDPR.",
+ "s4": "So Aktenlage is delivered the way they need it: MongoDB, the models and the clerk, on the firm's own server, or on MongoDB Atlas in Frankfurt.",
+ "d1": "This is the working product, running on MongoDB Atlas. Today shows what needs Dr. Hartmann. The agent has already read the files and found two contradictions.",
+ "d2": "A court order arrives as a phone photo. She drops it on the clerk.",
+ "d3": "It reads the stamp, files the order into the right matter, and counts the deadline: the twenty-third of December.",
+ "d4": "Next, an email from a possible new client, Jens Kramer.",
+ "d5": "Conflict flagged. The graph shows he is the managing director of Baufix, the company the firm is suing.",
+ "d6": "Search in plain German. Which witness saw the water damage? Words and meaning in one query, even inside a scanned report.",
+ "d7": "Or just ask. The local model answers, and cites every page it used.",
+ "d8": "The same clerk runs the practice. Every patient has a profile: lab values, letters, and MRI reports.",
+ "d9": "Every file is encrypted with its own key, and every read is logged.",
+ "d10": "And one click moves the same app from Atlas to the firm's own server. Same code, same indexes.",
+ "t1": "Under the hood, it is one MongoDB. GridFS keeps the originals. Atlas Vector Search and Atlas Search are fused with rank fusion. The graph is walked with graph lookup.",
+ "t2": "Change streams wake the agent for every new file. A time series collection keeps the audit. Field level encryption gives every matter its own key. It runs on Atlas, or in one Docker compose file with Atlas Local.",
+ "end": "Aktenlage. Your files stay yours."
+}

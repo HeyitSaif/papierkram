@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Aktenlage pitch</title>
+<link rel="stylesheet" href="demo.css"><link rel="stylesheet" href="pitch.css"><link rel="stylesheet" href="aktenlage.css"></head>
+<body>
+<div class="ud-frame"><div class="ud-stage">
+  <!-- ===== Intro | s0 ===== -->
+  <div class="intro">
+    <img class="intro__logo" src="assets/bird.svg" width="84" height="84" alt="">
+    <p class="intro__brand">Aktenlage</p>
+    <h1><span>Know</span> <span>what</span> <span>the</span> <span class="hl">files</span> <span class="hl">say.</span></h1>
+    <p class="intro__sub">An AI clerk for law firms and medical practices that never leaves the building.</p>
+  </div>
+
+  <!-- ===== The need | s1 ===== -->
+  <div class="cap" data-cap="p1"><h2><i></i>The need</h2><p>Hundreds of letters, scans and e-mails a week. Any one can hide a risk.</p></div>
+  <div class="person" data-person="jh">
+    <div class="person__av">JH</div>
+    <div><b>Dr. Johanna Hartmann</b><span>Rechtsanwältin · Kanzlei Hartmann, Berlin</span><em>Invented persona · test data</em></div>
+  </div>
+  <div class="pile">
+    <img class="pg" data-pg="0" src="assets/pages/p0.png" alt=""><img class="pg" data-pg="1" src="assets/pages/p1.png" alt="">
+    <img class="pg" data-pg="2" src="assets/pages/p2.png" alt=""><img class="pg" data-pg="3" src="assets/pages/p3.png" alt="">
+    <img class="pg" data-pg="4" src="assets/pages/p4.png" alt=""><img class="pg" data-pg="5" src="assets/pages/p5.png" alt="">
+  </div>
+  <div class="risks">
+    <span class="risk" data-risk="0">Deadline</span><span class="risk" data-risk="1">Contradiction</span><span class="risk" data-risk="2">Conflict of interest</span>
+  </div>
+
+  <!-- ===== Why not the cloud | s2, s3 ===== -->
+  <div class="cap" data-cap="p2"><h2><i></i>Why cloud AI is out</h2><p>Client secrets must not reach a third party.</p></div>
+  <div class="chat">
+    <div class="chat__bar"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z"/></svg>Cloud AI</div>
+    <div class="chat__msg chat__msg--img"><img src="assets/pages/p0.png" alt=""></div>
+    <div class="chat__msg chat__msg--txt">Summarise this brief for me.</div>
+    <div class="chat__input">Ask anything</div>
+  </div>
+  <div class="law"><div class="law__stamp">Not allowed</div><p class="law__para">§ 203 StGB</p><p class="law__txt">Professional secrecy</p></div>
+  <div class="cap" data-cap="p3"><h2><i></i>The same wall in medicine</h2><p>Health data is a special category.</p></div>
+  <div class="person person--b" data-person="ak">
+    <div class="person__av">AK</div>
+    <div><b>Dr. Anna Krüger</b><span>Hausärztin · Praxis Dr. Krüger, Hamburg</span><em>Invented persona · test data</em></div>
+  </div>
+  <div class="law law--b"><div class="law__stamp">Special category</div><p class="law__para">Art. 9 GDPR</p><p class="law__txt">Health data</p></div>
+
+  <!-- ===== How it is delivered | s4 ===== -->
+  <div class="cap" data-cap="p4"><h2><i></i>How it is delivered</h2><p>On the firm's own server, or on MongoDB Atlas in the EU.</p></div>
+  <div class="srv">
+    <div class="srv__box">
+      <p class="srv__name">kanzlei-srv01 <span>· the firm's own server</span></p>
+      <div class="srv__part" data-part="0"><b>MongoDB</b><span>files · text · vectors · graph · audit</span></div>
+      <div class="srv__part" data-part="1"><b>Models</b><span>EmbeddingGemma · Qwen · Tesseract</span></div>
+      <div class="srv__part" data-part="2"><b>The clerk</b><span>reads, files, checks, answers</span></div>
+    </div>
+    <div class="dl__or">or</div>
+    <div class="dl__atlas"><b>MongoDB Atlas</b><span>AWS Frankfurt · EU</span><em>same code · same indexes · one switch</em></div>
+    <div class="srv__zero">No client file leaves your control</div>
+  </div>
+
+  <!-- ===== Under the hood 1 | t1: what we use ===== -->
+  <div class="how2">
+    <p class="kicker">Under the hood · 1/2</p>
+    <h2 class="how2__title">What we use from MongoDB, and for what.</h2>
+    <div class="feat" data-feat="0"><b>GridFS</b><span>Every original, byte for byte: PDFs, scans, phone photos, e-mails.</span></div>
+    <div class="feat" data-feat="1"><b>Atlas Vector Search</b><span>768-dim EmbeddingGemma vectors per passage, pre-filtered by matter and by who may see it.</span></div>
+    <div class="feat" data-feat="2"><b>Atlas Search</b><span>German analyzer, typos, name autocomplete. Fused with vectors by <code>$rankFusion</code>.</span></div>
+    <div class="feat" data-feat="3"><b>Graph in collections</b><span>People, firms and matters as edges. Conflict check with <code>$graphLookup</code>, two links deep.</span></div>
+    <div class="feat" data-feat="4"><b>Change streams</b><span>Every new file wakes the agent: deadlines, contradictions, conflicts, filing.</span></div>
+    <div class="feat" data-feat="5"><b>Time series + encryption</b><span>Audit of every read, kept six years. Client-side field encryption, one key per matter.</span></div>
+  </div>
+
+  <!-- ===== Under the hood 2 | t2: how a file flows ===== -->
+  <div class="flow">
+    <p class="kicker">Under the hood · 2/2</p>
+    <h2 class="flow__title">How one file moves through MongoDB.</h2>
+    <div class="flow__row">
+      <div class="node" data-node="0"><b>Upload</b><span>photo, PDF, e-mail</span></div>
+      <div class="node" data-node="1"><b>GridFS</b><span>original kept</span></div>
+      <div class="node" data-node="2"><b>Read</b><span>OCR · rules pull dates, sums, names</span></div>
+      <div class="node" data-node="3"><b>Embed</b><span>chunks + vectors, one transaction</span></div>
+      <div class="node node--hot" data-node="4"><b>Change stream</b><span>wakes the agent</span></div>
+      <div class="node" data-node="5"><b>Agent</b><span>files it · tasks · graph edges</span></div>
+    </div>
+    <div class="flow__use">
+      <div class="use" data-use="0"><b>Search</b><span><code>$rankFusion</code>: <code>$vectorSearch</code> + <code>$search</code> + exact reference</span></div>
+      <div class="use" data-use="1"><b>Ask</b><span>same hits, answered by Qwen with page citations</span></div>
+      <div class="use" data-use="2"><b>Audit</b><span>time series: who read what, when</span></div>
+    </div>
+    <div class="flow__deploy"><b>Deploy:</b> MongoDB Atlas (EU) or Atlas Local in one <code>docker compose</code> file · plus <code>$jsonSchema</code> validation, transactions, <code>$facet</code>, <code>$dateDiff</code>, <code>$setWindowFields</code>, TTL</div>
+  </div>
+
+  <!-- ===== Close | end ===== -->
+  <div class="outro">
+    <img class="outro__logo" src="assets/bird.svg" width="96" height="96" alt="">
+    <h2>Aktenlage</h2>
+    <p class="outro__line">Your files stay yours.</p>
+    <p class="outro__cta">For law firms and medical practices · built on MongoDB</p>
+    <p class="outro__event">Buildathon Berlin · MongoDB × HYPE · 17 Dec 2026 · all names and files are invented test data</p>
+  </div>
+</div></div>
+<script src="timing.js"></script><script src="player.js"></script><script src="demo.js"></script>
+</body></html>

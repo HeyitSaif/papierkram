@@ -44,3 +44,11 @@ notes/video-2026-12-11/**/*.mp4
 notes/**/*.png
 notes/**/*.jpg
 Papierkram/pitch/video/assets/
+
+# invented test corpus: generated, never committed
+/corpus/
+
+# Aktenlage runtime output and regenerable media
+/data/aktenlage-work/
+aktenlage-video/demo/
+aktenlage-video/assets/vo/
